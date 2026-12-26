@@ -720,7 +720,7 @@ func _process(d: float) -> void:
 		else: world.set_levels(game.rules.lv)
 		var g: Guild = game.feature("guild"); arrived = arrived or _due(); if watching.is_empty() and world.people.size() != mini(FOLK, maxi(1, g.state().members.size() if g.has() else 1)): _people()
 		if watching.is_empty(): _week()
-		if big: _unlock(); _goals(); _point()
+		if big: _unlock(); _goals(); _point(); _height()
 		if watching.is_empty() and game.unseen >= 0: _returned({})
 	if saved > 20.0: saved = 0; _save()
 	_place(); _region(); _hover()
@@ -878,13 +878,33 @@ func _gather() -> void:
 
 
 func _lucky(x: float) -> void:
-	sound.say("bag"); Phone.buzz("good"); var at := world.slot(0) + Vector2(-8, -20); world.strike(at); world.strike(at + Vector2(6, -8)); _float("Lucky!  +" + Kit.cash(x), world.slot(0) + Vector2(-20, -100), 26)
+	sound.say("bag"); Phone.buzz("good"); var at := world.slot(0) + Vector2(-8, -20); world.strike(at); world.strike(at + Vector2(6, -8)); _rise("Lucky!  +" + Kit.cash(x), (_to_ui(world.slot(0) + Vector2(-20, -100)) - Vector2(10, 40)).max(area.position + Vector2(10, 40)), 28, 1.3) if big else _float("Lucky!  +" + Kit.cash(x), world.slot(0) + Vector2(-20, -100), 26)
 	if game.settings.motion: coins.fly(_to_ui(at), purse.get_global_rect().position + Vector2(22, 30), 9)
 
 
+## A business has opened, or reached a milestone: a sheet of light behind it, words over it, and coins on their way to the purse.
+func _cheer(k: int, s: String) -> void:
+	if not big or k >= world.stations.size() or opener != "yard" or (Phone.tall_ and stop == 2): return
+	var jump := s.begins_with("×"); if jump: world.stations[k].burst(1.0); world.stations[k].kick()
+	var fs := 38 if jump else 24; var wide := Kit.serif().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var at := _to_ui(world.slot(k) + Vector2(0, -30))
+	_rise(s, (at - Vector2(wide / 2, 74)).clamp(area.position + Vector2(10, 40), area.end - Vector2(wide + 14, 90)), fs, 1.5); if game.settings.motion: coins.fly(at.clamp(area.position, area.end), purse.get_global_rect().position + Vector2(22, 30), 7)
+
+
+## The first million, the first billion and so on: words over the town, a shower of coins, and a gift.
+func _height() -> void:
+	if not big or front or crown or not watching.is_empty() or over().visible or opener != "yard" or (Phone.tall_ and stop == 2): return        # it waits until you see the town
+	var h := game.reach(); if h.is_empty(): return
+	var w := Hud.Height.new("Your first %s!" % h.name, "A gift: +" + Kit.cash(h.gold), game.settings.motion); add_child(w); w.z_index = 12; var end := side.position.x if side.visible and not Phone.tall_ else area.end.x; w.size = Vector2(minf(end - area.position.x, 620.0), 190); w.position = Vector2((area.position.x + end - w.size.x) / 2, area.position.y + clampf(area.size.y * 0.30, 70.0, 190.0)).round()
+	for c: Control in [head, clan]: var a := c.create_tween(); a.tween_property(c, "modulate:a", 0.0, 0.15); a.tween_interval(Hud.Height.LONG - 0.5); a.tween_property(c, "modulate:a", 1.0, 0.35)        # out of the way of the words
+	sound.say("rank"); Phone.buzz("good"); if game.settings.motion: for i in 5: coins.fly(w.position + Vector2(w.size.x * (0.2 + 0.15 * i), 110), purse.get_global_rect().position + Vector2(22, 30), 8)
+
+
 ## A small number that rises and fades.
-func _float(s: String, at: Vector2, fs := 18) -> void:
-	var l := _shadowed(Kit.text(s, fs, Pal.GOLD_L, "serif"), 0.7, 4); add_child(l); l.position = _to_ui(at) - Vector2(10, 12); var t := l.create_tween().set_parallel(); t.tween_property(l, "position:y", l.position.y - 34, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD); t.tween_property(l, "modulate:a", 0.0, 0.8).set_ease(Tween.EASE_IN); t.chain().tween_callback(l.queue_free)
+func _float(s: String, at: Vector2, fs := 18) -> void: _rise(s, _to_ui(at) - Vector2(10, 12), fs, 0.8)
+func _rise(s: String, at: Vector2, fs: int, long: float) -> void:
+	var l := _shadowed(Kit.text(s, fs, Pal.GOLD_L, "serif"), 0.7, 4); add_child(l); l.position = at; var great := long > 1.0; if great: l.add_theme_color_override("font_shadow_color", Color(0.05, 0.03, 0.02, 0.95)); l.add_theme_constant_override("shadow_outline_size", 9)
+	if great and game.settings.motion: l.pivot_offset = l.get_minimum_size() / 2; l.scale = Vector2.ONE * 0.4; l.create_tween().tween_property(l, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var t := l.create_tween().set_parallel(); t.tween_property(l, "position:y", l.position.y - 34, long).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD); t.tween_property(l, "modulate:a", 0.0, long * (0.4 if great else 1.0)).set_ease(Tween.EASE_IN).set_delay(long * 0.6 if great else 0.0); t.chain().tween_callback(l.queue_free)
 
 
 ## The money bags of a raid: a hand over each, and a few words until you have clicked one for the first time.
@@ -964,11 +984,13 @@ func _do(what: String, arg: Variant) -> void:
 	match what:
 		"buy":
 			var k: int = int(arg[0]) if arg is Array else (int(r.best_buy().k) if int(arg) < 0 else int(arg)); var n: int = int(arg[1]) if arg is Array else Panels.buy_count(r, k) if k >= 0 else 1        # a business, or which and how many
-			var raised := k >= 0 and r.lv[k] == 0; var bonus := k >= 0 and not raised and r.to_next_doubling(k) in range(1, n + 1)
+			var raised := k >= 0 and r.lv[k] == 0; var bonus := k >= 0 and not raised and r.to_next_doubling(k) in range(1, n + 1); var was := r.rate(); var times := pow(Rules.JUMP_FACTOR, (r.lv[k] + n) / Rules.DOUBLE_EVERY - r.lv[k] / Rules.DOUBLE_EVERY) if k >= 0 else 1.0
 			if k >= 0 and game.buy(k, n):
 				sound.say("build" if raised else "bonus" if bonus else "coin"); Phone.buzz("good" if raised or bonus else "buy")
 				world.set_yard(_owned(), false, game.rules.lv)
 				if k < world.stations.size(): world.strike(world.slot(k) + Vector2(0, -26))
+				if raised: _cheer(k, "+%s a second" % Kit.cash(r.rate() - was))
+				elif bonus: _cheer(k, "×%d" % roundi(times))
 				game.yard_high = maxi(game.yard_high, k)
 				slow = 1.0; panels.refresh()
 		"click_up":        # which upgrade for clicks, and how many levels

@@ -140,7 +140,9 @@ func says(short_ := false) -> String:
 
 ## The same, as short as it has to be to leave room for what a press adds.
 func line() -> String:
-	var a := says(); return says(true) if plain != "" and ((brief and kind == "business" and state == OPEN) or wide(a, true, 15) + (wide(gain, true) if gain != "" else 0.0) + (COIN if money else 0.0) + 6.0 > size.x - PAD * 2.0) else a
+	var a := says(); var rest := (wide(gain, true) if gain != "" else 0.0) + (COIN if money else 0.0) + 6.0; var room := size.x - PAD * 2.0
+	if plain != "" and ((brief and kind == "business" and state == OPEN) or wide(a, true, 15) + rest > room): a = says(true)
+	return a.trim_suffix("/s") if kind == "business" and wide(a, true, 15) + rest > room else a        # the very largest numbers stand alone
 
 
 ## How that is written, bold or not and how large: smaller when the number is very long.

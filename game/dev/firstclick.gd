@@ -4,7 +4,7 @@ func _ready() -> void:
 	for e in ["", ".bak"]: if FileAccess.file_exists("user://firstclick.json" + e): DirAccess.remove_absolute("user://firstclick.json" + e)
 	(load("res://main.gd") as GDScript).set("inside", true); await get_tree().process_frame; main = load("res://main.tscn").instantiate(); get_parent().add_child(main); get_tree().current_scene = main; await wait(0.4); var g: Game = main.game; g.reset(); g.made = true; g.me.name = "Wren"; var r := g.rules
 	for q: Dictionary in g.first.goals: if q.id not in ["guild", "raid", "supply", "train", "fight", "next", "gear"]: g.met.append(q.id)
-	g.met.append("quest"); g.clicks = 200; g.shifts_worked = 1; r.lv[0] = 20; r.lv[1] = 8; r.lv[2] = 5; r.lv[3] = 2; r.best = 3; r.bank = 0.0; r.rate(); f().had.clicks = 200.0; g.boosts(); await wait(3.0)
+	g.met.append("quest"); g.clicks = 200; g.shifts_worked = 1; r.lv[0] = 24; r.lv[1] = 8; r.lv[2] = 5; r.lv[3] = 2; r.best = 3; r.bank = 0.0; r.rate(); f().had.clicks = 200.0; g.boosts(); await wait(3.0)
 	while not f().ready().is_empty(): f().collect_all()
 	await wait(0.6); var p: Control = main.plaque; ok(g.goal_now().id == "guild" and p.visible and p.title == g.goal_now().title, "asked for a guild: " + p.title); ok(p.later.is_visible_in_tree() and on_screen(p.later.get_global_rect()) and p.get_global_rect().encloses(p.later.get_global_rect()), "with a button to put it off")
 	var most: float = p.size.x - 164.0; ok(Kit.sans().get_string_size(p.help, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x < most and Kit.serif().get_string_size(p.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x < most, "the words fit beside it")

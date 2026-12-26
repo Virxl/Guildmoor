@@ -62,6 +62,22 @@ static func hand(on: CanvasItem, m: Vector2, k: float, c: Color) -> void:
 
 
 ## Coins that fly from where they were earned to your cash.
+## "Your first million!": large words over the town with light behind them. Nothing waits for it, and a click goes through.
+class Height extends Control:
+	const LONG := 3.4
+	var t := 0.0; var a := ""; var b := ""; var motion := true
+	func _init(title: String, line: String, moves: bool) -> void: a = title; b = line; motion = moves; mouse_filter = MOUSE_FILTER_IGNORE
+	func _process(d: float) -> void:
+		t += minf(d, 0.05); queue_redraw(); if t >= LONG: queue_free()
+	func _draw() -> void:
+		var u := clampf(t / 0.35, 0.0, 1.0); var on := u * clampf((LONG - t) / 0.6, 0.0, 1.0); var m := Vector2(size.x / 2, 74); draw_texture_rect(Pal.glow_tex(), Rect2(m - Vector2(size.x * 0.62, 150), Vector2(size.x * 1.24, 300)), false, Color(0.02, 0.03, 0.10, 0.95 * on)); draw_texture_rect(Pal.glow_tex(), Rect2(m - Vector2(size.x * 0.5, 105), Vector2(size.x, 210)), false, Color(0.02, 0.03, 0.10, 0.85 * on))
+		PrestigePage.rays(self, m, minf(size.x * 0.46, 230.0) * (0.5 + 0.5 * u), t * 0.25 if motion else 0.1, 0.26 * on)
+		var fs := 44; while fs > 24 and Kit.serif().get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 28.0: fs -= 1
+		var k := 0.6 + 0.4 * u + 0.16 * sin(u * PI) if motion else 1.0; draw_set_transform(m, 0.0, Vector2.ONE * k); var c := Color(Pal.GOLD_L, on)
+		draw_string_outline(Kit.serif(), Vector2(-size.x / 2, 12), a, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, 8, Color(0.03, 0.03, 0.08, 0.8 * on)); draw_string(Kit.serif(), Vector2(-size.x / 2, 12), a, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, c); draw_set_transform(Vector2.ZERO)
+		var v := on * clampf((t - 0.35) / 0.3, 0.0, 1.0); draw_string_outline(Kit.sans(true), Vector2(0, 118), b, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, 6, Color(0.03, 0.03, 0.08, 0.8 * v)); draw_string(Kit.sans(true), Vector2(0, 118), b, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(Pal.CREAM, v))
+
+
 class Coins extends Control:
 	var all: Array[Dictionary] = []
 	func _init() -> void: mouse_filter = MOUSE_FILTER_IGNORE; set_process(false)

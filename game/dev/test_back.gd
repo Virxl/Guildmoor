@@ -24,7 +24,7 @@ func counts() -> void:
 	s.passed(30.0, true); s.passed(30.0, false); ok(s.n.played == 30.0, "only time that was played: %s" % s.n.played); s.passed(5000.0, true); ok(s.n.played == 30.0, "and not a night away")
 	for i in 3: s.hit(1, {damage = 10.0 * (i + 1), critical = i == 2})
 	ok(s.boss_rows().size() == 1 and s.boss_rows()[0].best == 30.0 and s.boss_rows()[0].all == 60.0 and s.n.critical == 1.0 and row(g, "hits") == "3", "attacks, by boss: %s" % [s.boss_rows()]); s.buy = "max"
-	ok(not s.late("played"), "a new character is counted from the start"); g.save(); var b := fresh(); ok(st(b).n.hash() == s.n.hash() and st(b).boss_rows() == s.boss_rows() and st(b).buy == "max" and st(b).since == 0.0, "all of it is kept"); g.let_go(); b.let_go(); wipe()
+	ok(not s.late("played"), "a new character is counted from the start"); g.save(); var b := fresh(); ok(s.n.keys().all(func(k: String) -> bool: return absf(st(b).n[k] - s.n[k]) <= absf(s.n[k]) * 1e-12) and st(b).boss_rows() == s.boss_rows() and st(b).buy == "max" and st(b).since == 0.0, "all of it is kept"); g.let_go(); b.let_go(); wipe()
 
 
 func old() -> void:

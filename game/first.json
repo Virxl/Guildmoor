@@ -167,6 +167,7 @@
 	"prestige": {
 		"id": "prestige",
 		"title": "Reach your first rank",
+		"again": "Reach the next rank",
 		"help": "Click here. You start the town again and earn %s times as much."
 	},
 	"cards": [

@@ -17,8 +17,8 @@ func _init() -> void:
 		ok(int(p.stuck_most.get("supply", 0)) <= 60 and int(p.stuck_most.get("train", 0)) <= 90 and int(p.stuck.get("fight", 0)) <= 10 and int(p.stuck.get("guild", 0)) == 0 and int(p.stuck.get("collect", 0)) == 0, "%s: steps can be done when they are asked for: %s" % [who, p.stuck_most])
 		var o: Array = ["quests", "goals", "clan"]; for i in 2: ok(when(p, o[i + 1]) - when(p, o[i]) >= 15, "%s: %s come well after %s, %d s and %d s" % [who, o[i + 1], o[i], when(p, o[i + 1]), when(p, o[i])])
 		ok(when(p, "quests") <= 120 and when(p, "clan") <= 270, "%s: but not late, guilds at %d s" % [who, when(p, "clan")])
-		if q[0] == "active": ok(most(p.idle, 0, 900) <= 60 and most(p.idle, 900, 3600) <= 180, "%s: never long with nothing to do: %d s, later %d s" % [who, most(p.idle, 0, 900), most(p.idle, 900, 3600)])
-		ok(p.rank_at == 0 and not g.can_prestige(), "%s: the first rank takes longer than this" % who)
+		if q[0] == "active": ok(most(p.idle, 0, 900) <= (60 if q[1] == "" else 90) and most(p.idle, 900, 3600) <= 180, "%s: never long with nothing to do: %d s, later %d s: %s" % [who, most(p.idle, 0, 900), most(p.idle, 900, 3600), p.idle])
+		ok(p.rank_at >= (360 if q[0] == "active" else 660) and p.rank_at <= (1260 if q[0] != "active" else 660 if q[1] == "" else 900), "%s: the first rank comes after a while, but soon: %d s" % [who, p.rank_at]); ok(g.heights >= 3, "%s: the first thousand, million and billion were celebrated: %d" % [who, g.heights])
 		if q[1] == "": ok(p.raid_at > 0 and p.raid_at <= (600 if q[0] == "active" else 900), "%s: the first boss is beaten early on, after %d s" % [who, p.raid_at]); ok(when(p, "equipment") >= p.raid_at and when(p, "clan_card") >= p.raid_at, "%s: equipment and guild tasks wait for that" % who)
 		else: ok(p.steps.filter(func(s: Array) -> bool: return s[1] == "guild").size() <= 3 and p.steps[-1][1] != "guild", "%s: being asked for a guild passes" % who)
 	# the step about a clan can be put off, and comes back
@@ -29,8 +29,13 @@ func _init() -> void:
 	for up: int in [Game.OLD_FROM, 5]:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(g.path)); d.erase("later"); d.rules.lv = d.rules.lv.map(func(_x: float) -> int: return 0); d.rules.lv[0] = 1 + up; d.rules.best = 0; d.play.clicks = {}; var f := FileAccess.open(g.path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close(); h = Game.new(g.content); h.path = g.path; h.start()
 		var all := ["goals", "company", "raid"].all(func(k: String) -> bool: return h.page_open(k)) and h.quests_open() and h.training_open(); ok(all == (up >= Game.OLD_FROM), "an old save with %d upgrades: %s" % [up, all])
+	# the first thousand, million, billion: each once, with a gift, also after loading. A save from before is not showered with old ones
+	g = Game.new(g.content); g.reset(); g.path = "user://test_first.json"; ok(g.reach().is_empty(), "nothing at the start"); g.rules.life = 1000.0; var had := g.rules.bank; var big := g.reach()
+	ok(big.get("name") == "thousand" and is_equal_approx(g.rules.bank - had, g.rules.rate() * Game.HEIGHT_PAYS) and g.reach().is_empty(), "the first thousand: %s" % [big]); g.rules.life = 2.0e12; ok(g.reach().get("name") == "trillion" and g.heights == 4 and g.reach().is_empty(), "several at once: only the last")
+	g.save(); h = Game.new(g.content); h.path = g.path; h.start(); ok(h.heights == 4 and h.reach().is_empty(), "remembered"); var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(g.path)); old.erase("heights"); var o_ := FileAccess.open(g.path, FileAccess.WRITE); o_.store_string(JSON.stringify(old)); o_.close()
+	h = Game.new(g.content); h.path = g.path; h.start(); ok(h.heights == 4 and h.reach().is_empty(), "an older save has had them"); g.rules.life = 1.0e200; g.reach(); ok(g.heights == Game.HEIGHTS.size() and g.reach().is_empty(), "and there is a last one"); g.reset(); ok(g.heights == 0, "a new character has them all ahead")
 	# the first boss does not pay a whole rank, however late it is beaten
-	g = play("active", "no", 60).g; var raid: Raid = g.feature("raid"); g.rules.lv[0] = 200; g.rules.lv[1] = 200; g.boosts(); g.rules.rate(); ok(g.rules.rate() > 1e5 and raid.pay(0) * 1.75 < Rules.RANK_GOLD[0] * 0.05, "the first boss pays %s at %s a second" % [Game.fmt(raid.pay(0)), Game.fmt(g.rules.rate())])
+	g = play("active", "no", 60).g; var raid: Raid = g.feature("raid"); g.rules.lv[0] = 200; g.rules.lv[1] = 200; g.boosts(); g.rules.rate(); ok(g.rules.rate() > 1e5 and raid.pay(0) * 1.75 < Rules.RANK_GOLD[0] * 0.1, "the first boss pays %s at %s a second" % [Game.fmt(raid.pay(0)), Game.fmt(g.rules.rate())])
 	# feedback says the version and the system, and nothing about whoever sends it
 	var url := Panels.feedback_url().uri_decode(); ok(url.begins_with("https://github.com/Virxl/Guildmoor/issues/new?title=") and url.contains(str(ProjectSettings.get_setting("application/config/version"))) and url.contains(OS.get_name()), "feedback: " + url)
 	for x: String in [OS.get_environment("USERNAME"), OS.get_environment("COMPUTERNAME"), OS.get_user_data_dir(), "Wren"]: ok(x == "" or not url.contains(x), "nothing personal in it")

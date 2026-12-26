@@ -26,7 +26,7 @@ func _init() -> void:
 			if o[1] == "feed": ok(o.size() > 2 and o.slice(2).all(func(x: float) -> bool: return int(x) != k and int(x) in range(20)), "%s feeds another station" % o[0])
 	ok(seen.size() == 120, "no name is used twice")
 	# they fit themselves, one for every level reached, and never the kind that only works while you are gone
-	var g := fresh(); var f := of(g); ok(f != null and f.id() == "improve" and f.names(0) == "", "nothing at the start"); yard(g, [60, 24, 3]); var was := g.rules.station_rate(1); g.rules.bank = 1e9; g.buy(1, 1)
+	var g := fresh(); var f := of(g); ok(f != null and f.id() == "improve" and f.names(0) == "", "nothing at the start"); yard(g, [60, 24, 3]); var was := g.rules.station_rate(1); g.rules.bank = 1e12; g.buy(1, 1)
 	ok(f.picks[0][0] >= 0 and f.picks[0][1] >= 0 and f.picks[0][2] == Improve.NONE and f.picks[1][0] >= 0 and f.picks[2][0] == Improve.NONE, "one for each mark that is passed: %s" % [f.picks.slice(0, 3)]); ok(g.rules.station_rate(1) > was * 1.04, "and it helps")
 	for k in 20: g.rules.lv[k] = 100
 	f.auto(); for k in 20: for t in Improve.tiers(): ok(f.picks[k][t] in [0, 1] and Improve.option(k, t, f.picks[k][t])[1] != "away", "%d/%d is fitted" % [k, t])
@@ -47,7 +47,7 @@ func _init() -> void:
 			ok_ = ok_ and g.buy(k, 1) and g.rules.rate() >= before and g.rules.station_rate(k) > own; for j in 20: if j != k: ok_ = ok_ and g.rules.price(j) <= p0[j] * 1.000000001
 		ok(ok_, "plan %d, hideout %d: nothing went down" % [p, i])
 	# the suggested buy still finds its way to the last business
-	g = Game.new(content); g.reset(); g.rules.bank = 1e60
+	g = Game.new(content); g.reset(); g.rules.bank = 1e200
 	for i in 3000: var q := g.rules.best_buy(); g.buy(q.k, q.n)
 	ok(g.rules.best == 19, "the suggested buy reaches the last business")
 	# moving: they go with the businesses

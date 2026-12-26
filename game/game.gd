@@ -126,11 +126,28 @@ func click() -> float:
 	_clicked += 1; lucky = false
 	if _clicked > CLICKS: return 0.0
 	return strike()
+const LUCKY_AT: Array[int] = [10, 40, 90, 160, 250, 400]        # the first clicks of a new game that are lucky for certain
 ## The click itself, without the limit.
 func strike() -> float:
-	var c: Clicks = feature("clicks"); var x := click_worth(); lucky = c.roll() or (clicks % 10 == 9 and (feature("perks") as Perks).has("tenth"))
+	var c: Clicks = feature("clicks"); var x := click_worth(); lucky = c.roll() or clicks + 1 in LUCKY_AT or (clicks % 10 == 9 and (feature("perks") as Perks).has("tenth"))
 	if lucky: x = Rules._mul(x, c.pays())
 	rules._credit(x); clicks += 1; (feature("stats") as Stats).clicked(x, lucky); return x
+
+
+
+# ---- the great heights: the first thousand gold earned in all, the first million, billion and so on. Each comes once and pays a little
+
+const HEIGHTS: Array[String] = ["thousand", "million", "billion", "trillion", "quadrillion", "quintillion", "sextillion", "septillion", "octillion", "nonillion", "decillion", "undecillion", "duodecillion"]
+const HEIGHT_PAYS := 60.0            # seconds of income
+var heights := 0                     # how many of them you have had
+static func height_of(gold: float) -> int:
+	var n := 0
+	while n < HEIGHTS.size() and gold >= pow(1000.0, n + 1) * (1.0 - 1e-9): n += 1
+	return n
+## The newest one if there is a new one, and nothing otherwise. Whoever passed several while away hears of the last.
+func reach() -> Dictionary:
+	var to := height_of(rules.life); if to <= heights: return {}
+	heights = to; var x := rules.rate() * HEIGHT_PAYS; rules._credit(x); return {name = HEIGHTS[to - 1], gold = x}
 
 
 func now() -> float: return Time.get_unix_time_from_system() + skip
@@ -158,7 +175,7 @@ func person(id: String, m: Dictionary) -> Dictionary:
 
 ## Everything as it is on the first day. Settings stay.
 func reset() -> void:
-	sync = sync_of(null) if Account.owns(path) else {}; rules = Rules.new(); skip = 0.0; week_n = 0; road.clear(); unseen = -1; clicks = 0; yard_high = -1; met.clear(); later = {}; _aim = ""; shifts_worked = 0; me = {name = "", company = "", role = 0, skin = 1, hair = 1, tint = 1, hat = 0, beard = 0, cloak = 0, flame = 0}; made = false; loaded = false
+	sync = sync_of(null) if Account.owns(path) else {}; rules = Rules.new(); skip = 0.0; week_n = 0; road.clear(); unseen = -1; clicks = 0; yard_high = -1; met.clear(); later = {}; _aim = ""; shifts_worked = 0; heights = 0; me = {name = "", company = "", role = 0, skin = 1, hair = 1, tint = 1, hat = 0, beard = 0, cloak = 0, flame = 0}; made = false; loaded = false
 	for f in features: f.reset()
 	boosts(); started = now(); last_seen = started; last_touch = started
 
@@ -224,12 +241,12 @@ func levels() -> int:
 
 ## New things open one after the other, by how many upgrades you have bought: quests, then goals, then clans. The raid comes with the clan, training with the raid, and equipment with the first boss beaten.
 const QUESTS_FROM := 13
-const GOALS_FROM := 25
-const CLAN_FROM := 30
+const GOALS_FROM := 29
+const CLAN_FROM := 36
 const OLD_QUESTS := 8                # and quests from here
 const OLD_FROM := 15                 # until 0.14 everything was open from here on, and nobody loses a page
 var greeting := false                # the window that says what happened while you were away is open: nothing is collected behind it
-func grown(n: int) -> bool: return upgrades() >= n or "grown" in met or road.size() > 0 or rules.begun_again() or rules.best >= 4
+func grown(n: int) -> bool: return upgrades() >= n or "grown" in met or road.size() > 0 or rules.begun_again() or rules.best >= 6
 func quests_open() -> bool: return grown(QUESTS_FROM) or "quests" in met        # "quests": had them already in 0.14
 ## Whether a page of the menu means something yet.
 func page_open(k: String) -> bool:
@@ -348,11 +365,15 @@ func goal_share(id: String) -> float:
 	return 0.0
 
 
-## The step to show now: the first one not yet met whose moment has come. When there is none it is the goal that is nearest, until the first prestige.
+const GUIDED := 3                    # from this rank on nobody is told what to do next
+## The step to show now: the first one not yet met whose moment has come. When there is none it is the goal that is nearest, for the first few ranks.
 func goal_now() -> Dictionary:
 	for g: Dictionary in first.goals: if g.id not in met and goal_open(g.id) and float(later.get(g.id, 0.0)) <= now(): return g
-	if rules.begun_again() or not made: return {}
-	if can_prestige(): var p: Dictionary = first.prestige.duplicate(); p.help = str(p.help) % fmt(prestige_gain().times); return p
+	if rules.rank >= GUIDED or rules.renewals > 0 or not made: return {}
+	if can_prestige():
+		var p: Dictionary = first.prestige.duplicate(); p.help = str(p.help) % fmt(prestige_gain().times)
+		if rules.rank > 0: p.title = p.again
+		return p
 	var a := _aimed(); if a.is_empty(): var k := int(rules.best_buy().k); return {} if k < 0 else {id = "buy", title = (Hud.words.next_buy.open if rules.lv[k] == 0 else Hud.words.next_buy.up) % content.stations[k].name, help = Hud.words.goals.card % content.stations[k].name + " " + Hud.words.goals.earns, card = "s%d" % k}
 	return {id = "aim", aim = a, title = a.says}
 
@@ -531,7 +552,7 @@ static func _harm(d: Dictionary) -> int:
 
 ## Everything there is to know about this character.
 func state() -> Dictionary:
-	var d := {version = 1, rules = rules.to_dict(), started = started, last_seen = last_seen, last_touch = last_touch, week_n = week_n, week_end = last_seen, road = road, unseen = unseen, settings = settings, skip = skip, clicks = clicks, yard_high = yard_high, me = me, made = made, met = met, later = later, shifts_worked = shifts_worked, play = {}}
+	var d := {version = 1, rules = rules.to_dict(), started = started, last_seen = last_seen, last_touch = last_touch, week_n = week_n, week_end = last_seen, road = road, unseen = unseen, settings = settings, skip = skip, clicks = clicks, yard_high = yard_high, me = me, made = made, met = met, later = later, shifts_worked = shifts_worked, heights = heights, play = {}}
 	for f in features: d.play[f.id()] = f.to_dict()
 	if not sync.is_empty(): d.sync = sync.duplicate()
 	return d
@@ -563,7 +584,7 @@ func load_save() -> bool:
 			for q: Array in [["music", "music_vol"], ["sounds", "sound_vol"]]: if d.settings.has(q[0]) and not d.settings.has(q[1]): settings[q[1]] = [0, 55, 100][clampi(int(_n(d.settings, q[0], 2)), 0, 2)]        # before 0.10: off, quiet, full
 		yard_high = clampi(int(_n(d, "yard_high", rules.best if rules.best > 0 or rules.lv[0] > 1 or rules.begun_again() else -1)), -1, Rules.STATIONS - 1)
 		primary_ok = p == path; if Account.owns(path): sync = sync_of(d.get("sync"))
-		made = d.get("made") is bool and d.made; met.clear(); shifts_worked = int(_n(d, "shifts_worked", 0))
+		made = d.get("made") is bool and d.made; met.clear(); shifts_worked = int(_n(d, "shifts_worked", 0)); heights = clampi(int(_n(d, "heights", height_of(rules.life))), 0, HEIGHTS.size())        # before 0.23 nobody counted them
 		if d.get("met") is Array: for id: Variant in d.met: if id is String: met.append(id)
 		if _n(d, "crew", 0) >= 3.0 and "grown" not in met: met.append("grown")        # before 0.7 this was how a guild opened
 		later = {}; if d.get("later") is Dictionary: for k: Variant in d.later: later[str(k)] = minf(_n(d.later, str(k), 0.0), last_seen + LATER)

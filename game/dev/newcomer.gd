@@ -14,6 +14,7 @@ var stuck := {}                      # id of a step: how many seconds in all it 
 var stuck_most := {}                 # and the longest of them in one piece
 var rows := []                       # what there was at certain times
 var goals_had := 0; var raid_at := 0; var rank_at := 0
+var ranks := []                      # the second of every prestige
 var _known := {}; var _idle_from := -1; var _short_from := -1; var _last_buy := 0; var _step := ""; var _busy := 0; var _stuck_from := -1
 const AT: Array[int] = [60, 180, 300, 480, 600, 900, 1200, 1800, 2700, 3599]
 
@@ -40,7 +41,7 @@ func second() -> void:
 	_watch(); if not here(): _look(); return
 	g.touch(); if _busy > 0: _busy -= 1        # somebody who reads does not click
 	else: for i in clicks_now(): g.strike()
-	_look(); _guide(); _act()
+	_look(); _guide(); g.reach(); _act()
 
 
 ## What the screen shows for the first time.
@@ -121,7 +122,9 @@ func _act() -> void:
 	var want: String = g.call("goal_card", s) if g.has_method("goal_card") else {pick = "crowbar", pick5 = "s0", cart = "s1", saw = "s2", bakery = "s3", fight = "guns"}.get(id, "")
 	if want != "" and buy(want): return
 	if id == "gear": var a: Armory = g.feature("armory"); for x: Dictionary in Armory.all: if a.crafted(x.id) and not a.own.has(x.id) and a.has_materials(x.id) and a.price(x.id) <= r.bank: a.craft(x.id); a.wear_best(); _busy = 8; return
-	if id == "prestige" or (g.can_prestige() and not g.has_method("goal_card")): if rank_at == 0: rank_at = t
+	if g.can_prestige():
+		if rank_at == 0: rank_at = t
+		g.prestige(); ranks.append(t); _busy = 8; return
 	if not raid.wins_none() and raid.phase() == "prepare": var k := BossPlate.next_supply(raid); if k >= 0 and raid.can_supply(k) and raid.supply_price(k) < r.bank * 0.2: raid.supply(k); return
 	for x: String in ["crowbar", "luck"]: if c.can_buy(x) and c.price(x) < r.bank * 0.35 and buy(x): return
 	if raid.open() and gl.has(): for b in 3: if raid.can_train(b) and raid.cost(b) < r.bank * 0.3 and buy(RaidBits.ICONS[b]): return

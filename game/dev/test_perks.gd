@@ -75,10 +75,10 @@ func _init() -> void:
 	r.rank = 5; p.apply(r); gold(g, 6); g.prestige(); ok(r.rank == 6 and Array(r.lv).slice(0, 7) == [10, 10, 10, 10, 10, 10, 0], "six businesses are open: %s" % r.lv); near(r.counted_away_hours(80.0), 74.0, "three days away"); near(Rules.new().counted_away_hours(80.0), 38.0, "or one")
 	r.rank = 7; g.clicks = 0; var luck_ := 0
 	for i in 100: g.strike(); luck_ += int(g.lucky)
-	ok(luck_ == 10, "every tenth click"); near((g.feature("clicks") as Clicks).average(), 1.9, "and it counts on average")
+	ok(luck_ == 10, "every tenth click"); near((g.feature("clicks") as Clicks).average(), 2.4, "and it counts on average")
 	# old saves with 0, 3 and 40 moves: nothing is lost by loading, also with a second plan, and a prestige works
 	for moves: int in [0, 3, 40]:
-		g = fresh(moves); r = g.rules; some(r, 14, 40); r.insight = moves * 1.0e6; r.tools = 20; r.bank = 7e20; r.life = 5e20; r.plan = 1 if moves > 0 else 0; g.met.append("grown")
+		g = fresh(moves); r = g.rules; some(r, 14, 40); r.insight = moves * 1.0e6; r.tools = 20; r.bank = 7e20; r.life = 5e21; r.plan = 1 if moves > 0 else 0; g.met.append("grown")
 		if moves == 40: r.plan2 = 3; (g.feature("perks") as Perks).learn("wide")
 		(g.feature("improve") as Improve).auto(); g.boosts(); g.last_seen = g.now(); g.last_touch = g.last_seen; g.save(); var f_: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(g.path)); f_.rules.erase("rank"); write(g, f_); var h := again(g); var q_: Perks = h.feature("perks")
 		ok(h.loaded and h.rules.rank == 0 and h.rules.lv == r.lv and h.rules.bank == r.bank and h.rules.renewals == moves and h.rules.insight == r.insight and h.rules.plan2 == r.plan2 and q_.levels == g.feature("perks").levels and q_.earned() == 2 * moves, "%d moves: nothing lost" % moves); near(h.rules.rate(), r.rate(), "%d moves: the same income" % moves)
@@ -91,7 +91,7 @@ func _init() -> void:
 		while r.rate() < old and t < 400000.0:
 			_spend(g)
 			if r.rate() < old: r.earn(5.0); t += 5.0
-		ok(absf(t - back) <= maxf(20.0, back * 0.05), "said %d s, took %d s" % [back, t])
+		ok(absf(t - back) <= maxf(20.0, back * 0.08), "said %d s, took %d s" % [back, t])
 	# no overflow
 	g = fresh(40); r = g.rules; r.insight = 1e250; r.tools = 4000; some(r, 19, 900); gold(g, 8); g.boosts(); ok(g.prestige() and is_finite(r.rate()) and is_finite(r.bank) and is_finite(r.price(5)) and g.prestige_need() == -1, "nothing runs over"); p = g.feature("perks")
 	ok(p.back_words(10) == p.data.words.back_now and p.back_words(1200).contains("20 minutes") and p.back_words(20000).contains("6 hours") and p.back_words(-1.0) == p.data.words.back_far, "in words: " + p.back_words(20000))

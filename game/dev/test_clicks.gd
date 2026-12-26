@@ -46,7 +46,7 @@ func prices() -> void:
 		g.rules.bank = 0.0; ok(c.count("crowbar") == 1 and not c.can_buy("crowbar"), "without cash there is still a price"); g.rules.bank = 1e200; ok(c.count("crowbar") == most and c.can_buy("crowbar", most), "never past the jump")
 	c.levels.crowbar = 0; c.levels.luck = 0; g.rules.bank = 1e6; ok(not c.can_buy("luck") and not c.buy("luck") and g.rules.bank == 1e6, "not before it opens"); ok(not c.buy("horse") and not c.buy("crowbar", 0) and not c.buy("crowbar", -2), "nothing else can be bought")
 	var cost := c.price("crowbar", 3); ok(c.buy("crowbar", 3) and c.level("crowbar") == 3 and near(g.rules.bank, 1e6 - cost), "it costs what it says"); g.rules.bank = 0.0; ok(not c.buy("crowbar") and c.level("crowbar") == 3 and g.rules.bank == 0.0, "no credit")
-	c.levels.crowbar = 5; ok(c.open("luck") and c.next_jump("luck") == 5, "luck opens with crowbar level 5"); g.rules.bank = 1e300; c.levels.luck = 10; ok(c.full("luck") and not c.can_buy("luck") and c.next_jump("luck") == 0 and c.bonus_("luck") == "", "luck has a last level"); ok(not c.full("crowbar"), "the crowbar has not")
+	c.levels.crowbar = 3; ok(c.open("luck") and c.next_jump("luck") == 3, "luck opens with crowbar level 3"); g.rules.bank = 1e300; c.levels.luck = 10; ok(c.full("luck") and not c.can_buy("luck") and c.next_jump("luck") == 0 and c.bonus_("luck") == "", "luck has a last level"); ok(not c.full("crowbar"), "the crowbar has not")
 	for l: int in [500, 3000, 9999, 10000]:
 		c.levels.crowbar = l; ok(is_finite(c.price("crowbar")) and is_finite(c.price("crowbar", 7)) and is_finite(g.click_worth()) and c.count("crowbar") >= 1 and c.next_jump("crowbar") > l, "numbers at level %d" % l)
 
@@ -60,22 +60,23 @@ func worth() -> void:
 	ok(jumps == 15, "a jump every five levels"); c.levels.crowbar = 1; ok(near(g.click_worth(), c.base() * 2.0), "the first level doubles a click")
 	# the words say what is so
 	c.levels.crowbar = 2; ok(c.now_("crowbar") == "%s a click" % Kit.cash(g.click_worth()), "now: " + c.now_("crowbar")); var then := c.then_("crowbar", 3); g.rules.bank = 1e9; c.buy("crowbar", 3); ok(then == c.now_("crowbar"), "then: %s, and it is %s" % [then, c.now_("crowbar")])
-	c.levels.crowbar = 3; ok(c.bonus_("crowbar") == "×1.5 at level 5" and c.bonus_("luck") == "Opens at Lockpick level 5", "what comes next: %s, %s" % [c.bonus_("crowbar"), c.bonus_("luck")])
-	c.levels.crowbar = 5; c.levels.luck = 2; ok(c.now_("luck") == "4% chance of 10x" and c.then_("luck") == "6% chance of 10x" and c.then_("luck", 3) == "10% chance of 15x" and c.bonus_("luck") == "Pays 15x at level 5", "luck in words: %s, %s, %s" % [c.now_("luck"), c.then_("luck", 3), c.bonus_("luck")])
+	c.levels.crowbar = 2; ok(c.bonus_("crowbar") == "×1.5 at level 5" and c.bonus_("luck") == "Opens at Lockpick level 3", "what comes next: %s, %s" % [c.bonus_("crowbar"), c.bonus_("luck")])
+	c.levels.crowbar = 5; c.levels.luck = 2; ok(c.now_("luck") == "4% chance of 15x" and c.then_("luck") == "6% chance of 25x" and c.then_("luck", 4) == "12% chance of 40x" and c.bonus_("luck") == "Pays 25x at level 3", "luck in words: %s, %s, %s" % [c.now_("luck"), c.then_("luck", 3), c.bonus_("luck")])
 	# a richer hideout pays more for a click, but never as fast as it grows itself
 	c.levels.crowbar = 10; var a := g.click_worth(); var ra := g.rules.rate(); g.rules.lv[2] = 60; ok(g.click_worth() > a and g.click_worth() / a < g.rules.rate() / ra, "clicks follow the income")
 
 
 func luck() -> void:
-	var g := fresh(); var c := of(g); c.rng.seed = 77; var none := true
-	for i in 500: g.strike(); none = none and not g.lucky
-	ok(none, "no luck without the upgrade"); c.levels.crowbar = 5
+	var g := fresh(); var c := of(g); c.rng.seed = 77
+	var sure := []
+	for i in 500: g.strike(); if g.lucky: sure.append(g.clicks)
+	ok(sure == Array(Game.LUCKY_AT) and sure[0] == 10, "without the upgrade only the first few that are lucky for certain: %s" % [sure]); c.levels.crowbar = 5
 	for l: int in [1, 5, 10]:
 		c.levels.luck = l; ok(near(c.chance(), 0.02 * l) and c.chance() <= 0.2 + 1e-9, "the chance at level %d" % l); var hits := 0; var got := 0.0; var each := g.click_worth(); var right := true; var tries := 20000
 		for i in tries:
 			var x := g.strike(); got += x; hits += int(g.lucky); right = right and near(x, each * (c.pays() if g.lucky else 1.0))
 		var p := c.chance(); var off := absf(hits - tries * p) / sqrt(tries * p * (1.0 - p)); ok(off < 4.0, "level %d: %d lucky of %d" % [l, hits, tries]); ok(right, "a lucky click pays %d times, any other once" % int(c.pays())); ok(near(got, tries * each * c.average(), 0.1), "and on average what is said")
-	ok(c.pays() == 25.0, "the last level pays 25 times"); var runs := []
+	ok(c.pays() == 60.0, "the last level pays 60 times"); var runs := []
 	for i in 2:
 		c.rng.seed = 5; var s := ""
 		for j in 60: g.strike(); s += "x" if g.lucky else "."
@@ -124,9 +125,8 @@ func moving() -> void:
 func steps() -> void:
 	var g := fresh(); g.made = true; g.me.role = 1; var c := of(g); ok(g.goal_now().id == "stone", "first the strongbox"); var pressed := 0
 	while g.goal_now().id == "stone" and pressed < 50: g.strike(); pressed += 1; g.goal_step()
-	ok(pressed == 10 and g.goal_now().id == "pick", "ten clicks, then the crowbar"); ok(g.goal_help(g.goal_now()).contains("13"), "it says what is missing: " + g.goal_help(g.goal_now()))
-	while not c.can_buy("crowbar") and pressed < 50: g.strike(); pressed += 1
-	ok(pressed in range(10, 16), "the first level after %d clicks" % pressed); ok(g.goal_help(g.goal_now()) == g.goal_now().help and near(g.goal_share("pick"), 1.0, 0.2), "then what to do"); ok(c.buy("crowbar") and g.goal_done("pick"), "bought"); g.goal_step(); ok(g.goal_now().id == "pick5", "then the business"); g.rules.lv[0] = 5; g.goal_step(); ok(g.goal_now().id == "cart", "then the next one")
+	ok(pressed == 10 and g.goal_now().id == "pick", "ten clicks, then the crowbar"); ok(c.can_buy("crowbar"), "the tenth is lucky and pays for the first level at once: %s" % g.rules.bank); g.rules.bank = 9.0; ok(g.goal_help(g.goal_now()).contains("13"), "otherwise it says what is missing: " + g.goal_help(g.goal_now())); g.rules.bank = 13.0
+	ok(g.goal_help(g.goal_now()) == g.goal_now().help and near(g.goal_share("pick"), 1.0, 0.2), "then what to do"); ok(c.buy("crowbar") and g.goal_done("pick"), "bought"); g.goal_step(); ok(g.goal_now().id == "pick5", "then the business"); g.rules.lv[0] = 5; g.goal_step(); ok(g.goal_now().id == "cart", "then the next one")
 	ok(g.upgrades() == 5, "every purchase counts: %d" % g.upgrades())
 	# a save from the middle of the old steps
 	g = fresh(); g.made = true; g.rules.lv[0] = 3; g.clicks = 4; g.goal_step(); ok(g.goal_now().id == "pick", "an old save with a few levels goes on with the crowbar"); g = fresh(); g.made = true; g.rules.lv[0] = 6; g.rules.lv[1] = 2; g.rules._refresh(); g.goal_step(); ok(g.goal_now().id not in ["stone", "pick", "pick5", "cart"], "one with two businesses is past it: " + str(g.goal_now().get("id", "")))

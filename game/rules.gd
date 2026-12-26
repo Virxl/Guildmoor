@@ -4,25 +4,25 @@ extends RefCounted
 # Businesses. Each new one makes at least four times as much as the one before. Costs and earnings rise evenly from one to the next, without a jump.
 const STATIONS: int = 20
 const COST0: float = 10.0
-const COST_STEP: float = 4.6                 # a new business costs this many times the last one
-const COST_ACCEL: float = 1.2                # and this grows a little with every business
+const COST_STEP: float = 4.0                 # a new business costs this many times the last one
+const COST_ACCEL: float = 1.235              # and this grows a little with every business
 const OUT0: float = 0.5
-const OUT_STEP: float = 4.0
+const OUT_STEP: float = 5.0
 const OUT_ACCEL: float = 1.04
-# Levels. Every level adds at least a quarter to what the business makes, the first ones much more, and every tenth half as much again on top.
+# Levels. Every level adds at least a quarter to what the business makes, the first ones much more, and every fifth doubles it on top.
 # Nothing ever slows a level down: only the prices hold the pace.
 const LEVEL_FACTOR: float = 1.25
-const DOUBLE_EVERY: int = 10                 # the milestones
-const JUMP_FACTOR: float = 1.5
-const COST_GROWTH: float = 1.85              # what the next level costs against the last
+const DOUBLE_EVERY: int = 5                  # the milestones
+const JUMP_FACTOR: float = 2.0
+const COST_GROWTH: float = 2.08              # what the next level costs against the last
 const DOUBLE_LOOKAHEAD: int = 3
 const TOO_SMALL: float = 0.05                # a purchase that adds less than this share of all income is not suggested first
 const WAIT_WEIGHT: float = 30.0               # how much a wait counts against a purchase when one is suggested
 const BULK_BANK_FRACTION: float = 0.05
 
 # Prestige. It asks for gold earned in all, ever. That never falls, so every rank comes once.
-const RANK_GOLD: Array[float] = [4.5e9, 5.0e14, 2.0e17, 6.0e19, 1.0e22, 1.0e24, 3.0e26, 1.0e29]
-const PRESTIGE_TIMES: float = 5.0            # each rank multiplies all income by this, for good
+const RANK_GOLD: Array[float] = [1.0e9, 3.0e13, 3.0e17, 3.0e21, 3.0e25, 3.0e28, 1.0e32, 1.0e35]
+const PRESTIGE_TIMES: float = 10.0           # each rank multiplies all income by this, for good
 const START_LEVEL: int = 1
 const OPEN_LEVEL: int = 10                   # the level of the businesses that are open from the start, see start_open
 

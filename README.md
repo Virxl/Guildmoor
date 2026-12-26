@@ -20,8 +20,10 @@ It needs 64-bit Windows 10 or 11, or 64-bit Linux.
 
 From version 0.13 on, the game for Windows and Linux updates itself. When it starts it asks this page for a newer version, downloads it and restarts. It only accepts updates signed by us, and sends nothing about you. You can turn this off in Settings, Game. The Android app does the same from version 0.19 on: it downloads the new version on Wi-Fi, and Android asks you to confirm it.
 
-## What is in version 0.22
+## What is in version 0.23
 
+- **Faster and bigger.** Every fifth level of a business doubles what it makes, businesses open sooner, and a prestige multiplies your income by 10. You reach your first million in minutes and your first rank in your first session.
+- **More to celebrate.** Your 10th click on the chest is always a lucky one, and so are a few more after it. Lucky clicks pay up to 60 times as much. New businesses and doublings light up the town, and your first million, billion, trillion and so on each come with a gift.
 - **Made for the phone.** Held upright, the game has a layout of its own: tabs at the foot, upgrades on a sheet you pull up, and everything in reach of your thumb. It vibrates a little when you tap, buy and attack, which you can turn off. On the PC nothing changes.
 - **One login for every device.** Create an account with a login name and a password, and play the same characters on your PC and your phone. You can also play without one.
 - **Guilds.** Create a guild with a banner, a message, ranks, a member list with weekly contributions, chat and a guild shop. Every member is a real player, so you can find a guild, ask to join, or invite somebody by name. You don't need an account for it. The guild server keeps your character's name, look and power, and what you do in your guild. You can report messages and block players, and leaders and officers can mute somebody for a day.

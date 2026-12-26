@@ -75,7 +75,10 @@ class Move extends Button:
 		if ready_:
 			var u := 0.5 + 0.5 * sin(t * 2.4); for i in 3: draw_style_box(Kit.flat(Color(1.0, 0.78, 0.36, 0.05 + 0.05 * u), 9 + i * 3), r.grow(1.0 + i * 2.5))
 			var go: String = Hud.words.prestige.go; var tw := ShopCard.wide(go, true, 16) + (50.0 if size.x > 640.0 else 32.0); var most := size.x - 88 - tw - 28.0; var a := line; while a.contains(" and ") and ShopCard.wide(a, false, 15) > most: a = a.left(a.rfind(" and "))
-			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("33457f") if over else Color("2a3a6e"); s.frame = Pal.EMBER; s.up = Color(1.0, 0.86, 0.55, 0.16); draw_style_box(s, r); draw_string(Kit.serif(), Vector2(88, 31), title, HORIZONTAL_ALIGNMENT_LEFT, most, 22, Pal.CREAM); draw_string(Kit.sans(), Vector2(88, 54), a, HORIZONTAL_ALIGNMENT_LEFT, most, 15, Pal.GOLD_L)
+			if ShopCard.wide(a, false, 15) > most: a = a.trim_suffix(" for good")        # the narrowest phones
+			var big_ := 22; while big_ > 15 and Kit.serif().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, big_).x > most: big_ -= 1
+			var low_ := 15; while low_ > 13 and ShopCard.wide(a, false, low_) > most: low_ -= 1
+			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("33457f") if over else Color("2a3a6e"); s.frame = Pal.EMBER; s.up = Color(1.0, 0.86, 0.55, 0.16); draw_style_box(s, r); draw_string(Kit.serif(), Vector2(88, 31), title, HORIZONTAL_ALIGNMENT_LEFT, most, big_, Pal.CREAM); draw_string(Kit.sans(), Vector2(88, 54), a, HORIZONTAL_ALIGNMENT_LEFT, most, low_, Pal.GOLD_L)
 			var b := Rect2(size.x - tw - 16, y - 20, tw, 40); draw_style_box(Kit.plate("go", "hover" if over else "normal"), b); draw_string(Kit.sans(true), Vector2(b.position.x, y + 6), go, HORIZONTAL_ALIGNMENT_CENTER, tw, 16, Pal.ON)
 		else:
 			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("202c50") if over else Color("18213c"); s.frame = Pal.GOLD if over else Pal.GOLD_D; s.up = Color(0.62, 0.76, 1.0, 0.07); draw_style_box(s, r)

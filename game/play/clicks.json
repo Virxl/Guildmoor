@@ -8,8 +8,8 @@
 			"price": 13.0, "growth": 4.0, "first": [2.0, 1.6, 1.4], "step": 1.25, "every": 5, "jump": 1.5, "most": 10000
 		},
 		{
-			"id": "luck", "name": "Lucky clicks", "line": "Some clicks pay many times as much.", "now": "%s%% chance of %sx", "bonus": "Pays %sx at level %d", "none": "Opens at Lockpick level %d", "opens": 5,
-			"price": 500.0, "growth": 100.0, "step": 0.02, "pays": [[0, 10.0], [5, 15.0], [10, 25.0]], "most": 10
+			"id": "luck", "name": "Lucky clicks", "line": "Some clicks pay many times as much.", "now": "%s%% chance of %sx", "bonus": "Pays %sx at level %d", "none": "Opens at Lockpick level %d", "opens": 3,
+			"price": 150.0, "growth": 60.0, "step": 0.02, "pays": [[0, 15.0], [3, 25.0], [6, 40.0], [10, 60.0]], "most": 10
 		}
 	]
 }
