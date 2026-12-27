@@ -1,5 +1,6 @@
 extends SceneTree
 ## The rules of a shared clan, played by several people over one copy of it. Every request and every answer goes through JSON, as it would over a network.
+## First with the rules from before 0.24, as a guild on an older server still has them: one raid a week, supplies first. Then with those of now, all but what is about the week. What is new in 0.24 is tested in test_patrol.gd and test_raid_free.gd.
 var bad := 0; var n := 0
 func ok(yes: bool, what: String) -> void: n += 1; if not yes: bad += 1; print("FAIL ", what)
 func json(v: Variant) -> Variant: return JSON.parse_string(JSON.stringify(v, "", true, true))
@@ -18,12 +19,14 @@ func task(i: int, kind: String, need: int, bonus: String) -> void: server.goals[
 func bot(i: int) -> String: return "p%d" % (i % 4)
 func whys(who: String, op: String, a := {}) -> String: return str(ask(who, op, a).get("why", ""))
 func monday() -> float: return GuildState.week_start(GuildState.week_of(t) + 1)
+var rules := 0
 func fresh(many := 5) -> void:
-	server = GuildState.found("p0", who_(0), "Iron Wolves", 3, 2, t); for i in range(1, many): server.act("p%d" % i, "join", who_(i), t)
+	server = GuildState.found("p0", who_(0), "Iron Wolves", 3, 2, t); server.rules = rules; for i in range(1, many): server.act("p%d" % i, "join", who_(i), t)
 
 
 func _init() -> void:
-	basics(); raid_week(); tasks(); sizes(); chest(); chat(); words_(); people_(); shop(); twice(); old_save(); broken(); link(); muted(); leaving(); nobody_leads(); alone(); print("RESULT %d checks, %d failed" % [n, bad]); quit()
+	basics(); raid_week(); tasks(); sizes(); chest(); chat(); words_(); people_(); shop(); twice(); old_save(); broken(); link(); muted(); leaving(); nobody_leads(); alone()
+	rules = GuildState.RULES; basics(); chat(); words_(); people_(); shop(); twice(); old_save(); broken(); link(); muted(); leaving(); alone(); print("RESULT %d checks, %d failed" % [n, bad]); quit()
 
 
 ## A clan task fits those who play: their own pace, nobody who is away, and no silly numbers.
@@ -47,7 +50,7 @@ func sizes() -> void:
 
 
 func basics() -> void:
-	server = GuildState.found("p0", who_(0), "  Iron Wolves  ", 3, 2, t); ok(server.name == "Iron Wolves" and server.leads("p0") and server.members.size() == 1 and server.goals.size() == 3, "founded")
+	server = GuildState.found("p0", who_(0), "  Iron Wolves  ", 3, 2, t); server.rules = rules; ok(server.name == "Iron Wolves" and server.leads("p0") and server.members.size() == 1 and server.goals.size() == 3, "founded")
 	for i in range(1, 5): ok(ask("p%d" % i, "join", who_(i)).ok, "joined")
 	ok(whys("p1", "join", who_(1)) == "already" and whys("x", "donate", {k = 0}) == "not_member" and server.members.size() == 5 and server.need(0) == 5, "nobody twice, no strangers, five have more to do")
 	for i in 4: ok(ask("p%d" % i, "donate", {k = 0}).ok and server.lv[0] == 0, "gave")

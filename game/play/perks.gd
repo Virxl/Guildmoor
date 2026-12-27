@@ -77,7 +77,8 @@ func value(id_: String) -> float: return float(perk(id_).value[int(levels[id_])]
 
 ## rank: which unlocks count, if not those you have now.
 func apply(r: Rules, rank := -1) -> void:
-	r.full_hours = float(data.away_hours) if has("away", rank) else Rules.FULL_HOURS; r.start_open = int(data.open_first) if has("open", rank) else 0
+	r.full_hours = float(data.away_hours) if has("away", rank) else Rules.FULL_HOURS; var town := game.feature("pass") as TownPass if game else null; if town: r.full_hours += town.away()
+	r.start_open = int(data.open_first) if has("open", rank) else 0
 	r.start_hours = value("start") / 60.0; r.shift_room = value("room"); r.start_built = int(value("built")); r.keep_share = value("keep") / 100.0
 
 

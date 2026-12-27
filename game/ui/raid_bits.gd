@@ -21,6 +21,14 @@ static func times(x: float) -> String: return ("%.2f" % x).rstrip("0").rstrip(".
 # ---- what the pages ask about a boss
 
 static func size_of(raid: Raid) -> int: var g := raid.state(); return 1 if g == null else int(g.raid.size) if not g.raid.is_empty() else g.recent(raid.guild().now())
+## What a raid on boss n takes: [health, how many of each supply].
+static func takes(raid: Raid, n: int) -> Array:
+	var g := raid.state(); if raid.levels(): return g.asks_for(n, raid.guild().now())
+	return [float(GuildState.boss(n).hp) * size_of(raid), int(GuildState.boss(n).supplies) * size_of(raid)]
+## The level boss n has now, or 0 where bosses have none.
+static func level(raid: Raid, n: int) -> int: return raid.state().boss_level(n) if raid.levels() else 0
+## What the guild earns for boss n.
+static func renown(raid: Raid, n: int) -> int: return GuildState.raid_renown(n, level(raid, n))
 ## All the gold of a raid: the three parts on the way and the one at the end.
 static func gold(raid: Raid, n: int) -> float: return raid.pay(n) * (1.0 + 3.0 * float(GuildState.num.quarter))
 static func weak(n: int) -> Array: return GuildState.num.weak[GuildState.boss(n).weak]
@@ -29,7 +37,7 @@ static func won(raid: Raid, n: int) -> int: var g := raid.state(); return int(g.
 ## How many attacks each member who plays has to make, going by how strong each of them is.
 static func each(raid: Raid, n: int, hp: float) -> int:
 	var g := raid.state(); var now := raid.guild().now(); var sum := raid.damage(n)
-	for x: String in g.members: if x != raid.guild().link.me and now - float(g.members[x].seen) < float(GuildState.num.recent): sum += GuildState.damage_of(g.members[x].power, n) * g.bonus(int(GuildState.num.yard))
+	for x: String in g.members: if x != raid.guild().link.me and now - float(g.members[x].seen) < float(GuildState.num.recent): sum += GuildState.damage_of(g.members[x].power, n) * g.bonus(int(GuildState.num.yard)) if not raid.levels() else g.could(g.members[x].power, n)
 	return ceili(hp / maxf(1.0, sum * (1.0 + float(GuildState.num.critical) * (float(GuildState.num.critical_times) - 1.0))))
 ## How many attacks as strong as yours it takes. Critical hits are counted in.
 static func attacks(raid: Raid, n: int, hp: float) -> int: return ceili(hp / maxf(1.0, raid.damage(n) * (1.0 + float(GuildState.num.critical) * (float(GuildState.num.critical_times) - 1.0))))

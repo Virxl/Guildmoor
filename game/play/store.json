@@ -1,0 +1,35 @@
+{
+	"about": "The shop. id: the name everywhere in the game. At Google Play it has the prefix in front. on: whether it can be bought now; what somebody owns stays theirs. There are no prices here: the game only shows the one the store sends.",
+	"prefix": "guildmoor_",
+	"products": [
+		{"id": "supporter", "on": true, "name": "Supporter", "text": "Helps pay for the server and new versions. A gold name, the title Supporter and a gold-edged cloak."},
+		{"id": "cloaks", "on": true, "name": "Cloak set", "text": "Four trims for your cloak. Other players see them."},
+		{"id": "coats", "on": true, "name": "Pet coats", "text": "A winter coat for each of the 12 pets. You still find the pets by playing."},
+		{"id": "lights", "on": true, "name": "Town lights", "text": "Lanterns, garlands, flags and new roofs for your town. Only you see them."},
+		{"id": "banners", "on": true, "name": "Guild banner set", "text": "Three patterns, three crests and lights for the banner of your guild. The guild keeps them for good, also if you leave. Your name is not shown. After 30 days you can give the set to another guild."},
+		{"id": "pass_1", "on": true, "name": "Town pass", "text": "The second row of rewards of the Town pass: looks and everyday bonuses. It never runs out."}
+	],
+	"words": {
+		"title": "Shop",
+		"head": "Nothing you can buy makes you stronger in raids or lifts your guild in the rankings.",
+		"once": "You pay once for each item. It stays yours, for every character on this device.",
+		"foot": "Google Play handles the payment. We never see your card.",
+		"buy": "Buy for %s",
+		"owned": "Yours",
+		"pending": "Waiting for the payment",
+		"pending_long": "Google Play is waiting for the payment. You get this item as soon as it has arrived.",
+		"gift_give": "You own the banner set. You can give it to this guild.", "gift_go": "Give to your guild", "gift_yes": "Give it",
+		"gift_sure": "%s gets the banner set and keeps it for good, also if you leave. Your name is not shown. You can give it to another guild from %s.",
+		"gift_theirs": "The guild has it.", "gift_wait": "You can give it to another guild from %s.", "gift_no_guild": "Join a guild to give it the banner set.",
+		"gift_offline": "Connect to the guild server to give it to your guild.", "gift_checking": "The guild server has not confirmed this purchase yet. Try again later.",
+		"restore": "Restore purchases",
+		"restore_long": "Asks Google Play again what you own, for example on a new phone."
+	},
+	"why": {
+		"offline": "Google Play cannot be reached. Try again later.",
+		"no_play": "Purchases do not work with this Google Play account or on this device.",
+		"not_sold": "This item is not for sale here at the moment.",
+		"wait": "The last purchase is still being worked on. Try again in a moment.",
+		"failed": "The purchase did not work. Try again later."
+	}
+}

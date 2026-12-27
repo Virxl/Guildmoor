@@ -13,7 +13,7 @@
 		[
 			"raid",
 			"Raid",
-			"This week's raid boss"
+			"Raid bosses"
 		],
 		[
 			"gear",
@@ -188,7 +188,7 @@
 		"none_title": "Join a guild",
 		"none": "Start",
 		"none_line": "Guilds beat raid bosses together",
-		"pick": "This week's raid",
+		"pick": "A new raid",
 		"choose": "Choose a boss",
 		"pick_line": "Your guild is ready",
 		"pick_wait": "The leader or an officer picks the boss",
@@ -236,7 +236,7 @@
 		"new_line": "Key %d opens it",
 		"about": {
 			"company": "Join other players or start your own guild.",
-			"raid": "Fight this week's boss with your guild.",
+			"raid": "Fight bosses with your guild.",
 			"gear": "Craft armor and weapons for raids.",
 			"goals": "Finish goals and collect gold for them.",
 			"quests": "Click one to get 3 minutes of income at once."

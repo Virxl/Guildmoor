@@ -1,0 +1,64 @@
+{
+	"about": "All looks. Only looks: nothing here changes a number. slot: where it is worn. n: how the drawing knows it, from 1. from: free, product:<id in store.json> or pass_1:<step>, the same steps as in pass.json. In the slot town several can be on together. order: how the page shows them. words: what the pages Looks and Shop say.",
+	"looks": [
+		{"id": "trim_gold", "slot": "cloak", "n": 1, "name": "Gold edge", "from": "product:supporter"},
+		{"id": "trim_stripes", "slot": "cloak", "n": 2, "name": "Stripes", "from": "product:cloaks"},
+		{"id": "trim_stars", "slot": "cloak", "n": 3, "name": "Stars", "from": "product:cloaks"},
+		{"id": "trim_checks", "slot": "cloak", "n": 4, "name": "Checks", "from": "product:cloaks"},
+		{"id": "trim_fur", "slot": "cloak", "n": 5, "name": "White fur", "from": "product:cloaks"},
+		{"id": "trim_lantern", "slot": "cloak", "n": 6, "name": "Lantern", "from": "pass_1:21"},
+		{"id": "trim_leaves", "slot": "cloak", "n": 7, "name": "Leaves", "from": "pass_1:1"},
+		{"id": "trim_moon", "slot": "cloak", "n": 8, "name": "Moon", "from": "pass_1:11"},
+		{"id": "trim_flames", "slot": "cloak", "n": 9, "name": "Flames", "from": "pass_1:29"},
+
+		{"id": "coat_winter", "slot": "pet", "n": 1, "name": "Winter coat", "from": "product:coats"},
+		{"id": "coat_scarf", "slot": "pet", "n": 2, "name": "Scarf", "from": "pass_1:4"},
+		{"id": "coat_hat", "slot": "pet", "n": 3, "name": "Hat", "from": "pass_1:12"},
+		{"id": "coat_collar", "slot": "pet", "n": 4, "name": "Collar", "from": "pass_1:23"},
+
+		{"id": "town_lanterns", "slot": "town", "n": 1, "name": "Lanterns", "from": "product:lights"},
+		{"id": "town_garlands", "slot": "town", "n": 2, "name": "Garlands", "from": "product:lights"},
+		{"id": "town_flags", "slot": "town", "n": 3, "name": "Flags", "from": "product:lights"},
+		{"id": "town_roofs", "slot": "town", "n": 4, "name": "Red roofs", "from": "product:lights"},
+		{"id": "town_flowers", "slot": "town", "n": 5, "name": "Flowers", "from": "pass_1:3"},
+		{"id": "town_lamps", "slot": "town", "n": 6, "name": "Street lamps", "from": "pass_1:9"},
+		{"id": "town_banners", "slot": "town", "n": 7, "name": "Banners", "from": "pass_1:17"},
+		{"id": "town_fireflies", "slot": "town", "n": 8, "name": "Fireflies", "from": "pass_1:25"},
+
+		{"id": "chest_silver", "slot": "chest", "n": 1, "name": "Silver", "from": "pass_1:7"},
+		{"id": "chest_carved", "slot": "chest", "n": 2, "name": "Carved wood", "from": "pass_1:15"},
+		{"id": "chest_golden", "slot": "chest", "n": 3, "name": "Gold", "from": "pass_1:30"},
+
+		{"id": "coins_stars", "slot": "coins", "n": 1, "name": "Stars", "from": "pass_1:19"},
+		{"id": "coins_leaves", "slot": "coins", "n": 2, "name": "Leaves", "from": "pass_1:14"},
+
+		{"id": "name_gold", "slot": "name", "n": 1, "name": "Gold name", "from": "product:supporter"},
+		{"id": "name_blue", "slot": "name", "n": 2, "name": "Blue name", "from": "pass_1:10"},
+		{"id": "name_green", "slot": "name", "n": 3, "name": "Green name", "from": "pass_1:24"},
+
+		{"id": "title_supporter", "slot": "title", "n": 1, "name": "Supporter", "from": "product:supporter"},
+		{"id": "title_lantern", "slot": "title", "n": 2, "name": "Lantern keeper", "from": "pass_1:6"},
+		{"id": "title_host", "slot": "title", "n": 3, "name": "Festival host", "from": "pass_1:27"},
+
+		{"id": "frame_lantern", "slot": "frame", "n": 1, "name": "Lantern", "from": "pass_1:18"}
+	],
+	"tabs": [
+		{"id": "you", "name": "You", "slots": []},
+		{"id": "cloak", "name": "Cloak", "slots": ["cloak"], "line": "Other players see your cloak."},
+		{"id": "pet", "name": "Pet", "slots": ["pet"], "line": "For every pet. Only you see it."},
+		{"id": "town", "name": "Town", "slots": ["town"], "line": "Wear as many together as you like. Only you see them."},
+		{"id": "chest", "name": "Chest", "slots": ["chest", "coins"], "line": "Only you see it."},
+		{"id": "name", "name": "Name", "slots": ["name", "title", "frame"], "line": "Other players see the colour and the title."}
+	],
+	"slots": {"cloak": "Cloak", "pet": "Pets", "town": "Town", "chest": "Chest", "coins": "When you click the chest", "name": "Colour of your name", "title": "Title", "frame": "Frame of your picture"},
+	"you": {"skin": "Skin", "hair": "Hair", "tint": "Hair colour", "hat": "Hat", "beard": "Beard", "cloak": "Cloak", "flame": "Light"},
+	"words": {
+		"title": "Looks", "sub": "How you, your pet and your town look. Nothing here changes a number.",
+		"plain": "Plain", "worn": "Worn", "yours": "Yours", "trying": "You are trying this on.", "of": "%d of %d", "no_pet": "You have no pet with you yet. This is how it will look.",
+		"product": "Shop: %s", "pass": "Town pass, step %d", "to_product": "See it in the shop", "to_pass": "See the Town pass",
+		"gear_on": "Show equipment", "gear_off": "Hide equipment", "night": "Night", "day": "Day",
+		"shop_line": "Open the shop",
+		"store": "Shop", "store_line": "Nothing here makes you stronger in raids or lifts your guild in the rankings.", "store_once": "You pay once for each item. There is no subscription.",
+		"try": "Try it on", "inside": "Inside: %s.", "inside_pass": "Inside, step by step as you play: %d looks, +%d%% gold, and your pet learns %d%% faster.", "pass_see": "See all 30 steps", "thanks": "Thank you. It is yours now.", "wear_now": "Wear it now", "change": "Change looks", "asked": "The store has been asked."
+	}
+}

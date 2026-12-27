@@ -30,13 +30,14 @@ func _init() -> void:
 
 func put(raid: Raid) -> void:
 	var w: Dictionary = Hud.words.raid; var g := raid.game; var at := raid.phase() if raid.open() else ""; var a: String = g.week_info(raid.target()).tower; var x := 0.0; var r := ""; var l := ""; var b := ""; var yes := false; var does := ""; var with: Variant = null; var help := ""
+	if at == "fight" and raid.gathering() and (raid.wins_none() or (not raid.ready() and raid.can_supply(next_supply(raid)))): at = "prepare"        # in the first raid the supplies come first, later whenever there is no attack left
 	match at:
 		"": var short := maxi(1, Game.CLAN_FROM - g.upgrades()); l = Hud.words.gang_one if short == 1 else Hud.words.gang % short; a = Hud.words.next % a
 		"none": a = w.none_title; l = w.none_line; b = w.none; yes = true; does = "page"; with = "company"
 		"pick" when raid.next_start() > 0.0: a = w.next_title if raid.state().raid_won() else w.off_title; l = w.next_line % Perks.about(raid.next_start()); b = w.next; yes = true; does = "page"; with = "company"
 		"pick": var mine := raid.may_start(); a = w.pick; l = w.pick_line if mine else w.pick_wait; b = w.choose if mine else w.view; yes = true; does = "page"; with = "raid"
 		"prepare":
-			x = raid.share(); r = w.supplies % int(x * 100.0); var k := next_supply(raid)
+			x = raid.gathered(); r = w.supplies % int(x * 100.0); var k := next_supply(raid)
 			if k >= 0:
 				var s := raid.state(); var price := raid.supply_price(k); l = "%s %d / %d" % [GuildState.data.supplies[k].name, s.part(k), int(s.raid.need)]; b = w.bring % [raid.supply_count(k), Kit.cost(price)]; yes = raid.can_supply(k); does = "supply"; with = k
 				help = w.bring_tip % [GuildState.data.supplies[k].name, Kit.cash(price)] + ("" if yes else "\n" + ShopGoods.when(g.rules, price))

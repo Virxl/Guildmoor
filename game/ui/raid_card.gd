@@ -19,7 +19,7 @@ func _init(e: Dictionary, panels: Panels) -> void:
 	var extra: Label = null; if int(e.bags) > 0: extra = _mid(u.bag % Kit.cash(bags) if int(e.bags) == 1 else u.bags % [int(e.bags), Kit.cash(bags)], 14, Pal.MUTED)
 	add_child(Kit.gap(0, 10))
 	if e.get("first", false): steps.append(_line(RaidBits.Cup.new(26.0), u.trophy_won % roundi(Rules.TOOL_BONUS * 100.0), RaidBits.GOLD, 18))
-	steps.append(_line(Kit.Mark.new("shield", Pal.BEST, 20.0), u.renown_won % int(GuildState.boss(n).renown), Pal.CREAM, 16))
+	steps.append(_line(Kit.Mark.new("shield", Pal.BEST, 20.0), u.renown_won % int(e.get("renown", GuildState.boss(n).renown)), Pal.CREAM, 16))
 	if float(e.get("part", 1.0)) < 0.995: steps.append(_line(Kit.Mark.new("sword", Pal.MUTED, 20.0), u.your_part % roundi(float(e.part) * 100.0), Pal.CREAM, 16))
 	if e.get("drops", []) is Array and not e.get("drops", []).is_empty(): add_child(Kit.gap(0, 10)); steps.append(_found(e.drops, game))
 	add_child(Kit.gap(0, 8 if not Phone.on else 0)); if not moves: return

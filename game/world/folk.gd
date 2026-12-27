@@ -44,6 +44,7 @@ class Part extends Art:
 	func line(x1: float, y1: float, x2: float, y2: float, col: Color, w := 2.0) -> void: band_(PackedVector2Array([Vector2(x1, y1), Vector2(x2, y2)]), col, w, false)
 	func role() -> int: return Person.role_of(look)
 	func worn(slot: String) -> int: return Outfit.tier(look, slot)        # its tier, or 0. How it looks is in world/outfit.gd
+	func trim() -> int: return Sewn.of(look)        # what is sewn on the cloak, 0 for nothing: world/sewn.gd
 	func steel() -> Color: return STEEL[int(look.get("tint", 0)) % 4]
 	func _draw() -> void:
 		if not look.get("gear") is Dictionary: begin(); _parts(); lay()        # one mesh, unless it wears things that are drawn by GearIcon
@@ -135,8 +136,9 @@ class Part extends Art:
 		poly([-3.4, -4.6, -3.8, -14, -2.6, -18.7, 3.8, -18.7, 5.1, -14, 5.7, -4.6], u); poly([3.2, -18.7, 3.8, -18.7, 5.1, -14, 5.7, -4.6, 4.1, -4.6, 3.7, -13], u.darkened(0.2)); line(1.3, -8.0, 1.6, -4.6, u.darkened(0.28), 0.6); line(-3.3, -5.0, 5.6, -5.0, u.darkened(0.25), 0.8)
 		line(-2.2, -17.6, 4.7, -10.0, LEATHER, 1.4); poly([-3.8, -10.0, 5.4, -10.0, 5.5, -8.1, -3.8, -8.1], LEATHER.darkened(0.12)); box(0.9, -10.2, 2.2, 2.3, GOLD); box(1.5, -9.6, 1.0, 1.1, LEATHER.darkened(0.3)); poly([3.0, -8.4, 5.3, -8.4, 5.4, -5.8, 3.2, -5.8], LEATHER.lightened(0.10))
 		# the cloak over the near shoulder
-		poly([-5.8, -9.6, -5.7, -14.4, -3.8, -19.0, 0.8, -19.0, -0.8, -14.6, -3.4, -8.6], c); poly([-5.8, -9.6, -5.7, -14.4, -3.8, -19.0, -2.6, -19.0, -4.4, -13.6, -4.9, -9.2], c.lightened(0.16)); line(0.6, -18.6, -0.9, -14.6, c.darkened(0.3), 0.5); line(-0.9, -14.6, -3.4, -8.7, c.darkened(0.3), 0.5)
-		_neck(); poly([-4.0, -19.2, -1.6, -20.0, 3.0, -19.8, 4.5, -18.6, 3.0, -16.9, 0.6, -16.0, -2.4, -16.8], c.lightened(0.05)); poly([0.6, -16.0, 3.0, -16.9, 4.5, -18.6, 3.0, -18.4, 1.0, -17.2], c.darkened(0.2)); dot(1.2, -16.6, 0.95, GOLD)
+		poly([-5.8, -9.6, -5.7, -14.4, -3.8, -19.0, 0.8, -19.0, -0.8, -14.6, -3.4, -8.6], c); poly([-5.8, -9.6, -5.7, -14.4, -3.8, -19.0, -2.6, -19.0, -4.4, -13.6, -4.9, -9.2], c.lightened(0.16)); line(0.6, -18.6, -0.9, -14.6, c.darkened(0.3), 0.5); line(-0.9, -14.6, -3.4, -8.7, c.darkened(0.3), 0.5); if trim() > 0: Sewn.front(self, trim(), "shoulder")
+		_neck(); poly([-4.0, -19.2, -1.6, -20.0, 3.0, -19.8, 4.5, -18.6, 3.0, -16.9, 0.6, -16.0, -2.4, -16.8], c.lightened(0.05)); poly([0.6, -16.0, 3.0, -16.9, 4.5, -18.6, 3.0, -18.4, 1.0, -17.2], c.darkened(0.2)); if trim() > 0: Sewn.collar(self, trim())
+		dot(1.2, -16.6, 0.95, GOLD)
 
 
 	func _quiver() -> void:
@@ -146,11 +148,11 @@ class Part extends Art:
 	func _mage() -> void:
 		var dark := c.darkened(0.26)
 		poly([-9.0, 0.5, -5.7, -13.4, -4.0, -19.4, 4.0, -19.4, 5.6, -13.4, 8.6, 0.5], EDGE); _head(true); own()
-		poly([-8.4, 0, -5.3, -13.4, -3.7, -19.0, 3.8, -19.0, 5.2, -13.4, 8.0, 0], c); poly([-8.4, 0, -5.3, -13.4, -3.7, -19.0, -2.5, -19.0, -3.8, -13.0, -5.8, 0], c.lightened(0.16)); poly([3.0, -19.0, 3.8, -19.0, 5.2, -13.4, 8.0, 0, 5.2, 0, 3.9, -12.0], dark)
+		poly([-8.4, 0, -5.3, -13.4, -3.7, -19.0, 3.8, -19.0, 5.2, -13.4, 8.0, 0], c); poly([-8.4, 0, -5.3, -13.4, -3.7, -19.0, -2.5, -19.0, -3.8, -13.0, -5.8, 0], c.lightened(0.16)); poly([3.0, -19.0, 3.8, -19.0, 5.2, -13.4, 8.0, 0, 5.2, 0, 3.9, -12.0], dark); if trim() > 0: Sewn.robe(self, trim(), [-8.4, 0, -5.3, -13.4, -3.7, -19.0, 3.8, -19.0, 5.2, -13.4, 8.0, 0], 8.2, 0.0)
 		# the front panel, a sash and a hem of gold
 		poly([0.1, -18.6, 2.6, -18.6, 3.9, 0, -1.0, 0], c.lerp(Color("f1e6cc"), 0.72)); line(0.1, -18.6, -1.0, 0, GOLD, 0.6); line(2.6, -18.6, 3.9, 0, GOLD, 0.6); poly([-8.1, -1.5, 7.7, -1.5, 8.0, 0, -8.4, 0], GOLD); line(-2.9, -11.0, -4.4, -1.8, c.darkened(0.2), 0.5)
 		poly([-5.0, -11.0, 5.3, -10.6, 5.4, -8.7, -5.1, -9.1], GOLD.darkened(0.22)); line(-5.0, -10.8, 5.3, -10.4, GOLD, 0.7); dot(1.5, -9.8, 1.3, GOLD); dot(1.5, -9.8, 0.8, clasp)
-		_neck(); poly([-4.6, -18.6, -1.6, -20.0, 2.8, -19.8, 4.6, -18.4, 3.4, -16.6, 1.4, -15.6, -2.6, -16.6], dark); line(-4.3, -17.8, -2.6, -16.6, GOLD, 0.6); line(-2.6, -16.6, 1.4, -15.6, GOLD, 0.6); line(1.4, -15.6, 3.5, -16.7, GOLD, 0.6)
+		_neck(); poly([-4.6, -18.6, -1.6, -20.0, 2.8, -19.8, 4.6, -18.4, 3.4, -16.6, 1.4, -15.6, -2.6, -16.6], dark); line(-4.3, -17.8, -2.6, -16.6, GOLD, 0.6); line(-2.6, -16.6, 1.4, -15.6, GOLD, 0.6); line(1.4, -15.6, 3.5, -16.7, GOLD, 0.6); if trim() > 0: Sewn.robe_hem(self, trim(), 8.4, 0.0); Sewn.collar(self, trim())
 
 
 	## Somebody from the road or the town: a plain coat over a shirt, and nothing to fight with.
@@ -164,11 +166,11 @@ class Part extends Art:
 		var m := steel()
 		poly([-4.6, -3.7, -5.1, -14.2, -4.0, -19.4, 4.0, -19.4, 5.9, -14.6, 6.4, -3.7], EDGE)
 		_head(true); own()
-		poly([-3.8, -10.0, 5.2, -10.0, 5.9, -4.2, -4.0, -4.2], c); poly([3.4, -10.0, 5.2, -10.0, 5.9, -4.2, 4.0, -4.2], c.darkened(0.25)); line(-4.0, -4.6, 5.8, -4.6, GOLD, 0.8); line(0.9, -9.0, 1.1, -5.0, c.darkened(0.22), 0.5)
+		poly([-3.8, -10.0, 5.2, -10.0, 5.9, -4.2, -4.0, -4.2], c); poly([3.4, -10.0, 5.2, -10.0, 5.9, -4.2, 4.0, -4.2], c.darkened(0.25)); line(-4.0, -4.6, 5.8, -4.6, GOLD, 0.8); line(0.9, -9.0, 1.1, -5.0, c.darkened(0.22), 0.5); if trim() > 0: Sewn.front(self, trim(), "tabard")
 		# the breastplate
 		poly([-4.0, -9.4, -4.6, -14.0, -3.4, -18.8, 3.8, -18.8, 5.3, -14.0, 5.0, -9.4], m); poly([-4.0, -9.4, -4.6, -14.0, -3.4, -18.8, -1.6, -18.8, -2.6, -14.0, -2.2, -9.4], m.lightened(0.30)); poly([3.4, -18.8, 3.8, -18.8, 5.3, -14.0, 5.0, -9.4, 2.9, -9.4, 3.6, -14.0], m.darkened(0.26)); line(1.2, -17.6, 1.4, -10.0, m.darkened(0.22), 0.5); line(-3.9, -12.0, 5.0, -12.0, m.darkened(0.22), 0.5)
 		poly([-4.2, -10.2, 5.2, -10.2, 5.2, -8.5, -4.2, -8.5], LEATHER.darkened(0.15)); box(0.4, -10.4, 2.1, 2.1, GOLD)
-		oval(-4.3, -16.8, 2.9, 2.5, EDGE); oval(-4.3, -16.9, 2.5, 2.1, m); oval(-4.9, -17.5, 1.4, 1.0, m.lightened(0.36)); poly([-2.6, -19.6, 3.2, -19.6, 3.6, -17.7, 0.6, -16.9, -2.8, -17.7], m.darkened(0.12)); line(-2.7, -17.8, 0.6, -17.0, GOLD, 0.6); line(0.6, -17.0, 3.5, -17.8, GOLD, 0.6)
+		oval(-4.3, -16.8, 2.9, 2.5, EDGE); oval(-4.3, -16.9, 2.5, 2.1, m); oval(-4.9, -17.5, 1.4, 1.0, m.lightened(0.36)); poly([-2.6, -19.6, 3.2, -19.6, 3.6, -17.7, 0.6, -16.9, -2.8, -17.7], m.darkened(0.12)); line(-2.7, -17.8, 0.6, -17.0, GOLD, 0.6); line(0.6, -17.0, 3.5, -17.8, GOLD, 0.6); if trim() == Sewn.FUR: Sewn.collar(self, trim())
 
 
 	func oval(x: float, y: float, rx: float, ry: float, col: Color) -> void:
@@ -231,7 +233,7 @@ class Part extends Art:
 		if t > 0: Outfit.head(self, t, false)
 		else: match on:
 			"hood", "hood2":
-				var trim := GOLD if on == "hood2" or role() == 1 else c.lightened(0.24); ring_(Vector2(6.5, 6.6), Vector2(4.75, 4.6), 0.36, 1.14, c, 0.5); ring_(Vector2(6.5, 6.6), Vector2(5.5, 5.4), 0.42, 0.70, c.lightened(0.17)); ring_(Vector2(5.35, 5.2), Vector2(4.7, 4.55), 0.38, 1.12, trim, 0.5, 0.45)
+				var rim := Sewn.edge(trim()) if trim() > 0 else GOLD if on == "hood2" or role() == 1 else c.lightened(0.24); ring_(Vector2(6.5, 6.6), Vector2(4.75, 4.6), 0.36, 1.14, c, 0.5); ring_(Vector2(6.5, 6.6), Vector2(5.5, 5.4), 0.42, 0.70, c.lightened(0.17)); ring_(Vector2(5.35, 5.2), Vector2(4.7, 4.55), 0.38, 1.12, rim, 0.5, 0.45)
 			"cap":
 				var felt := c.darkened(0.10); poly([-2.6, -5.0, -7.2, -11.2, -4.4, -11.6, -0.6, -5.6], EDGE); poly([-2.6, -5.2, -6.6, -10.8, -4.6, -11.0, -1.2, -5.8], Color("e9574a") if role() == 0 and c.r < 0.5 else Color("f4ecd8")); line(-2.0, -5.0, -5.5, -10.6, Color(0, 0, 0, 0.3), 0.4)
 				poly([-5.6, -2.4, -5.0, -6.2, -1.6, -8.4, 2.4, -6.6, 5.4, -3.2], felt); poly([-5.6, -2.4, -5.0, -6.2, -1.6, -8.4, -2.4, -5.0, -2.8, -2.4], felt.lightened(0.18)); poly([-6.6, -1.4, -5.9, -3.9, 0, -4.4, 5.4, -3.9, 10.0, -1.8, 4.6, -2.2, -1.0, -2.4], felt.darkened(0.26)); line(-5.9, -3.8, 5.0, -3.9, felt.lightened(0.10), 0.5)
@@ -291,6 +293,11 @@ func gear() -> Dictionary: return (body as Part).look.get("gear", {})
 func dress(gear: Dictionary) -> void:
 	(body as Part).look.gear = gear; for q in find_children("*", "", true, false): if q is Part: (q as Part).queue_redraw()
 	_sling(); dressed.emit()
+## Another trim on the cloak, 0 for none.
+func sew(n: int) -> void:
+	var look: Dictionary = (body as Part).look; if Sewn.of(look) == n: return
+	look.trim = n; for q in find_children("*", "", true, false): if q is Part: (q as Part).queue_redraw()
+	dressed.emit()
 func _sling() -> void: slung.visible = (arm as Part).worn("weapon") > 0 and (arm as Part).kind in ["arm", "hammer", "hat", "match"] and role_of((body as Part).look) < 3; cape.pull = float((arm as Part).kind in ["arm", "hammer", "hat", "match"])
 
 

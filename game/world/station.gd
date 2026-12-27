@@ -17,6 +17,19 @@ var lid: Lid                 # of the treasure chest
 var pop := 0.0               # how far a click has thrown the lid open
 var full := Vector2.ONE      # its size when nothing moves it
 var rises := 0               # how often it was seen to grow
+var deck := 0                # what hangs on it, a bit for each, and the look of the chest: see world/deck.gd
+var box_ := 0
+var shine: Deck.Shine
+
+
+## Other decorations. Nothing is added to a house without any.
+func wear(d: int, chest: int) -> void:
+	if k == 0: d = 0
+	else: chest = 0
+	if d == deck and chest == box_: return
+	deck = d; box_ = chest; queue_redraw(); if bob is Ship: (bob as Ship).deck = deck; bob.queue_redraw()
+	if lid: lid.box_ = box_; lid.queue_redraw()
+	if shine: shine.queue_redraw()
 
 
 ## The look for this level: 0 to 3.
@@ -39,7 +52,7 @@ func grow(look: int, quiet := false) -> void:
 		if c is Daylight.Light: night.append(c); continue
 		remove_child(c); c.queue_free()
 	spins.clear(); flick.clear(); flags.clear(); bob = null; token = null; lid = null; _dress(); queue_redraw()
-	for l in night: l.had = -1; move_child(l, -1)
+	for l in night: l.had = -1; move_child(l, -1); if l is Deck.Shine: l.queue_redraw()
 	if up and motion and not quiet and is_inside_tree(): _rise()
 
 
@@ -76,7 +89,7 @@ func _dress() -> void:
 	match k:
 		0:
 			var up := -8.0 if top else 0.0; var halo := Pal.glow(Vector2(-4, -26 + up), 64, Color("ffc53d"), [0.26, 0.36, 0.42, 0.50][step]); halo.show_behind_parent = true; add_child(halo); halo.set_meta("s", halo.modulate.a); flick.append(halo)
-			lid = Lid.new(); lid.iron = step == 0; lid.jewels = top; lid.foot = -30.0 + up; lid.position = Vector2(-4, lid.foot); add_child(lid); _pulse(Vector2(-4, -26 + up), 34, Color("ffcf4a"), 0.5 if step == 0 else 0.80)
+			lid = Lid.new(); lid.box_ = box_; lid.iron = step == 0; lid.jewels = top; lid.foot = -30.0 + up; lid.position = Vector2(-4, lid.foot); add_child(lid); _pulse(Vector2(-4, -26 + up), 34, Color("ffcf4a"), 0.5 if step == 0 else 0.80)
 			for q: Array in [[-23, -31, 5.0], [15, -27, 4.0], [27, -7, 3.6], [-33, -20, 4.4]].slice(0, step + 1): var s := Twinkle.new(); s.r = q[2]; s.position = Vector2(q[0], q[1] + up); s.beat = q[0]; add_child(s); flick.append(s)
 		1:
 			if top: _sails(Vector2(-20, -40), 0.86, -0.45)
@@ -117,7 +130,7 @@ func _dress() -> void:
 			bob = Boat.new(); bob.position = Vector2(-20, 1); add_child(bob); move_child(bob, 1)
 			if top: _pulse(Vector2(-27, -65), 40, Color("ffe08a"), 0.8)
 		12:
-			var s := Ship.new(); s.rank = step; bob = s; bob.position = Vector2(-6 if top else -9, -3); add_child(bob)
+			var s := Ship.new(); s.rank = step; s.deck = deck; bob = s; bob.position = Vector2(-6 if top else -9, -3); add_child(bob)
 			if step > 0: var f := Flag.new().make(Vector2(-1, [0, -62, -78, -86][step]), 14, 6); bob.add_child(f); flags.append(f)
 			if step == 1: _pulse(Vector2(40, -33), 18, Pal.EMBER, 0.6)
 			if top: _flag(Vector2(33, -76), 10, 6)
@@ -191,6 +204,7 @@ func _paint() -> void:
 		1 when k > 0: second()
 		BEST: behind(); put(0, -8.0 if k == 0 else 0.0); _full(); put(); before()
 		_: _full()
+	if deck > 0: Deck.dress(self)
 
 
 func _full() -> void:
@@ -198,6 +212,7 @@ func _full() -> void:
 	match k:
 		0:        # the first thing you touch, so the brightest thing in town
 			var o := Color("3a1d12"); var red := Color("a9562a"); var gold := Color("ffcb4d") if step > 0 else Color("98a1b3"); var hi := Color("ffe48c") if step > 0 else Color("d3dae6")
+			if box_ > 0: var q: Array = Deck.CHEST[box_]; red = q[0]; gold = q[1]; hi = q[2]; o = q[3]
 			box(-32, -36, 56, 16, Color("5a2414")); box(-31, -31, 54, 12, Color("ffd45e")); box(-29, -30, 50, 4, Color("fffbe0"))
 			for q: Array in [[-24, -23, 5], [-15, -25, 5.5], [-5, -24, 5], [5, -26, 5.5], [14, -23, 5]]: coin(q[0], q[1], q[2])
 			box(-33, -23, 58, 24, o); grad(-31.6, -21.6, 55.2, 21.2, red.lightened(0.18), red.darkened(0.20))
@@ -205,7 +220,7 @@ func _full() -> void:
 			grad(8, -21.6, 15.6, 21.2, Color(0.15, 0.05, 0.25, 0.05), Color(0.15, 0.05, 0.25, 0.30))
 			for x: float in [-32.4, -18.0, 6.0, 19.6]: grad(x, -22.4, 5.0, 22.6, gold.lightened(0.25), gold.darkened(0.28)); box(x, -22.4, 1.1, 22.6, hi.lightened(0.35))
 			grad(-33, -23.4, 58, 3.4, hi, gold.darkened(0.12)); box(-32.4, -2.4, 56.8, 2.6, gold.darkened(0.22))
-			box(-12, -21, 16, 15, o); grad(-11, -20.4, 14, 13.4, hi, gold.darkened(0.15)); dot(-4, -15.4, 2.3, o); poly([-5, -15, -3, -15, -2.2, -9.4, -5.8, -9.4], o)
+			box(-12, -21, 16, 15, o); grad(-11, -20.4, 14, 13.4, hi, gold.darkened(0.15)); dot(-4, -15.4, 2.3, o); poly([-5, -15, -3, -15, -2.2, -9.4, -5.8, -9.4], o); if box_ > 0: Deck.front(self, box_)
 			if step == 1: for q: Array in [[29, 0.4, 4.2], [35, 1.4, 3.8], [-37, 1.0, 3.8]]: coin(q[0], q[1], q[2])
 			if step == 2:
 				sack(31, 0.6, 1.35, Color("c79a5e")); sack(-37, 0.6, 1.2, Color("c79a5e")); coin(31, -17.4, 3.4); coin(34, -16.0, 3.0); coin(-37, -15.4, 3.2); heap(33, 2.6, 3, 3.8); heap(-34, 3.0, 2, 4.0); coin(-25, 3.6, 3.6); gem(24.0, 2.4, 2.6, 6.0, 0.6, Color("4fb4ff")); gem(-27, 4.0, 2.4, 6.4, -0.4, Color("ff5d6e"))
@@ -369,12 +384,13 @@ class Wheel extends Art:
 
 ## The lid of the chest: gold-bound wood, light falling out under it.
 class Lid extends Build:
-	var iron := false; var jewels := false; var foot := -30.0
+	var iron := false; var jewels := false; var foot := -30.0; var box_ := 0
 	func _paint() -> void:
-		var o := Color("3a1d12"); var red := Color("b4602f"); var gold := Color("98a1b3") if iron else Color("ffcb4d"); var hi := Color("d3dae6") if iron else Color("ffe9a0")
+		var o := Color("3a1d12"); var red := Color("b4602f"); var gold := Color("98a1b3") if iron else Color("ffcb4d"); var hi := Color("d3dae6") if iron else Color("ffe9a0"); if box_ > 0: var q: Array = Deck.CHEST[box_]; red = (q[0] as Color).lightened(0.06); gold = q[1]; hi = q[2]; o = q[3]
 		var lid_ := func(g: float) -> PackedVector2Array: return PackedVector2Array([Vector2(-31 - g, 0 + g), Vector2(-31 - g, -7), Vector2(-28 - g * 0.8, -14 - g * 0.6), Vector2(-21, -18.6 - g), Vector2(21, -18.6 - g), Vector2(28 + g * 0.8, -14 - g * 0.6), Vector2(31 + g, -7), Vector2(31 + g, 0 + g)])
 		flat_(lid_.call(1.4), o); shades(lid_.call(-0.2), PackedColorArray([red.darkened(0.1), red, red.lightened(0.25), red.lightened(0.42), red.lightened(0.30), red, red.darkened(0.15), red.darkened(0.25)]))
 		for y: float in [-6.4, -12.6]: line(-29.6, y, 29.6, y, red.darkened(0.40), 1.0)
+		if box_ > 0: Deck.top(self, box_)
 		for x: float in [-24.0, 0.0, 24.0]: var h := 18.4 if x == 0.0 else 15.8; grad(x - 2.6, -h, 5.2, h, hi, gold.darkened(0.2)); box(x - 2.6, -h, 1.1, h, hi.lightened(0.4))
 		grad(-32, -3.4, 64, 4.4, hi, gold.darkened(0.18)); poly([-5, -5, 5, -5, 5, 1, 0, 5, -5, 1], gold.darkened(0.35)); poly([-4, -4.4, 4, -4.4, 4, 0.6, 0, 3.8, -4, 0.6], hi)
 		if jewels: for q: Array in [[-24, "ff5d6e"], [0, "4fb4ff"], [24, "ff5d6e"]]: poly([q[0], -13.4, q[0] + 3.4, -9.6, q[0], -5.8, q[0] - 3.4, -9.6], Color("6b3a12")); poly([q[0], -12.4, q[0] + 2.5, -9.6, q[0], -6.8, q[0] - 2.5, -9.6], Color(q[1])); poly([q[0], -12.4, q[0], -9.6, q[0] - 2.5, -9.6], Color(q[1]).lightened(0.5))
@@ -411,8 +427,9 @@ class Boat extends Build:
 
 
 class Ship extends Build:
-	var rank := 2
-	func _paint() -> void:
+	var rank := 2; var deck := 0
+	func _paint() -> void: _hull(); turn_to(); if deck > 0: Deck._hang(self, 12, rank, deck)
+	func _hull() -> void:
 		var sail := Color("fffaf0")
 		if rank == 0: _small(sail); return
 		if rank == 1: _middle(sail); return

@@ -4,7 +4,8 @@
 		"supply_first": 0.08,
 		"first_pays": 5000,
 		"supply_rise": 1.12,
-		"supply_falls": 2400
+		"supply_falls": 2400,
+		"too_long": 170
 	},
 	"bars": [
 		{

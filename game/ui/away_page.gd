@@ -44,9 +44,10 @@ static func rewards(game: Game) -> Array:
 	var w: Dictionary = Hud.words.away; var goals: Goals = game.feature("goals"); var guild: Guild = game.feature("guild"); var out := []; var n := int(game.rules.charges)
 	if n > 0 and game.quests_open(): out.append(["jobs", w.quest if n == 1 else w.quests % n, "+" + Kit.num(game.rules.rate() * Rules.JOB_PAYS * game.rules.shift_factor * n)])
 	n = goals.ready().size(); if n > 0: out.append(["upgrades", w.goal if n == 1 else w.goals % n, "+" + goals.reward_text(goals.all_pay()).trim_prefix("+").get_slice(", ", 0).trim_suffix(" gold")])
-	for chest: bool in [true, false]:
-		var l := guild.waiting.filter(func(m: Dictionary) -> bool: return (m.kind == "chest") == chest); n = l.size()
-		if n > 0: out.append(["bags" if chest else "gang", w.chest if chest else w.guild_one if n == 1 else w.guild % n, "+" + Kit.num(l.reduce(func(x: float, m: Dictionary) -> float: return x + guild.goal_gold(m.minutes), 0.0))])
+	var u: Dictionary = GuildState.data.ui
+	for q: Array in [["chest", "bags", w.chest, ""], ["patrol", "e:sword", u.away_patrol, u.away_patrols], ["", "gang", w.guild_one, w.guild]]:        # the last are the guild tasks, of whatever kind
+		var l := guild.waiting.filter(func(m: Dictionary) -> bool: return m.kind == q[0] or (q[0] == "" and m.kind not in ["chest", "patrol"])); n = l.size()
+		if n > 0: out.append([q[1], q[2] if n == 1 or q[3] == "" else q[3] % n, "+" + Kit.num(l.reduce(func(x: float, m: Dictionary) -> float: return x + guild.goal_gold(m.minutes), 0.0))])
 	return out
 
 

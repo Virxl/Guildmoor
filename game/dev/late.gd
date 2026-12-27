@@ -1,8 +1,8 @@
 extends SceneTree
-## The game over three months, played with the real rules: godot --headless --path . --script res://dev/late.gd -- [active|normal|light] [1|5] [days] [news] [purchases] [noimprove]
-## active: 2 hours a day in two visits, normal: 3 visits of 10 minutes, light: 1 visit of 10 minutes. 5 plays in a clan in which four others do the same.
+## The game over three months, played with the real rules: godot --headless --path . --script res://dev/late.gd -- [active|heavy|normal|light] [1|3|5|12] [days] [mixed] [news] [purchases] [noimprove]
+## active: 2 hours a day in two visits, normal: 3 visits of 10 minutes, light: 1 visit of 10 minutes, heavy: 12 visits of 5 minutes over 16 hours. The number says how many are in the guild: the others do the same as you, or with "mixed" they are only half as strong.
 ## dev/late.sh runs all six at once. The table has a row for each point in time; below it are the stretches without anything new and what every kind of upgrade was worth.
-const VISITS := {active = [[9.0, 60.0], [19.0, 60.0]], normal = [[8.0, 10.0], [13.0, 10.0], [20.0, 10.0]], light = [[19.0, 10.0]]}
+const VISITS := {active = [[9.0, 60.0], [19.0, 60.0]], normal = [[8.0, 10.0], [13.0, 10.0], [20.0, 10.0]], light = [[19.0, 10.0]], heavy = [[7.0, 5.0], [8.4, 5.0], [9.8, 5.0], [11.2, 5.0], [12.6, 5.0], [14.0, 5.0], [15.4, 5.0], [16.8, 5.0], [18.2, 5.0], [19.6, 5.0], [21.0, 5.0], [22.9, 5.0]]}
 const ROWS: Array[float] = [1.0, 24.0, 72.0, 168.0, 336.0, 720.0, 1440.0, 2160.0]        # hours
 const BIG: Array[String] = ["business", "rank", "boss", "item", "pet", "page", "mastery"]        # what counts as something new. Levels of the hall and the clan, entries in the log and goals are counted apart
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content.json"))
@@ -10,31 +10,42 @@ var a_ := OS.get_cmdline_user_args(); var g: Game; var raid: Raid; var gl: Guild
 var dice := 5
 var t := 0.0; var t0 := 0.0; var clicked := 0.0; var news := []; var had := {}; var gains := {}; var rows := []; var next := 0; var craft_at := -100.0; var raid_at := 0.0; var raids := []; var busy := 0.0; var most_bank := 0.0; var saving := false
 
-## Four others who play exactly as you do.
+## Others who play exactly as you do.
 class Five extends LocalGuild:
-	const OTHERS: Array[String] = ["b", "c", "d", "e"]
+	var OTHERS: Array[String] = []; var weak := false
 	func send(op: String, a: Dictionary, now: float) -> Dictionary:
-		var out := super.send(op, a, now); if not out.ok or guild == null or op not in ["donate", "supply", "hit", "progress", "profile", "chest", "take"]: return out
-		for x in OTHERS: if guild.members.has(x): guild.act(x, op, a.duplicate(), now)
+		var out := super.send(op, a, now); if not out.ok or guild == null or op not in ["donate", "supply", "hit", "progress", "profile", "chest", "take", "patrol", "wish"]: return out
+		var b := a.duplicate(true); if weak: for k in ["gear", "power"]: if b.has(k): b[k] = b[k].map(func(v: Variant) -> int: return int(v) / 2)
+		for x in OTHERS: if guild.members.has(x): guild.act(x, op, b.duplicate(), now)
+		if op == "wish": for x in OTHERS: for y: String in guild.members: if y != x: guild.act(x, "help", {who = y}, now)
 		return out
 	func gather(p: Dictionary, now: float) -> void: for x in OTHERS: guild.act(x, "join", p, now)
 
 func _init() -> void:
-	var who := a_[0] if a_.size() > 0 else "normal"; var five := a_.size() > 1 and a_[1] == "5"; var days := float(a_[2]) if a_.size() > 2 else 90.0
+	var who := a_[0] if a_.size() > 0 else "normal"; var many := maxi(1, int(a_[1])) if a_.size() > 1 else 1; var five := many > 1; var days := float(a_[2]) if a_.size() > 2 else 90.0
 	for x in a_: if x.begins_with("seed="): dice = int(x.trim_prefix("seed="))        # another run of luck, to see how much of a difference is chance
-	seed(dice); g = Game.new(data); g.path = "user://late_%s_%d%s.json" % [who, 5 if five else 1, "".join(a_).md5_text().left(6)]; g.reset(); g.made = true; g.me.role = 1 if "mage" in a_ else 2 if "knight" in a_ else 0; raid = g.feature("raid"); gl = g.feature("guild"); h = g.feature("hall"); arm = g.feature("armory"); log_ = g.feature("collection"); ups = g.feature("clicks"); imp = g.feature("improve"); arm.rng.seed = dice; log_.rng.seed = dice; (g.feature("pets") as Pets).rng.seed = dice; arm.gathered.connect(func(x: Dictionary) -> void: for m: String in x: mats_ += int(x[m])); log_.rng.seed = dice; (g.feature("pets") as Pets).rng.seed = dice
+	for x in a_: if x.begins_with("raid."): GuildState.num.raid[x.get_slice("=", 0).trim_prefix("raid.")] = JSON.parse_string(x.get_slice("=", 1))        # another number for the raids: raid.rise=1.4 or raid.hp=[450,26000,...]
+	seed(dice); g = Game.new(data); g.path = "user://late_%s_%d%s.json" % [who, many, "".join(a_).md5_text().left(6)]; g.reset(); g.made = true; g.me.role = 1 if "mage" in a_ else 2 if "knight" in a_ else 0; raid = g.feature("raid"); gl = g.feature("guild"); h = g.feature("hall"); arm = g.feature("armory"); log_ = g.feature("collection"); ups = g.feature("clicks"); imp = g.feature("improve"); arm.rng.seed = dice; log_.rng.seed = dice; (g.feature("pets") as Pets).rng.seed = dice; arm.gathered.connect(func(x: Dictionary) -> void: for m: String in x: mats_ += int(x[m])); log_.rng.seed = dice; (g.feature("pets") as Pets).rng.seed = dice
 	if "noevents" in a_: g.features.erase(g.feature("festival"))        # to compare
-	if five: var l := Five.new(); l.me = gl.link.me; gl.link = l
+	if five: var l := Five.new(); l.me = gl.link.me; gl.link = l; l.weak = "mixed" in a_; for i in many - 1: l.OTHERS.append("x%d" % i)
+	gl.news.connect(_news)
+	raid.done.connect(func(e: Dictionary) -> void: _paid(e.cash))
 	t0 = g.now(); var day := 0; var began := Time.get_ticks_msec()
 	var utc := fposmod(t0, 86400.0); var monday := GuildState.week_start(GuildState.week_of(t0)); var start := VISITS[who][0][0] * 3600.0 as float; g.skip += fposmod(start - utc, 86400.0); g.last_seen = g.now(); g.last_touch = g.last_seen; g.started = g.now(); t0 = g.now() - start; t = start; if monday < 0.0: return        # the first visit is at its own time of the day
 	while day < days:
 		for i in VISITS[who].size():
 			var v: Array = VISITS[who][i]; to(day * 86400.0 + float(v[0]) * 3600.0); g.visit(); play(float(v[1]) * 60.0 if day > 0 or i > 0 else maxf(1800.0, float(v[1]) * 60.0), day)
 		day += 1
-	to(days * 86400.0 + start + 60.0); done(who, five, began); quit()
+	to(days * 86400.0 + start + 60.0); done(who, many, began); quit()
+var patrols := {}; var paid := {}; var life := {}        # by day and by week: patrols finished, gold from raids, and all gold until then
+func _paid(x: float) -> void: var w := int((t - start_()) / 604800.0); paid[w] = paid.get(w, 0.0) + x
+func _news(what: String, arg: Variant) -> void:
+	if what == "quarter": _paid(arg.gold)
+	elif what == "patrol": var d := int((t - start_()) / 86400.0); patrols[d] = int(patrols.get(d, 0)) + 1
 func to(x: float) -> void:
 	while next < ROWS.size() and t < start_() + ROWS[next] * 3600.0 and x >= start_() + ROWS[next] * 3600.0: pass_(start_() + ROWS[next] * 3600.0 - t); note(); next += 1
 	if x > t: pass_(x - t)
+	life[int((t - start_()) / 604800.0)] = g.rules.life
 func start_() -> float: return float(VISITS[a_[0] if a_.size() > 0 else "normal"][0][0]) * 3600.0
 func pass_(dt: float) -> void: t += dt; g.skip += dt; g.advance(g.now())
 func play(long: float, day: int) -> void:
@@ -83,6 +94,9 @@ func clan() -> void:
 	if not gl.has(): gl.create("Test", 0, 0); if gl.link is Five: (gl.link as Five).gather(gl.profile(), gl.now()); tell("clan", "founded")
 	if not gl.waiting.is_empty(): add("guild tasks", gl.waiting.size()); gl.collect()
 	if gl.chests() > 0: gl.act("chest")
+	while gl.state().patrolling() and gl.state().pat(gl.link.me, gl.now()) >= 1.0: if not gl.act("patrol").ok: break
+	if gl.state().may_wish(gl.link.me, gl.now()): gl.act("wish")
+	for x: String in gl.wanting(): gl.act("help", {who = x})
 	for i in 30: var k := h.best(); if k < 0 or not h.can_pay(k) or h.price(k) > maxf(g.rules.rate() * 120.0, g.rules.bank * 0.1) or not h.pay(k): break
 	for i in 400:
 		match raid.phase():
@@ -92,7 +106,13 @@ func clan() -> void:
 			"prepare":
 				var best := -1; for b in 3: if raid.can_supply(b) and raid.supply_price(b) <= maxf(g.rules.rate() * 120.0, g.rules.bank * 0.1) and (best < 0 or raid.supply_price(b) < raid.supply_price(best)): best = b
 				if best < 0 or not raid.supply(best): return
-			"fight": if raid.hits() < 1 or not raid.attack("" if "plain" in a_ else "skill" if raid.skill_ready() else "spot" if raid.last.get("spot", false) and randf() < 0.7 else "").ok: return
+			"fight":
+				if raid.gathering():
+					var best := -1; for b in 3: if raid.can_supply(b) and raid.supply_price(b) <= maxf(g.rules.rate() * 120.0, g.rules.bank * 0.1) and (best < 0 or raid.supply_price(b) < raid.supply_price(best)): best = b
+					if best >= 0 and raid.supply(best): brought += 1; continue
+				var now_ := raid.gathered(); if raid.hits() < 1: return
+				strikes += 1; with += now_; if not raid.attack("" if "plain" in a_ else "skill" if raid.skill_ready() else "spot" if raid.last.get("spot", false) and randf() < 0.7 else "").ok: return
+var brought := 0; var strikes := 0; var with := 0.0
 func craft() -> void:
 	if t - craft_at < 60.0: return
 	craft_at = t; for x: Dictionary in Armory.all: if arm.crafted(x.id) and not arm.own.has(x.id) and arm.has_materials(x.id) and arm.price(x.id) <= maxf(g.rules.rate() * 600.0, g.rules.bank * 0.4): arm.craft(x.id)
@@ -116,19 +136,20 @@ func look() -> void:
 	for k in g.rules.best + 1: tell("business", str(data.stations[k].name)) if k > 0 else null
 	for x: String in arm.own: tell("item", x)
 	for x: String in (g.feature("pets") as Pets).have: tell("pet", x)
-	for i in range(raids.size(), g.road.size()): raids.append([t, int(g.road[i].n), (t - raid_at) / 86400.0]); if g.road[i].first: tell("boss", str(data.weeks[int(g.road[i].n) % 12].tower))
+	for i in range(raids.size(), g.road.size()): raids.append([t, int(g.road[i].n), (t - raid_at) / 86400.0, strikes, with / maxf(1.0, strikes), brought, int(gl.state().won.get(str(int(g.road[i].n)), 0))]); strikes = 0; with = 0.0; brought = 0; news.append([t, "strength", "%d" % raid.damage(-1)]); if g.road[i].first: tell("boss", str(data.weeks[int(g.road[i].n) % 12].tower))
 	if gl.has():
 		for k in gl.state().lv.size(): if gl.state().lv[k] > 0: tell("hall", "%d@%d" % [k, gl.state().lv[k]])
 		tell("clan", "level %d" % gl.state().level())
 	for x: String in log_.have: tell("log", x)
 	for k in Rules.STATIONS: if imp.star(k) > 0: tell("mastery", "%s %d" % [data.stations[k].name, imp.star(k)])
 func count(kind: String) -> int: return news.filter(func(x: Array) -> bool: return x[1] == kind).size()
+var curve := []
 func note() -> void:
-	look(); var p: Pets = g.feature("pets"); var s: GuildState = gl.state() if gl.has() else null; var tiers := range(1, Armory.data.tiers.size() + 1).filter(func(n: int) -> bool: return Armory.all.any(func(x: Dictionary) -> bool: return x.tier == n and arm.own.has(x.id)))
+	look(); curve.append([ROWS[next] / 24.0, range(3).map(raid.have)]); var p: Pets = g.feature("pets"); var s: GuildState = gl.state() if gl.has() else null; var tiers := range(1, Armory.data.tiers.size() + 1).filter(func(n: int) -> bool: return Armory.all.any(func(x: Dictionary) -> bool: return x.tier == n and arm.own.has(x.id)))
 	var names := {1.0: "1 hour", 24.0: "1 day", 72.0: "3 days", 168.0: "1 week", 336.0: "2 weeks", 720.0: "1 month", 1440.0: "2 months", 2160.0: "3 months"}
 	rows.append("| %s | %s | %d, top %d, sum %d | %d | %d, %d bosses | %s | %d, tier %d | %d/%d | %d, best level %d | %s | %s | %d |" % [names[ROWS[next]], Game.fmt(g.rules.rate()), g.rules.best + 1, Array(g.rules.lv).max(), g.levels(), g.rules.rank, g.road.size(), count("boss"), range(3).map(func(b: int) -> int: return raid.have(b)), arm.own.size(), tiers.max() if not tiers.is_empty() else 0, log_.total_found(), log_.total(), p.have.size(), p.have.keys().reduce(func(a: int, x: String) -> int: return maxi(a, p.level(x)), 0), s.lv if s else "-", s.level() if s else 0, imp.stars()]); var o := FileAccess.open(g.path.trim_suffix(".json") + ".txt", FileAccess.WRITE); o.store_string("\n".join(rows + ["quests brought %d materials, expeditions %s" % [mats_, bring]])); o.close()        # what there is so far, in case it is stopped
-func done(who: String, five: bool, began: int) -> void:
-	print("\n## %s, %s" % [who, "a guild of 5" if five else "alone in a guild"]); print("| after | income a second | businesses | rank | raids won | strengths | equipment | log | pets | hall | guild level | mastery |\n|" + "---|".repeat(12)); for x: String in rows: print(x)
+func done(who: String, many: int, began: int) -> void:
+	print("\n## %s, %s" % [who, "a guild of %d%s" % [many, ", the others half as strong" if "mixed" in a_ else ""] if many > 1 else "alone in a guild"]); print("| after | income a second | businesses | rank | raids won | strengths | equipment | log | pets | hall | guild level | mastery |\n|" + "---|".repeat(12)); for x: String in rows: print(x)
 	var big := news.filter(func(x: Array) -> bool: return x[1] in BIG); var gaps := []; var last := start_(); var name_ := "the start"
 	for x: Array in big + [[t, "", "the end"]]:
 		var gap: float = (float(x[0]) - last) / 86400.0; if gap > (1.0 if last < 7 * 86400.0 else 3.0): gaps.append("%.1f days from day %.1f (%s) to %s" % [gap, (last - start_()) / 86400.0, name_, (x[1] + " " + x[2]).strip_edges()])
@@ -136,7 +157,9 @@ func done(who: String, five: bool, began: int) -> void:
 	print("Nothing new for: ", "; ".join(gaps) if not gaps.is_empty() else "never too long")
 	for kind in BIG:
 		var l := news.filter(func(x: Array) -> bool: return x[1] == kind); if not l.is_empty(): print("%s: %d, on day %s" % [kind, l.size(), " ".join(l.map(func(x: Array) -> String: return ("%s@" % x[2].get_slice(" (", 0) if kind in ["pet", "page", "rank"] else "") + "%.1f" % ((x[0] - start_()) / 86400.0)))])
-	print("raids (boss, days it took): ", " ".join(raids.map(func(x: Array) -> String: return "%d:%.1f" % [x[1] + 1, x[2]])))
+	print("raids (boss.level@day: days it took, your attacks, share of the supplies there on average, supplies you brought): ", "  ".join(raids.map(func(x: Array) -> String: return "%d.%d@%.1f: %.1fd %da %d%% %ds" % [x[1] + 1, x[6], (x[0] - start_()) / 86400.0, x[2], x[3], x[4] * 100.0, x[5]])))
+	print("gold from raids beside all other gold, by week: ", " ".join(paid.keys().map(func(w: int) -> String: return "%d:%.0f%%" % [w + 1, 100.0 * paid[w] / maxf(1.0, life[w] - life.get(w - 1, 0.0) - paid[w])])), "; patrols a day: %.1f" % (patrols.values().reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(1.0, (t - start_()) / 86400.0)), ", by day ", patrols.values())
+	print("strengths by row, for the raid simulation: ", curve)
 	print("bought: ", "; ".join(gains.keys().map(func(k: String) -> String: return "%s %d times, +%.0f%% on average, least %.1f%%, %d under 5%%" % [k, gains[k][0], 100.0 * gains[k][1] / gains[k][0], 100.0 * gains[k][2], gains[k][3]] if not k in ["goals", "guild tasks", "event goals"] else "%s %d" % [k, gains[k][1]])))
 	print("clicks %.1f%% of all gold; gold in all %s; most hours of income saved up %.0f; shifts %d; next rank %.0f%%; run in %.0f s, of which in ms %s" % [100.0 * clicked / g.rules.life, Game.fmt(g.rules.life), most_bank, g.shifts_worked, 100.0 * g.prestige_share(), (Time.get_ticks_msec() - began) / 1000.0, spent.keys().map(func(k: String) -> String: return "%s %d" % [k, spent[k] / 1000])])
 	print("quests brought %d materials; expeditions: %s, by time %s, notrips %s; materials now %s; worn %s, its gold %.2f" % [mats_, bring, sent, "notrips" in a_, arm.have, arm.worn, arm.rate_factor(0)])

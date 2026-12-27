@@ -37,6 +37,8 @@ class Token extends Control:
 	func _draw() -> void: GuildBits.coin(self, size / 2, custom_minimum_size.x / 2 - 0.5)
 
 
+## What officers do, and who else can start a raid when they do not.
+static func officers(g: GuildState) -> String: return words().officers if not g.knows() else words().officers_now % int(GuildState.num.raid.pick_free)
 ## The name of a title, or "".
 static func title(m: Dictionary) -> String: return str(GuildState.item(str(m.get("title", ""))).get("name", ""))
 ## The sign of a leader or an officer, or null.
@@ -46,7 +48,7 @@ static func tag(rank: String) -> Tag: return Tag.new(words().ranks[rank], YOU if
 ## What Person and Kit.Face need to draw a member. A look comes from another player's game, so nothing in it is taken for granted.
 static func person(m: Dictionary) -> Dictionary:
 	var l: Dictionary = m.look if m.get("look") is Dictionary else {}; var n := func(k: String, other: int, most: int) -> int: return clampi(int(GuildState._n(l.get(k), other)), 0, most)
-	return {name = m.name, cloak = Pal.CLOAKS[n.call("cloak", 0, 11)], flame = Pal.FLAMES[n.call("flame", 0, 11)], i = 0, look = {skin = n.call("skin", 1, Pal.SKINS.size() - 1), hair = n.call("hair", 1, 6), tint = n.call("tint", 1, Pal.HAIRS.size() - 1), hat = n.call("hat", 0, 4), beard = n.call("beard", 0, 2), role = clampi(int(m.get("role", 0)), 0, 2)}}
+	return {name = m.name, cloak = Pal.CLOAKS[n.call("cloak", 0, 11)], flame = Pal.FLAMES[n.call("flame", 0, 11)], i = 0, look = {skin = n.call("skin", 1, Pal.SKINS.size() - 1), hair = n.call("hair", 1, 6), tint = n.call("tint", 1, Pal.HAIRS.size() - 1), hat = n.call("hat", 0, 4), beard = n.call("beard", 0, 2), role = clampi(int(m.get("role", 0)), 0, 2), trim = n.call("trim", 0, 9), paint = n.call("paint", 0, 3), tag = n.call("tag", 0, 3)}}
 ## The face of a member, or only a shape when they are no longer here.
 static func face(m: Dictionary, z: float) -> Control:
 	if m.is_empty(): var c := PageBits.Medal.new("gang", z, Pal.FAINT); return c

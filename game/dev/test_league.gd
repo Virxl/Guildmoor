@@ -14,7 +14,7 @@ func guild(name_: String, many: int, points: int) -> GuildState:
 	return play(s.clans[a.clan].g, points)
 ## So many points this week. Everybody has opened their chests, so that only the reward changes their coins.
 func play(g: GuildState, points: int) -> GuildState:
-	g.tick(s.now()); g.chest.n = points; for x: String in g.members: g.chest.took[x] = 3
+	g.tick(s.now()); g.chest.n = points; for x: String in g.members: g.chest.took[x] = g.chest_steps()
 	g.version += 1; s._touched(s.clans[g.id]); return g
 func of(name_: String) -> GuildState:
 	for k: ClanServer.Clan in s.clans.values(): if k.g.name == name_: return k.g
@@ -76,7 +76,7 @@ func older() -> void:
 
 ## A guild that comes from a PC brings its chests, but no medals, and no points that would win the week.
 func brought() -> void:
-	var c := hi("mover-0001"); var g := GuildState.found("mover-0001", {name = "Mo"}, "Oscar", 0, 0, s.now()); g.medals = [9, 9, 9]; g.best = 1; g.chest.n = 5000; ok(s._create(c, {clan = JSON.parse_string(JSON.stringify(g.to_dict())), profile = {name = "Mo"}}, s.now()) == "", "it comes in"); g = s.clans[c.clan].g; ok(g.medals == [0, 0, 0] and g.best == 0 and int(g.chest.n) == 15 and g.chests("mover-0001") == 3, "without medals")
+	var c := hi("mover-0001"); var g := GuildState.found("mover-0001", {name = "Mo"}, "Oscar", 0, 0, s.now()); g.medals = [9, 9, 9]; g.best = 1; g.chest.n = 5000; ok(s._create(c, {clan = JSON.parse_string(JSON.stringify(g.to_dict())), profile = {name = "Mo"}}, s.now()) == "", "it comes in"); g = s.clans[c.clan].g; ok(g.medals == [0, 0, 0] and g.best == 0 and int(g.chest.n) == 15 and g.chests("mover-0001") == 0 and s._mail("mover-0001", s.clans[c.clan]).filter(func(m: Dictionary) -> bool: return m.what == "chest").size() == 7, "without medals, and with the chests that were earned and not opened as letters")
 
 
 ## The disk does not take the list: nobody is paid until it is there, and nothing is lost.

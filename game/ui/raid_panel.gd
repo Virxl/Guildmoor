@@ -1,5 +1,5 @@
 class_name RaidPanel extends VBoxContainer
-## The Raid page. What is on it follows the raid of the guild: no guild yet, a boss to pick (RaidBoard), supplies to gather (RaidReady), or the fight (RaidFight).
+## The Raid page. What is on it follows the raid of the guild: no guild yet, a boss to pick (RaidBoard), or the fight (RaidFight). A guild on a server from before 0.24 first has supplies to gather (RaidReady).
 ## Everything fits the room there is without scrolling. The page is built again only when it is about something else; all other changes happen in place.
 
 const HEAD := 36.0
@@ -20,7 +20,7 @@ func _init(r: Raid, p: Panels) -> void:
 		room = p.page; small = true; custom_minimum_size.y = room.y; left = room - Vector2(0, 52)
 	match raid.phase():
 		"none": _top(u.title); _none(left)
-		"pick": _top(u.pick, u.pick_sub); add_child(RaidBoard.new(raid, panels, left, small))
+		"pick": _top(u.pick_now if raid.levels() else u.pick, u.pick_sub_now if raid.levels() else u.pick_sub); add_child(RaidBoard.new(raid, panels, left, small))
 		"prepare": _top(u.prepare, u.prepare_sub); add_child(RaidReady.new(raid, panels, left, small))
 		"fight": var g := raid.state(); var fresh: bool = g.raid.hits.is_empty() and shown != float(g.raid.at); shown = float(g.raid.at); _top(u.fight); add_child(RaidFight.new(raid, panels, left, small, fresh))
 	panels.live.append(_check)
@@ -29,7 +29,7 @@ func _init(r: Raid, p: Panels) -> void:
 ## What the page is about. When this changes it is built again, once.
 func _now() -> Array:
 	var g := raid.state(); if g == null: return [raid.phase(), raid.open()]
-	return [raid.phase(), g.raid.get("at", 0.0), g.members.size() > 1, g.may_start(raid.guild().link.me, raid.guild().now()), g.level() if g.raid.is_empty() else 0, raid.game.road.size(), raid.lost(), raid.role() if g.members.has(raid.guild().link.me) else -1, raid.game.me.role]
+	return [raid.phase(), g.raid.get("at", 0.0), g.members.size() > 1, g.may_start(raid.guild().link.me, raid.guild().now()), g.level() if g.raid.is_empty() else 0, raid.game.road.size(), raid.lost(), raid.role() if g.members.has(raid.guild().link.me) else -1, raid.game.me.role, raid.levels() and raid.gathering()]
 func _check() -> void:
 	var no := raid.trouble(); if not is_instance_valid(note): note = null
 	if note and note.text != no: note.text = no; note.visible = no != ""; if steps: steps.visible = no == ""
@@ -45,14 +45,14 @@ func _top(title: String, sub := "") -> void:
 		var label := Kit.text(title, 23, Pal.CREAM, "serif"); label.size_flags_vertical = SIZE_SHRINK_CENTER; row.add_child(label); row.add_child(Kit.push())
 		note = Kit.wrap("", 14, Pal.EMBER); note.hide(); add_child(note)
 		if raid.phase() in ["prepare", "fight"]:
-			steps = Steps.new(0 if raid.phase() == "prepare" else 1); row.add_child(steps)
+			if not raid.levels(): steps = Steps.new(0 if raid.phase() == "prepare" else 1); row.add_child(steps)
 			if raid.state().officer(raid.guild().link.me): row.add_child(Off.new(raid, func() -> void: panels.wants.emit("guild", ["stop", {}]); panels.refresh()))
 		return
 	var h := Kit.row(16); h.custom_minimum_size.y = HEAD; add_child(h); var t := Kit.text(title, 26, Pal.CREAM, "serif"); t.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(t)
 	if sub != "" and not Phone.on: var s := RaidBits.grow(RaidBits.short(Kit.text(sub, 15, Pal.MUTED))); s.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(s)
 	else: h.add_child(Kit.push())
 	note = Kit.text("", 15, Pal.EMBER, "bold"); note.size_flags_vertical = SIZE_SHRINK_CENTER; note.visible = false; h.add_child(note)
-	if raid.phase() in ["prepare", "fight"]: steps = Steps.new(0 if raid.phase() == "prepare" else 1); h.add_child(steps); h.add_child(Kit.gap(6))
+	if raid.phase() in ["prepare", "fight"] and not raid.levels(): steps = Steps.new(0 if raid.phase() == "prepare" else 1); h.add_child(steps); h.add_child(Kit.gap(6))
 	if raid.phase() in ["prepare", "fight"] and raid.state().officer(raid.guild().link.me): h.add_child(Off.new(raid, func() -> void: panels.wants.emit("guild", ["stop", {}]); panels.refresh()))
 	if panels.fixed == Vector2.ZERO: var x := Kit.Icon.new("close", "Close"); x.pressed.connect(panels.shut); h.add_child(x)
 
@@ -65,8 +65,8 @@ func _none(left: Vector2) -> void:
 		pic.moves = raid.game.settings.motion; pic.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_child(pic); pic.put(1.0)
 		v.add_child(Kit.text(u.none, 28, Pal.CREAM, "serif")); v.add_child(Kit.wrap(u.none_sub, 16, Pal.MUTED))
 		for i in 3:
-			var r := Kit.row(14); v.add_child(PageBits.box(r, 14, 10)); r.add_child(PageBits.Medal.new(["horses", "bags", "guns"][i], 46))
-			var lines := Kit.col(2); r.add_child(RaidBits.grow(lines)); lines.add_child(Kit.text("%d. %s" % [i + 1, u.none_steps[i][0]], 17, Pal.CREAM, "bold")); lines.add_child(Kit.wrap(u.none_steps[i][1], 15, Pal.MUTED))
+			var r := Kit.row(14); v.add_child(PageBits.box(r, 14, 10)); r.add_child(PageBits.Medal.new(["horses", "guns", "bags"][i], 46))
+			var lines := Kit.col(2); r.add_child(RaidBits.grow(lines)); lines.add_child(Kit.text("%d. %s" % [i + 1, u.steps_now[i][0]], 17, Pal.CREAM, "bold")); lines.add_child(Kit.wrap(u.steps_now[i][1], 15, Pal.MUTED))
 		var unlocked := raid.open(); var join := Kit.button(GuildState.data.ui.make if unlocked else raid.words.ui.small % maxi(1, Game.CLAN_FROM - raid.game.upgrades()), "go" if unlocked else "wait", 18)
 		join.disabled = not unlocked; join.custom_minimum_size.y = 56; join.pressed.connect(func() -> void: panels.wants.emit("page", "company")); add_child(join)
 		return
@@ -74,7 +74,7 @@ func _none(left: Vector2) -> void:
 	var l := RaidBits.shade(Kit.wrap(u.none_sub, 18 if not small else 16)); l.custom_minimum_size.x = 380; hero.words.add_child(l); hero.words.add_child(Kit.gap(0, 10)); var ok := raid.open(); var b := Kit.button(GuildState.data.ui.make if ok else raid.words.ui.small % maxi(1, Game.CLAN_FROM - raid.game.upgrades()), "go" if ok else "wait", 20 if ok else 16); b.disabled = not ok; b.custom_minimum_size = Vector2(260, 56 if not small else 46); b.size_flags_horizontal = SIZE_SHRINK_BEGIN; b.pressed.connect(func() -> void: panels.wants.emit("page", "company")); hero.words.add_child(b)
 	var h := Kit.row(gap); h.custom_minimum_size.y = low; add_child(h)
 	for i in 3:
-		var q := RaidBits.board(3, small); h.add_child(q[0]); var r := Kit.row(14); r.size_flags_vertical = SIZE_EXPAND_FILL; q[1].add_child(r); r.add_child(PageBits.Medal.new(["horses", "bags", "guns"][i], 46.0)); var v := Kit.col(1); v.size_flags_vertical = SIZE_SHRINK_CENTER; RaidBits.grow(v); r.add_child(v); v.add_child(Kit.text("%d. %s" % [i + 1, u.none_steps[i][0]], 17, Pal.CREAM, "bold")); var w := Kit.wrap(u.none_steps[i][1], 14, Pal.MUTED); w.custom_minimum_size.x = floorf((left.x - gap * 2) / 3.0) - 96.0; v.add_child(w)        # its width is known at once: a narrow first try would be so tall that the page scrolls
+		var q := RaidBits.board(3, small); h.add_child(q[0]); var r := Kit.row(14); r.size_flags_vertical = SIZE_EXPAND_FILL; q[1].add_child(r); r.add_child(PageBits.Medal.new(["horses", "guns", "bags"][i], 46.0)); var v := Kit.col(1); v.size_flags_vertical = SIZE_SHRINK_CENTER; RaidBits.grow(v); r.add_child(v); v.add_child(Kit.text("%d. %s" % [i + 1, u.steps_now[i][0]], 17, Pal.CREAM, "bold")); var w := Kit.wrap(u.steps_now[i][1], 14, Pal.MUTED); w.custom_minimum_size.x = floorf((left.x - gap * 2) / 3.0) - 96.0; v.add_child(w)        # its width is known at once: a narrow first try would be so tall that the page scrolls
 
 
 ## The way of a raid: supplies, the attack, the rewards. A tick on what is done, bright what is on now.
@@ -108,7 +108,7 @@ class Off extends HBoxContainer:
 			var page := get_parent().get_parent() as RaidPanel; var delay := _wait(); asked = delay > 0.0
 			var start: float = raid.state().raid.at
 			page.panels.sheet(u.stop, "", func(v: VBoxContainer, pop: Panels) -> void:
-				v.add_child(Kit.wrap(u.stop_sure, 18)); v.add_child(Kit.wrap(u.stop_wait % Perks.about(delay) if asked else u.stop_again, 16, Pal.MUTED))
+				v.add_child(Kit.wrap(u.stop_now if raid.levels() else u.stop_sure, 18)); v.add_child(Kit.wrap(u.stop_wait % Perks.about(delay) if asked else u.stop_again, 16, Pal.MUTED))
 				var row := Kit.row(10); v.add_child(row); var no := Kit.button(u.stop_keep, "soft", 16); var yes := Kit.button(u.stop, "go", 16)
 				for b: Button in [no, yes]: b.custom_minimum_size.y = 54; row.add_child(RaidBits.grow(b))
 				no.pressed.connect(pop.shut); yes.pressed.connect(func() -> void:
@@ -119,7 +119,7 @@ class Off extends HBoxContainer:
 		if get_parent(): for c in get_parent().get_children(): if c is Steps or (Phone.on and c is Label and c.text != ""): c.visible = not sure and (not c is Steps or raid.trouble() == "")        # the question needs the room
 		if not sure: var b := _one(u.stop, "quiet"); b.tooltip_text = u.stop_tip; b.pressed.connect(_ask.bind(true)); return
 		var g := raid.state(); var wait := _wait(); asked = wait > 0.0; var after: String = u.stop_again if wait <= 0.0 else u.stop_wait % Perks.about(wait)
-		var l := Kit.text(u.stop_sure + "  " + after, 15); l.size_flags_vertical = SIZE_SHRINK_CENTER; l.tooltip_text = u.stop_tip; add_child(l); _one(u.stop, "soft").pressed.connect(_yes); _one(u.stop_keep, "soft").pressed.connect(_ask.bind(false))
+		var l := Kit.text(u.stop_now if raid.levels() else u.stop_sure + "  " + after, 15); l.size_flags_vertical = SIZE_SHRINK_CENTER; l.tooltip_text = u.stop_tip; add_child(l); _one(u.stop, "soft").pressed.connect(_yes); _one(u.stop_keep, "soft").pressed.connect(_ask.bind(false))
 	## Until the next raid could start if this one is called off now. It changes when the first gold has been paid: then it asks again.
 	var asked := false
 	func _yes() -> void: _ask(true) if not raid.state().raid.is_empty() and (_wait() > 0.0) != asked else act.call()

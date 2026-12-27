@@ -20,6 +20,7 @@ const RIGS := {
 const RINGS := 9                     # how many rings a serpent has behind its neck
 
 var kind := ""
+var coat := 0                         # what it wears, see world/coat.gd
 var rig := {}
 var torso := Node2D.new()            # everything that leans and lies down together
 var head: Piece
@@ -36,8 +37,8 @@ var low := 0.0                       # 1 resting
 var still := 0.0                     # for how long it has been standing
 
 
-func setup(k: String) -> Pet:
-	kind = k; rig = RIGS[k]; shade = Pal.shadow(Vector2(0, 0.6), rig.wide, 5.5); add_child(shade); torso.position = rig.body
+func setup(k: String, wears := 0) -> Pet:
+	kind = k; coat = wears; rig = RIGS[k]; shade = Pal.shadow(Vector2(0, 0.6), rig.wide, 5.5); add_child(shade); torso.position = rig.body
 	if k == "serpent": for part in ["edge", "ring"]: for i in range(RINGS - 1, -1, -1): var r := _part(part, Vector2.ZERO, self); r.n = i; rings.append(r)
 	if k == "spider": for i in 8: var l := _part("leg", Vector2.ZERO, self); l.n = i; legs.append(l)
 	elif rig.has("legs"): for far in [true, false]: for x: float in rig.at: var l := _part("leg", Vector2(x, 0), self); l.far = far; l.n = legs.size(); legs.append(l)
@@ -51,7 +52,11 @@ func setup(k: String) -> Pet:
 	if not wings.is_empty(): wings.append(_part("wing", rig.wing, torso)); wings[1].show_behind_parent = false
 	for i in legs.size(): if k != "spider" and i >= legs.size() / 2 and k not in ["owl"]: move_child(legs[i], -1)        # the near legs lie over the body
 	step(0.0, 0.0); return self
-func _part(what: String, at: Vector2, on: Node) -> Piece: var s := Piece.new(); s.kind = kind; s.part = what; s.position = at; on.add_child(s); return s
+func _part(what: String, at: Vector2, on: Node) -> Piece: var s := Piece.new(); s.kind = kind; s.coat = coat; s.part = what; s.position = at; on.add_child(s); return s
+
+
+## Another coat, 0 for none.
+func wear(n: int) -> void: if n != coat: coat = n; for q in find_children("*", "", true, false): if q is Piece: (q as Piece).coat = n; (q as Piece).queue_redraw()
 
 
 ## One frame. v is how fast it goes, in its own measure; a person walks at about 15.
@@ -112,9 +117,13 @@ static func join(m: Node) -> void:
 ## Walks behind you, and stays beside you when you stop. It also tells the town when there is a new pet.
 class Walker extends Node2D:
 	const FAR := 220.0               # further away than this it is simply there
-	var main: Node; var pet: Pet; var side := -1.0; var face := 1.0; var walks := false; var placed := false; var next := 0.0
+	var main: Node; var pet: Pet; var side := -1.0; var face := 1.0; var walks := false; var placed := false; var next := 0.0; var seen := 0; var coat := 0; var made := ""
 	func _process(d: float) -> void:
 		var pets: Pets = main.game.feature("pets"); var w: World = main.world; if w.playing: return
+		var saw := Deck.keep(main, seen); if saw != seen:
+			seen = saw; coat = (main.game.feature("wardrobe") as Wardrobe).worn("pet"); if pet: pet.wear(coat)
+			var me := str(main.game.me); if made != "" and me != made: main._people.call_deferred()        # another face, another cloak
+			made = me
 		next -= d; if next <= 0.0 and main.inside: next = 1.0; pets.look()
 		_tell(pets)
 		if pets.with != (pet.kind if pet else ""): _change(pets.with)
@@ -129,7 +138,7 @@ class Walker extends Node2D:
 		pet.scale = Vector2(k * face, k); if w.motion: pet.step(d, v / k)
 	func _change(kind: String) -> void:
 		if pet: pet.queue_free(); pet = null
-		if kind != "": pet = Pet.new().setup(kind); add_child(pet); if main.world.motion: pet.modulate.a = 0.0; pet.create_tween().tween_property(pet, "modulate:a", 1.0, 0.4)
+		if kind != "": pet = Pet.new().setup(kind, coat); add_child(pet); if main.world.motion: pet.modulate.a = 0.0; pet.create_tween().tween_property(pet, "modulate:a", 1.0, 0.4)
 	func _tell(pets: Pets) -> void:
 		if pets.news.is_empty() or not main.inside or main.front != null or not main.watching.is_empty(): return
 		for q: Array in pets.news: 
@@ -143,26 +152,26 @@ static var _pics := {}
 ## A picture for a card, drawn once and kept. The control fills itself when it is ready.
 class Portrait extends TextureRect:
 	static var _shape: ShaderMaterial
-	var kind := ""
-	func _init(k: String, z: Vector2) -> void: kind = k; custom_minimum_size = z; size = z; expand_mode = EXPAND_IGNORE_SIZE; stretch_mode = STRETCH_KEEP_ASPECT_CENTERED; mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var kind := ""; var coat := 0
+	func _init(k: String, z: Vector2, wears := 0) -> void: kind = k; coat = wears; custom_minimum_size = z; size = z; expand_mode = EXPAND_IGNORE_SIZE; stretch_mode = STRETCH_KEEP_ASPECT_CENTERED; mouse_filter = MOUSE_FILTER_IGNORE; texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	## Only its shape, for one you do not have.
 	func missing(yes: bool) -> void:
 		if yes and _shape == null: _shape = ShaderMaterial.new(); _shape.shader = Shader.new(); _shape.shader.code = "shader_type canvas_item; uniform vec4 c : source_color; void fragment() { COLOR = vec4(c.rgb, texture(TEXTURE, UV).a); }"; _shape.set_shader_parameter("c", LogIcon.SHADE)
 		material = _shape if yes else null
 	func _ready() -> void:
-		if Pet._pics.has(kind): texture = Pet._pics[kind]; return
-		var z := 540; var k := z / 50.0; var v := SubViewport.new(); v.disable_3d = true; v.transparent_bg = true; v.size = Vector2i(z, z); var p := Pet.new().setup(kind); p.shade.visible = false; p.scale = Vector2.ONE * k; p.position = Vector2(z * 0.5, z * 0.8); v.add_child(p); add_child(v); v.render_target_update_mode = SubViewport.UPDATE_ONCE; texture = v.get_texture()
+		var key := kind + str(coat); if Pet._pics.has(key): texture = Pet._pics[key]; return
+		var z := 540; var k := z / 50.0; var v := SubViewport.new(); v.disable_3d = true; v.transparent_bg = true; v.size = Vector2i(z, z); var p := Pet.new().setup(kind, coat); p.shade.visible = false; p.scale = Vector2.ONE * k; p.position = Vector2(z * 0.5, z * 0.8); v.add_child(p); add_child(v); v.render_target_update_mode = SubViewport.UPDATE_ONCE; texture = v.get_texture()
 		if DisplayServer.get_name() == "headless": return
 		await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
 		var m := v.get_texture().get_image(); if m == null or m.is_empty() or m.is_invisible(): return
 		# cut to a square around it, with its feet at the same height for all
 		var r := m.get_used_rect(); var side := int(maxf(maxf(r.size.x * 1.07, r.size.y / 0.84), 27.0 * k)); var cut := Image.create_empty(side, side, false, m.get_format()); cut.blit_rect(m, r, Vector2i((side - r.size.x) / 2, int(side * 0.87) - r.size.y)); m = cut
-		m.fix_alpha_edges(); m.generate_mipmaps(); texture = ImageTexture.create_from_image(m); Pet._pics[kind] = texture; v.queue_free()
+		m.fix_alpha_edges(); m.generate_mipmaps(); texture = ImageTexture.create_from_image(m); Pet._pics[key] = texture; v.queue_free()
 
 
 ## One part of an animal. Every shape has a dark edge, light from the upper left and shade at the lower right.
 class Piece extends Art:
-	var kind := ""; var part := ""; var far := false; var n := 0
+	var kind := ""; var part := ""; var far := false; var n := 0; var coat := 0; var made: Array[PackedVector2Array] = []        # made: the shapes it has drawn, for what lies over them
 	static func smooth(p: Array) -> PackedVector2Array:
 		var a := PackedVector2Array(); for i in range(0, p.size(), 2): a.append(Vector2(p[i], p[i + 1]))
 		var v := PackedVector2Array(); var m := a.size(); for i in m: for j in 6: v.append(a[i].cubic_interpolate(a[(i + 1) % m], a[(i - 1 + m) % m], a[(i + 2) % m], j / 6.0))
@@ -178,9 +187,10 @@ class Piece extends Art:
 			var area := 0.0; for i in v.size(): area += v[i].cross(v[(i + 1) % v.size()])
 			if absf(area) > 0.12 and not Geometry2D.triangulate_polygon(v).is_empty(): draw_colored_polygon(v, c)
 	func form(v: PackedVector2Array, c: Color, rim := 1.0, edge := 0.7) -> PackedVector2Array:
+		if coat > 1 and kind == "goat" and part == "head" and n == 0 and made.size() == 1: n = 1; Coat.under(self)
 		if far: c = c.darkened(0.24); rim *= 0.5
 		if edge > 0.0: _fill(Geometry2D.offset_polygon(v, edge, Geometry2D.JOIN_ROUND), Pet.EDGE)
-		_fill([v], c)
+		_fill([v], c); if coat > 0: made.append(v)
 		if rim > 0.0:
 			var off := Vector2(0.75, 1.0) * rim; _fill(Geometry2D.clip_polygons(v, Transform2D(0.0, -off) * v), c.darkened(0.20)); _fill(Geometry2D.clip_polygons(v, Transform2D(0.0, off) * v), c.lightened(0.22))
 		return v
@@ -194,7 +204,9 @@ class Piece extends Art:
 		v.append(a[m - 1]); return v
 
 
-	func _draw() -> void: call("_" + kind)
+	func _draw() -> void:
+		if coat == 0: call("_" + kind); return
+		made.clear(); Coat.under(self); made.clear(); n = n if part != "head" else 0; call("_" + kind); Coat.over(self)
 
 
 	## The body and the legs of everything on four feet.

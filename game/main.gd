@@ -205,6 +205,8 @@ func _news(what: String, arg: Variant) -> void:
 	match what:
 		"goal": note(str(GuildState.data.goals[arg].icon) if GuildState.data.goals[arg].icon != "guns" else "e:sword", w.goal, w.goal_pay % Kit.cash((game.feature("guild") as Guild).goal_gold()), "company"); sound.say("goal")
 		"hall": var h: Hall = game.feature("hall"); note("level", w.hall % [Hall.name_(int(arg)), h.level(int(arg))], h.now_(int(arg)), "company"); sound.say("level")
+		"patrol": note("e:sword", GuildState.data.ui.news_patrol, GuildState.data.ui.news_patrol_line % Kit.cash((game.feature("guild") as Guild).goal_gold(arg.minutes)), "company"); sound.say("goal")
+		"help": note("bags", GuildState.data.ui.news_help % arg.who if arg.who != "" else GuildState.data.ui.news_help_all, GuildState.data.ui.news_help_line % [arg.n, Armory.name_of(arg.mat).to_lower()], "company"); sound.say("bag")
 		"level": note("moves", w.level % int(arg), GuildState.data.ui.level_gives % roundi(((game.feature("guild") as Guild).state().level_factor() - 1.0) * 100.0), "company"); sound.say("level")
 		"rank": note("gang", w.rank % GuildMarks.place(int(arg.n)), w.rank_line % int(arg.coins), "company"); sound.say("goal")
 		"quarter": if float(arg.left) > 0.0: note("e:sword", w.quarter % [game.week_info(int(arg.n)).tower, 25 * roundi(ceilf(float(arg.left) * 4.0 - 1e-6))], w.quarter_line % Kit.cash(arg.gold), "raid"); sound.say("bag")
@@ -627,7 +629,7 @@ func _build() -> void:
 	h.add_child(Kit.Bundle.new(0.62)); h.add_child(Kit.gap(9)); supplies = Kit.text("0", 21, Pal.CREAM, "serif"); supplies.custom_minimum_size.x = 98; h.add_child(supplies); rate = Kit.text("", 14, Pal.MUTED); rate.custom_minimum_size.x = 172; h.add_child(rate)
 	pill = Kit.Pill.new(); pill.tooltip_text = "The best upgrade you can buy next"; pill.pressed.connect(func() -> void: _do("buy", -1)); h.add_child(pill); h.add_child(Kit.gap(10)); shifts = Hud.Job.new(true); shifts.pressed.connect(func() -> void: _do("shifts", null)); h.add_child(shifts)
 	h.add_child(Kit.push()); clock = Kit.button("", "quiet", 14); clock.size_flags_vertical = SIZE_SHRINK_CENTER; clock.pressed.connect(func() -> void: _toggle("raid")); h.add_child(clock); h.add_child(Kit.gap(14))
-	for i: Array in [["yard", "Upgrades  (1)"], ["company", "Your guild  (2)"], ["raid", "This week's raid  (3)"], ["gear", "What you wear on raids  (4)"], ["goals", "Your goals  (5)"], ["settings", "Settings  (6)"]]:
+	for i: Array in [["yard", "Upgrades  (1)"], ["company", "Your guild  (2)"], ["raid", "The guild's raid  (3)"], ["gear", "What you wear on raids  (4)"], ["goals", "Your goals  (5)"], ["settings", "Settings  (6)"]]:
 		var b := Kit.Icon.new(i[0], i[1]); b.pressed.connect(func() -> void: _toggle(i[0])); icons[i[0]] = b; h.add_child(b)
 	var f := Kit.Icon.new("fold", "Hide the scene"); f.pressed.connect(func() -> void: _do("set", ["folded", not game.settings.folded])); icons.fold = f; h.add_child(f)
 	panels = Panels.new(); add_child(panels); panels.setup(game); panels.wants.connect(_do); panels.closed.connect(func() -> void: opener = ""; _icons());
@@ -688,6 +690,7 @@ func _place() -> void:
 # ---- each frame
 
 func _process(d: float) -> void:
+	Store.shop().poll()
 	if big and view and not asleep: _paint()
 	game.greeting = panels != null and over().kind == "away"; if toasts: toasts.hold = game.greeting
 	if front: slow += d; if slow > 0.25: slow = 0.0; _doze()
@@ -1203,6 +1206,7 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_PAUSED:        # another app is in front. The phone may close this one at any time without a word
 		held_for = -1.0; backed = -9000; if game and game.path != "" and not front and inside and not away_: _save(); if Account.one: Account.one.leave(0.4)
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		Store.shop().again()
 		if Account.one: Account.one.fresh()
 		if unsaved: _save()        # what could not be saved then, and says so if it still cannot
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_OUT: slow = 1.0

@@ -147,14 +147,16 @@ func eta(g: Dictionary) -> float:
 		"crowbar", "luck": return _wait((game.feature("clicks") as Clicks).price(g.id, maxi(1, int(left))))
 		"cash": return left / _rate
 		"guns", "tools", "horses": return _wait(raid.cost(BARS[g.id], maxi(1, int(left))))
-		"wins", "bosses": return _raid_eta() * left + maxf(0.0, left - 1.0) * WEEK
-		"bags": return _raid_eta() * ceilf(left / Raid.BAGS) + maxf(0.0, ceilf(left / Raid.BAGS) - 1.0) * WEEK
+		"wins", "bosses": return _raid_eta() * left + maxf(0.0, left - 1.0) * _gap()
+		"bags": return _raid_eta() * ceilf(left / Raid.BAGS) + maxf(0.0, ceilf(left / Raid.BAGS) - 1.0) * _gap()
 		"moves": return float(num.move_seconds) * left if not game.can_prestige() else 30.0
 	return INF
 func _wait(cost: float) -> float: return maxf(0.0, cost - game.rules.bank) / _rate
 const WEEK := 604800.0
+func _gap() -> float: return 216000.0 if (game.feature("raid") as Raid).levels() else WEEK        # about 60 hours for a raid, or one a week on an old server
 func _raid_eta() -> float:
-	var raid: Raid = game.feature("raid"); if raid.phase() != "fight": return raid.next_start() + float(num.raid_seconds) * (20.0 if raid.wins_none() else 960.0) * (1.0 - (raid.share() if raid.phase() == "prepare" else 0.0) * 0.9)        # after the first one, gathering the supplies takes days
+	var raid: Raid = game.feature("raid"); if raid.levels() and raid.phase() == "pick": return float(num.raid_seconds) + raid.tries() * float(GuildState.num.hit_every)
+	if raid.phase() != "fight": return raid.next_start() + float(num.raid_seconds) * (20.0 if raid.wins_none() else 960.0) * (1.0 - (raid.share() if raid.phase() == "prepare" else 0.0) * 0.9)        # after the first one, gathering the supplies takes days
 	return float(num.raid_seconds) + maxf(0.0, ceilf(raid.state().raid.hp / maxf(1.0, raid.damage())) - raid.hits()) * float(GuildState.num.hit_every)
 
 

@@ -1,5 +1,5 @@
 class_name GoalsPanel extends VBoxContainer
-## The page Goals. It has six tabs: the goals, the collection log (ui/log_page.gd), with the first pet the pets (ui/pets_page.gd), from the fifth prestige on the mastery (ui/mastery_page.gd), the achievements (ui/achieve_page.gd), and the statistics (ui/stats_page.gd).
+## The page Goals. It has seven tabs: the goals, the collection log (ui/log_page.gd), with the first pet the pets (ui/pets_page.gd), from the fifth prestige on the mastery (ui/mastery_page.gd), the achievements (ui/achieve_page.gd), the statistics (ui/stats_page.gd), and after the first raid the Town pass (ui/pass_page.gd).
 ## The three goals that come first are large cards: what is done, then what is nearest. The others are short rows below them. While you look they stay where they are: only one that is done or collected changes places with another, so that the finished ones are always first.
 
 const FIRST := 3                     # how many are large
@@ -25,6 +25,8 @@ var pets: Pets
 var pets_: PetsPage
 var achieve_: AchievePage
 var stats_: StatsPage
+var town: TownPass                   # the seventh tab. It stands beside the goals
+var pass_: PassPage
 var skill: Improve                   # the fourth tab, from the fifth prestige on: ui/mastery_page.gd
 var skill_: MasteryPage
 
@@ -32,15 +34,15 @@ var skill_: MasteryPage
 func setup(g: Goals, p: Panels) -> void:
 	goals = g; panels = p; add_theme_constant_override("separation", 12); p._head(g.ui.title, " "); var head := p.body.get_child(-1); p.body.move_child(head, 0); sub = head.get_child(0).get_child(1); sub.add_theme_font_size_override("font_size", 15)
 	head.add_child(all); head.move_child(all, 1); all.pressed.connect(func() -> void: take("", all)); grid.cols = clampi(int((p.page.x + 10.0) / WIDE), 1, 4); bar = p._scroll(grid, 100.0); add_child(bar); bar.get_v_scroll_bar().custom_minimum_size.x = 5
-	var two := Kit.row(30 if p.page.x > 900.0 else 20); var names := head.get_child(0); names.get_child(0).queue_free(); names.add_child(two); names.move_child(two, 0); found = g.game.feature("collection"); pets = g.game.feature("pets"); skill = g.game.feature("improve"); if (tab == 2 and pets.have.is_empty()) or (tab == 3 and not skill.mastery_open()): tab = 0
+	var two := Kit.row(30 if p.page.x > 900.0 else 20); var names := head.get_child(0); names.get_child(0).queue_free(); names.add_child(two); names.move_child(two, 0); found = g.game.feature("collection"); pets = g.game.feature("pets"); skill = g.game.feature("improve"); town = g.game.feature("pass"); if (tab == 6 and not _has_pass()) or (tab == 2 and pets.have.is_empty()) or (tab == 3 and not skill.mastery_open()): tab = 0
 	if on_log and not found.mark("goals") and g.mark("goals"): on_log = false
 	if Phone.tall_: _phone_chrome(head, two)
 	elif Phone.on: add_theme_constant_override("separation", 6); two.custom_minimum_size.y = 44; two.add_theme_constant_override("separation", 24); all.size_flags_horizontal = SIZE_SHRINK_END
-	for i in 6:
-		var t := Tab.new([g.ui.title, Collection.ui.tab, Pets.ui.tab, Improve.mastery.ui.tab, Achieve.ui.tab, Stats.data.tab][i], tab == i)
+	for i in 7:
+		var t := Tab.new([g.ui.title, Collection.ui.tab, Pets.ui.tab, Improve.mastery.ui.tab, Achieve.ui.tab, Stats.data.tab, TownPass.ui.tab][i], tab == i)
 		if Phone.tall_: t.custom_minimum_size.y = 44.0
-		t.pressed.connect(func() -> void: show_tab(i)); two.add_child(t); tabs.append(t)
-	log_ = LogPage.new(); log_.visible = false; add_child(log_); pets_ = PetsPage.new(); pets_.visible = false; add_child(pets_); skill_ = MasteryPage.new(); skill_.visible = false; add_child(skill_); achieve_ = AchievePage.new(); achieve_.visible = false; add_child(achieve_); stats_ = StatsPage.new(); stats_.visible = false; add_child(stats_); show_tab(tab)
+		t.pressed.connect(func() -> void: show_tab(i)); two.add_child(t); tabs.append(t); if i == 6: two.move_child(t, 1)
+	log_ = LogPage.new(); log_.visible = false; add_child(log_); pets_ = PetsPage.new(); pets_.visible = false; add_child(pets_); skill_ = MasteryPage.new(); skill_.visible = false; add_child(skill_); achieve_ = AchievePage.new(); achieve_.visible = false; add_child(achieve_); stats_ = StatsPage.new(); stats_.visible = false; add_child(stats_); pass_ = PassPage.new(); pass_.visible = false; add_child(pass_); show_tab(tab)
 	if Phone.tall_: add_child(all)
 
 
@@ -54,7 +56,7 @@ func _phone_chrome(head: Control, two: HBoxContainer) -> void:
 
 
 func show_tab(k: int) -> void:
-	tab = k; bar.visible = k == 0; sub.visible = k == 0 and not Phone.on; log_.visible = k == 1; pets_.visible = k == 2; skill_.visible = k == 3; achieve_.visible = k == 4; stats_.visible = k == 5; if k == 2: pets.ask = false
+	tab = k; bar.visible = k == 0; sub.visible = k == 0 and not Phone.on; log_.visible = k == 1; pets_.visible = k == 2; skill_.visible = k == 3; achieve_.visible = k == 4; stats_.visible = k == 5; pass_.visible = k == 6; if k == 2: pets.ask = false
 	var z := Vector2(panels.page.x - 10.0, panels.page.y - 60.0 - (16.0 if panels.fixed != Vector2.ZERO else 0.0)); if Phone.tall_: z = Vector2(panels.page.x, panels.page.y - 54.0)
 	elif Phone.on: z.y = panels.page.y - 58.0
 	for i in tabs.size(): tabs[i].turn(k == i)
@@ -63,10 +65,12 @@ func show_tab(k: int) -> void:
 	if k == 2 and pets_.pets == null: pets_.setup(pets, panels, z)
 	if k == 4 and achieve_.of == null: achieve_.setup(goals.game.feature("achieve"), panels, z)
 	if k == 5 and stats_.of == null: stats_.setup(goals.game.feature("stats"), panels, z)
+	if k == 6 and pass_.of == null: pass_.setup(town, panels, z)
 	if k == 3 and skill_.f == null: skill_.setup(skill, panels, z)
 	refresh()
 
 
+func _has_pass() -> bool: return town != null and town.open()
 func take(id_: String, from: Control) -> void:
 	panels.wants.emit("goal", id_); var main: Node = panels; while main and not main.has_method("_do"): main = main.get_parent()
 	if main and GoalsCoins.take(main, id_, from.get_global_rect().get_center()).steps > 0:
@@ -79,6 +83,7 @@ func refresh() -> void:
 	if pets.ask: show_tab(2); return        # the note about a new pet was clicked
 	tabs[0].put(tab != 0 and goals.mark("goals")); tabs[1].visible = found.open(); tabs[1].put(tab != 1 and found.mark("goals")); tabs[2].visible = not pets.have.is_empty(); tabs[2].put(tab != 2 and (not pets.fresh.is_empty() or goals.game.feature("trips").mark("goals"))); tabs[3].visible = skill.mastery_open(); tabs[3].put(tab != 3 and skill.news)
 	tabs[4].put(tab != 4 and not (goals.game.feature("achieve") as Achieve).fresh.is_empty())
+	tabs[6].visible = _has_pass(); tabs[6].put(tab != 6 and _has_pass() and town.mark("pass")); if tab == 6: all.visible = false; pass_.refresh(); return
 	if tab == 4: all.visible = false; achieve_.refresh(); return
 	if tab == 5: all.visible = false; stats_.refresh(); return
 	if tab == 1: all.visible = false; log_.refresh(); return

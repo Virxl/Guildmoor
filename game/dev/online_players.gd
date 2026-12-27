@@ -75,10 +75,10 @@ func people() -> void:
 
 func raid() -> void:
 	var a: P = all[0]; var four := all.slice(0, 4); ok(a.act("start", {n = 0}).ok, "Ada starts a raid"); await until(func() -> bool: return four.all(func(p: P) -> bool: return not p.g().raid.is_empty()), "everybody sees it")
-	var gave := 0; while not a.g().raid.is_empty() and a.g().raid.stage == "prepare" and gave < 400:        # all four at once, with old copies: too many is refused and paid back
+	var gave := 0; while not a.g().raid.is_empty() and a.g().gathering() and gave < 400:        # all four at once, with old copies: too many is refused and paid back
 		for p: P in four: for b in 3: if p.act("supply", {b = b}).ok: p.link.paid(10.0); gave += 1
 		await turn(0.05)
-	await until(func() -> bool: return four.all(func(p: P) -> bool: return p.g().raid.get("stage") == "fight"), "the supplies are there"); await turn(); var took := 0; for x: String in s.clans[a.g().id].g.members: took += int(s.clans[a.g().id].g.gave(x).supplies)
+	await until(func() -> bool: return four.all(func(p: P) -> bool: return not p.g().gathering()), "the supplies are there"); await turn(); var took := 0; for x: String in s.clans[a.g().id].g.members: took += int(s.clans[a.g().id].g.gave(x).supplies)
 	var back := 0.0; for p: P in four: back += p.back; ok(took == int(a.g().raid.need) * 3 and back >= 0.0, "exactly what was needed: %d, %d asked, %.0f paid back" % [took, gave, back])
 	var real: GuildState = s.clans[a.g().id].g; var hp: float = real.raid.hp; var sum := 0.0; for p: P in four: sum += p.act("hit", {gear = [1, 1, 1]}).damage
 	await turn(); ok(is_equal_approx(hp - real.raid.hp, sum), "the damage you see is the damage that counts, critical hits too: %.2f and %.2f" % [sum, hp - real.raid.hp]); await same("the fight")
@@ -115,8 +115,8 @@ func breaks() -> void:
 
 func money() -> void:        # two pay for the last place at the same moment
 	var a: P = all[0]; var b: P = all[1]; var real: GuildState = s.clans[a.g().id].g; real.raid_week = -1; real.stock = 0; s._touched(s.clans[a.g().id]); real.version += 1; await turn(); ok(a.act("start", {n = 0}).ok, "another raid"); await turn()
-	for k in 3: real.raid.parts[k]["x"] = int(real.raid.need) - real.part(k) - 1
-	real.raid.parts[0].x = int(real.raid.parts[0].x) + 1; real.version += 1; await turn(); a.back = 0.0; b.back = 0.0; var one := a.act("supply", {b = 1}); a.link.paid(50.0); var two := b.act("supply", {b = 1}); b.link.paid(50.0); ok(one.ok and two.ok, "both believe it worked"); await turn(); ok(a.back + b.back == 50.0, "one of them gets the gold back"); await same("the last place")
+	for k in 3: real._put("x", k, int(real.raid.need) - real.part(k) - 1)
+	real._put("x", 0, 1); real.version += 1; await turn(); a.back = 0.0; b.back = 0.0; var one := a.act("supply", {b = 1}); a.link.paid(50.0); var two := b.act("supply", {b = 1}); b.link.paid(50.0); ok(one.ok and two.ok, "both believe it worked"); await turn(); ok(a.back + b.back == 50.0, "one of them gets the gold back"); await same("the last place")
 	b.act("leave"); ok(not b.link.has(), "Ben leaves"); await until(func() -> bool: return not a.g().members.has(b.link.me) and not b.link.remote, "and is gone"); var d: P = all[3]; a.act("remove", {who = d.link.me}); await until(func() -> bool: return not d.link.has(), "Dan is removed and told"); await same("fewer")
 
 
@@ -253,7 +253,7 @@ func game_() -> void:
 	all.clear(); var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content.json")); var g := Game.new(c); g.path = folder + "/game.json"; g.reset(); g.made = true; g.me.name = "Wren"; g.met.append("grown"); for k in 6: g.rules.lv[k] = 25
 	g.rules.best = 5; g.boosts(); g.rules.rate(); g.rules.bank = 1e12; g.last_seen = g.now(); var gl: Guild = g.feature("guild"); var raid: Raid = g.feature("raid"); ok(gl.link is OnlineGuild, "the game uses the server"); var it := {g = g}; var play := func(sec: float) -> void: var end := Time.get_ticks_msec() + int(sec * 1000); while Time.get_ticks_msec() < end: s.poll(); (it.g.feature("guild") as Guild).link.poll((it.g.feature("guild") as Guild).profile); it.g.advance(it.g.now()); await process_frame
 	await play.call(1.0); ok(gl.link.online() and not gl.create("Red Falcons", 2, 1) and gl.answer.why == "wait", "asks the server"); await play.call(1.0); ok(gl.has() and gl.state().name == "Red Falcons", "and has its guild"); ok(raid.start(0), "a raid"); await play.call(0.6); var had := g.rules.bank
-	while raid.phase() == "prepare": for b in 3: if raid.can_supply(b): raid.supply(b)
+	while raid.gathering(): for b in 3: if raid.can_supply(b): raid.supply(b)
 	await play.call(1.2); ok(raid.phase() == "fight" and g.rules.bank < had, "supplies cost gold"); g.save(); var i := 0; while raid.phase() == "fight" and i < 9: i += 1; raid.attack(); await play.call(0.15)
 	if raid.phase() == "fight": s.clans[gl.state().id].g.raid.hp = 1.0; s.clans[gl.state().id].g.version += 1; await play.call(0.8); raid.attack()
 	await play.call(1.5); ok(g.road.size() == 1 and g.unseen == 0 and g.rules.tools >= 1, "one win: %d" % g.road.size()); ok(g.save(), "saved"); await play.call(1.0); ok(s.clans[gl.state().id].g.mail[gl.link.me].is_empty() and g.road.size() == 1, "the server has no more mail"); var id := gl.state().id; var road := g.road.size(); gl.link.close()

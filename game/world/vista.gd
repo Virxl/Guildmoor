@@ -73,6 +73,7 @@ func setup(_width: float) -> void:
 func _light(house: Node2D, soft: float, pool := 0.0) -> void: var l := Daylight.Light.new(house, soft, pool); house.add_child(l); day.lights.append(l); l.put(day.lamp)
 ## What else changes when it gets dark: fireflies over the grass, lamps in the street, no dust in the sun and no birds.
 func at_night(lamp: float, stars: float) -> void:
+	if sparks: sparks.emitting = stars > 0.3 and not playing; sparks.visible = stars > 0.0; sparks.speed_scale = 1.0 if motion else 0.0
 	bugs.emitting = motion and stars > 0.5 and hill.land < 2 and weather.kind == "" and not playing; bugs.visible = bugs.visible or bugs.emitting; if stars <= 0.0 and bugs.visible: bugs.visible = false
 	flies.emitting = motion and lamp < 0.2; rooks.fair = lamp < 0.5 and weather.grey <= 0.0
 	for c in glowlight.get_children(): if c.has_meta("lamp"): c.modulate.a = c.get_meta("lamp") * (1.0 + 1.6 * lamp)
@@ -135,6 +136,24 @@ func set_lit(v: float) -> void:
 	for s in 4: rows[s].modulate = AIR[s].lerp(Color(1.06, 1.02, 0.96), v); hill.modulate = Color.WHITE.lerp(Color(1.06, 1.01, 0.94), v)
 	if far.has_node("Hills"): (far.get_node("Hills") as Node2D).modulate = Color.WHITE.lerp(Color(1.05, 1.0, 0.94), v)
 	for c in glowlight.get_children(): if c.has_meta("fire"): c.modulate.a = 0.34 * v
+
+
+# ---- looks: what the town wears, see world/deck.gd
+
+var town_ := 0; var box_ := 0; var fly_ := 0
+var sparks: CPUParticles2D        # fireflies between the houses
+func wear(town_bits: int, chest: int, coins: int) -> void:
+	fly_ = coins; town_ = town_bits; box_ = chest; for st in stations: _deck(st)
+	if town_ & Deck.FIREFLIES and sparks == null: sparks = _motes(70, 7.0, Vector2(560, 180), Vector2(3, 11), 0.10, 0.20, [Color(1.0, 0.92, 0.40, 0), Color(0.95, 1.0, 0.45, 1.0), Color(1.0, 0.85, 0.35, 0)]); sparks.texture = Pal.glow_tex(); sparks.material = Daylight.shine(); sparks.position = Vector2(540, 430); sparks.spread = 180; sparks.gravity = Vector2.ZERO; fx.add_child(sparks); day.show_()
+	elif sparks and not town_ & Deck.FIREFLIES: sparks.queue_free(); sparks = null
+func _deck(st: Station) -> void:
+	st.wear(town_, box_)
+	if st.deck & (Deck.LANTERNS | Deck.LAMPS) and st.shine == null: st.shine = Deck.Shine.new(st); st.add_child(st.shine); day.lights.append(st.shine)
+	if st.shine: st.shine.put(day.lamp)
+## Stars or leaves fly out of the chest instead of coins.
+func strike(at: Vector2) -> void:
+	var had := fx.get_child_count(); super(at); if fly_ == 0: return
+	for c in fx.get_children().slice(had): if c is World.Coin: fx.add_child(Deck.Fly.new().like(c, fly_)); c.free()
 
 
 func set_motion(on: bool) -> void:
@@ -201,7 +220,7 @@ func show_lit(on: bool, w: Dictionary, n: int, stage: int) -> void:
 
 func set_yard(owned: int, instant := false, lv := PackedInt32Array()) -> void:
 	if owned == 0 and stations.size() > 1 and not instant and day.calm < 1.0: hush = 6.0
-	super(owned, instant, lv); for st in stations: if not st.has_meta("light"): st.set_meta("light", true); _light(st, 15.0, 42.0)
+	super(owned, instant, lv); for st in stations: if not st.has_meta("light"): st.set_meta("light", true); _light(st, 15.0, 42.0); if town_ + box_ > 0: _deck(st)
 	_clear_lot()
 	if playing: return
 	for i in people.size():

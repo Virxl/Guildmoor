@@ -125,7 +125,7 @@ func _act() -> void:
 	if g.can_prestige():
 		if rank_at == 0: rank_at = t
 		g.prestige(); ranks.append(t); _busy = 8; return
-	if not raid.wins_none() and raid.phase() == "prepare": var k := BossPlate.next_supply(raid); if k >= 0 and raid.can_supply(k) and raid.supply_price(k) < r.bank * 0.2: raid.supply(k); return
+	if not raid.wins_none() and raid.gathering(): var k := BossPlate.next_supply(raid); if k >= 0 and raid.can_supply(k) and raid.supply_price(k) < r.bank * 0.2: raid.supply(k); return
 	for x: String in ["crowbar", "luck"]: if c.can_buy(x) and c.price(x) < r.bank * 0.35 and buy(x): return
 	if raid.open() and gl.has(): for b in 3: if raid.can_train(b) and raid.cost(b) < r.bank * 0.3 and buy(RaidBits.ICONS[b]): return
 	var q := r.best_buy(); if int(q.k) >= 0 and r.can_afford(q.k): buy("s%d" % q.k)

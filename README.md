@@ -20,8 +20,12 @@ It needs 64-bit Windows 10 or 11, or 64-bit Linux.
 
 From version 0.13 on, the game for Windows and Linux updates itself. When it starts it asks this page for a newer version, downloads it and restarts. It only accepts updates signed by us, and sends nothing about you. You can turn this off in Settings, Game. The Android app does the same from version 0.19 on: it downloads the new version on Wi-Fi, and Android asks you to confirm it.
 
-## What is in version 0.23
+## What is in version 0.24
 
+- **Patrols.** Up to three a day for the whole guild, with attacks of their own. Every attack counts the same, however strong you are.
+- **Help each other.** Ask your guild for materials once a day. Helping costs nothing and gives guild coins.
+- **Town pass.** Thirty steps you reach by playing as always, with a reward at each. It never runs out.
+- **Looks.** Change your skin, hair, hat, beard and cloak whenever you like, under Settings.
 - **Faster and bigger.** Every fifth level of a business doubles what it makes, businesses open sooner, and a prestige multiplies your income by 10. You reach your first million in minutes and your first rank in your first session.
 - **More to celebrate.** Your 10th click on the chest is always a lucky one, and so are a few more after it. Lucky clicks pay up to 60 times as much. New businesses and doublings light up the town, and your first million, billion, trillion and so on each come with a gift.
 - **Made for the phone.** Held upright, the game has a layout of its own: tabs at the foot, upgrades on a sheet you pull up, and everything in reach of your thumb. It vibrates a little when you tap, buy and attack, which you can turn off. On the PC nothing changes.
@@ -29,7 +33,7 @@ From version 0.13 on, the game for Windows and Linux updates itself. When it sta
 - **Guilds.** Create a guild with a banner, a message, ranks, a member list with weekly contributions, chat and a guild shop. Every member is a real player, so you can find a guild, ask to join, or invite somebody by name. You don't need an account for it. The guild server keeps your character's name, look and power, and what you do in your guild. You can report messages and block players, and leaders and officers can mute somebody for a day.
 - **A town that grows.** Twenty businesses, each with four looks that you reach by levelling it. Day turns to night, and sometimes it rains or snows.
 - **Town events.** Two a week, the same for all players. Each makes something better for a few days, such as double income for food businesses, and has three small goals.
-- **A big raid every week.** The guild picks a boss, gathers Food, Potions and Shields over a few days, and then everybody attacks the same boss until its health is gone. Each of the twelve bosses has a place of its own. A raid that isn't finished in its week goes on.
+- **Raids whenever you like.** The guild picks a boss, and everybody can attack from the first second. There is no time limit, and the next raid can start as soon as a boss has fallen. Food, Potions and Shields make everybody's attacks stronger. A boss comes back stronger each time you beat it. Each of the twelve bosses has a place of its own.
 - **Raid fights.** Each class has a special attack that charges up as you attack, and sometimes the boss shows a weak spot to hit for more damage.
 - **Guild tasks.** Three smaller tasks at a time, sized to what the members who are playing can do in about 45 minutes. Each one gives the guild a bonus, such as more raid damage or more income, and fills the weekly chest, which every member may open.
 - **Weekly ranking.** The most active guilds of the week. A finished task gives a point and a won raid three, and tasks are as large as the guild, so a small one can win. When the week ends, active guilds get guild coins and the first three a medal.

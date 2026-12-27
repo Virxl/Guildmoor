@@ -37,7 +37,7 @@ func refresh(first := false) -> void:
 	var at := int(page.guild.now() / 20.0); if g.version == version and at == minute and not first: return
 	version = g.version; minute = at; var keep := {}; var i := 0; var before := {}; var all := guild.messages(); var talk := all.any(func(e: Dictionary) -> bool: return e.what == GuildState.SAY); empty.visible = not talk or page.alone(); GuildBits.say(empty, (u.chat_alone_on if guild.link.online() else u.chat_alone) if page.alone() else u.chat_empty)
 	for e: Dictionary in all:
-		var id := int(e.id); var joined: bool = not before.is_empty() and before.what == GuildState.SAY and e.what == GuildState.SAY and before.who == e.who and float(e.at) - float(before.at) < 300.0; var key := "%d %s %d" % [id, joined, [e.what, e.who, e.name, e.rank, e.text].hash()]        # several in a row by the same person stand under one name
+		var id := int(e.id); var joined: bool = not before.is_empty() and before.what == GuildState.SAY and e.what == GuildState.SAY and before.who == e.who and float(e.at) - float(before.at) < 300.0; var key := "%d %s %d" % [id, joined, [e.what, e.who, e.name, e.rank, e.text, _look(g, e.who)].hash()]        # several in a row by the same person stand under one name
 		var r: Row = rows.get(key); if r == null: r = Row.new(self, e, joined); list.add_child(r)
 		keep[key] = r; r.put(e); if r.get_index() != i: list.move_child(r, i)
 		i += 1; before = e
@@ -46,11 +46,12 @@ func refresh(first := false) -> void:
 		was = s
 		if Phone.tall_: online.text = "%s   %d" % [u.chat_here, here.size()] + ("     ·     %s   %d" % [u.blocked, guild.muted.size()] if not guild.muted.is_empty() else "")
 		if not Phone.tall_ or (is_instance_valid(side) and side.is_visible_in_tree()): _side(g, here)
+static func _look(g: GuildState, who: String) -> Array: var l: Variant = g.members.get(who, {}).get("look"); return [Wardrobe.paint(l), Wardrobe.tag(l)]
 func _here(g: GuildState) -> Array: var now := page.guild.now(); var all: Array = g.members.keys().filter(func(x: String) -> bool: return x == page.me() or now - float(g.members[x].seen) < 180.0); all.sort_custom(func(a: String, b: String) -> bool: return a == page.me() or (b != page.me() and str(g.members[a].name).naturalnocasecmp_to(g.members[b].name) < 0)); return all
 func _side(g: GuildState, here: Array) -> void:
 	for c in side.get_children(): side.remove_child(c); c.queue_free()
 	var h := Kit.row(8); side.add_child(h); h.add_child(Kit.text(u.chat_here, 16, Pal.CREAM, "bold")); h.add_child(Kit.push()); h.add_child(Kit.text("%d" % here.size(), 16, Pal.GOOD, "bold")); var v := Kit.col(10 if Phone.tall_ else 8); side.add_child(v if Phone.tall_ else GuildBits.scroll(page.panels, v)); if Phone.tall_: h.hide()
-	for x: String in here: var m: Dictionary = g.members[x]; var r := Kit.row(9); r.add_child(GuildBits.face_of(guild, x, 32.0)); var n := RaidBits.short(Kit.text(m.name, 15, GuildBits.YOU if x == page.me() else Pal.CREAM)); r.add_child(GuildBits.middle(GuildBits.wide(n))); v.add_child(r)
+	for x: String in here: var m: Dictionary = g.members[x]; var r := Kit.row(9); r.add_child(GuildBits.face_of(guild, x, 32.0)); var n := RaidBits.short(Kit.text(m.name, 15, Wardrobe.paint(m.look, GuildBits.YOU if x == page.me() else Pal.CREAM))); r.add_child(GuildBits.middle(GuildBits.wide(n))); v.add_child(r)
 	if guild.muted.is_empty(): return
 	v.add_child(Kit.gap(0, 4)); v.add_child(Kit.text(u.blocked, 15, Pal.MUTED, "bold")); for x: String in guild.muted: var r := Kit.row(8); r.add_child(GuildBits.middle(GuildBits.wide(RaidBits.short(Kit.text(guild.muted[x], 14, Pal.MUTED))))); var b := Kit.button(u.unblock, "soft", 14); b.custom_minimum_size.y = Phone.tall(28.0); b.pressed.connect(_mute.bind(x, false)); r.add_child(b); v.add_child(r)
 func _mute(x: String, on: bool) -> void: guild.mute(x, on); version = -1; refresh()
@@ -69,10 +70,10 @@ class Row extends PanelContainer:
 		else: var f := GuildBits.face_of(of.guild, e.who, 36.0); f.size_flags_vertical = SIZE_SHRINK_BEGIN; h.add_child(f)
 		var v := Kit.col(0); h.add_child(GuildBits.middle(GuildBits.wide(v)))
 		if not joined:
-			var a := Kit.row(8); v.add_child(a); a.add_child(Kit.text(e.name, 15, GuildBits.YOU if e.who == of.page.me() else GuildBits.COIN, "bold"))
+			var a := Kit.row(8); v.add_child(a); a.add_child(Kit.text(e.name, 15, Wardrobe.paint(m.get("look"), GuildBits.YOU if e.who == of.page.me() else GuildBits.COIN), "bold"))
 			if Phone.tall_: GuildBits.wide(RaidBits.short(a.get_child(0)))
 			var t := GuildBits.tag(e.rank); if t: a.add_child(t)
-			var s := GuildBits.title(m); if s != "": (v if Phone.tall_ else a).add_child(GuildBits.middle(Kit.text(s, 14, Pal.MUTED)))
+			var s := "  ·  ".join([GuildBits.title(m), Wardrobe.tag(m.get("look"))].filter(func(q: String) -> bool: return q != "")); if s != "": (v if Phone.tall_ else a).add_child(GuildBits.middle(Kit.text(s, 14, Pal.MUTED)))
 			a.add_child(GuildBits.middle(when))
 		var says := Kit.wrap(e.text, 15, Pal.CREAM); says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(says); does = Kit.row(4); does.size_flags_vertical = SIZE_SHRINK_BEGIN; does.modulate.a = 0.0 if not Phone.on else 0.8; h.add_child(does); var mine: bool = e.who == of.page.me()
 		under = v

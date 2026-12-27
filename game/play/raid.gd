@@ -1,5 +1,5 @@
 class_name Raid extends Feature
-## Raids, from your side. The guild picks a boss, gathers three supplies together, and then everybody attacks the same boss until it falls: see guild/guild_state.gd.
+## Raids, from your side. The guild picks a boss, everybody attacks it until it falls, and the supplies they bring make all attacks stronger: see guild/guild_state.gd.
 ## This file is what you bring: your strength (Attack, Magic, Defense), your supplies and attacks, and your part of the gold.
 ## Strength comes from training you buy with gold, from your team, from what you wear, and a little from your class. Numbers and words are in raid.json and guild/guild.json.
 
@@ -52,9 +52,14 @@ func guild() -> Guild: return game.feature("guild")
 func state() -> GuildState: return guild().state()
 ## Raids are talked about once the town has grown enough for a clan.
 func open() -> bool: return guild().open()
-## "none" before there is a guild, "pick", "prepare" or "fight".
+## "none" before there is a guild, "pick" or "fight". Only a guild on a server from before 0.24 also has "prepare": there the supplies come first.
 func phase() -> String:
 	var g := state(); return "none" if g == null else "pick" if g.raid.is_empty() else str(g.raid.stage)
+## Raids without a week: one after the other, supplies during the fight, bosses with levels. A server from before 0.24 does not know them.
+func levels() -> bool: return state() != null and state().knows()
+## Supplies can be brought now, and how much of them is there, from 0 to 1.
+func gathering() -> bool: return state() != null and state().gathering()
+func gathered() -> float: return state().gathered() if state() else 0.0
 ## Seconds until the clan can start the raid of the next week. 0 if it can start one now.
 func next_start() -> float: return maxf(0.0, state().next_raid(guild().now())) if phase() == "pick" else 0.0
 ## A raid can be picked and started.
@@ -71,14 +76,19 @@ func _did(out: Dictionary) -> Dictionary:
 ## What the Raid page has to say about that, or "".
 func trouble() -> String: return GuildState.data.raid.lost if lost() else why if Time.get_ticks_msec() / 1000.0 < why_until else ""
 func beaten(n: int) -> bool: return game.road.any(func(e: Dictionary) -> bool: return int(e.n) % GuildState.bosses() == n)
-## The boss of the raid, or the one to do next: the first you have not beaten, and if there is none the strongest.
+## The boss of the raid, or the one to do next: the first you have not beaten. If there is none, or it would take too long, the one that pays most for each attack. (On an old server the strongest.)
 func target() -> int:
 	var g := state(); if g and not g.raid.is_empty(): return g.raid.n
 	var best := 0
 	for n in GuildState.bosses():
 		if n > 0 and (g == null or not g.unlocked(n)): break
 		best = n; if not beaten(n): break
-	return best
+	if g == null or not g.knows() or best < 1 or (not beaten(best) and g.tries(strengths(), best) <= float(num.too_long)): return best
+	var x := strengths(); var worth := -1.0; var out := best
+	for n in range(1, best + 1):
+		if not beaten(n): continue
+		var w := float(GuildState.boss(n).minutes) * pay_share(n) / maxf(1.0, g.tries(x, n)); if w > worth: worth = w; out = n
+	return out
 ## How far along the stage is, from 0 to 1.
 func share() -> float:
 	match phase():
@@ -96,7 +106,7 @@ func supply_price(b: int) -> float: return maxf(1.0, Rules._mul(float(num.supply
 func supply_count(b: int) -> int: return int(GuildState.num.supply_own) if role() == b else 1
 ## Your class for the raid that is on: the one you had when you first helped.
 func role() -> int: return state().role_of(guild().link.me) if phase() in ["prepare", "fight"] and state().raid.roles.has(guild().link.me) else int(game.me.role)
-func supply_full(b: int) -> bool: return phase() != "prepare" or state().part(b) >= int(state().raid.need)
+func supply_full(b: int) -> bool: return not gathering() or state().part(b) >= int(state().raid.need)
 func can_supply(b: int) -> bool: return not lost() and not supply_full(b) and game.rules.bank >= supply_price(b) and supply_price(b) < Rules.MAX_VALUE
 func supply(b: int) -> bool:
 	if b < 0 or b >= BARS or not can_supply(b): return false
@@ -113,9 +123,16 @@ func next_hit() -> float: return state().next_hit(guild().link.me, guild().now()
 func ready() -> bool: return phase() == "fight" and hits() > 0 and not lost()
 func strengths() -> Array: return [have(0), have(1), have(2)]
 ## What one attack does to boss n, critical hits aside.
-func damage(n := -1) -> float: return GuildState.damage_of(strengths(), target() if n < 0 else n) * (state().bonus(int(GuildState.num.yard)) * (1.0 + (state().raid_bonus() if n < 0 or not state().raid.is_empty() and n == int(state().raid.n) else 0.0)) if state() else 1.0)
+func damage(n := -1) -> float:
+	var g := state(); var on := target() if n < 0 else n
+	if g and g.knows(): return g.damage(strengths()) if not g.raid.is_empty() and on == int(g.raid.n) else g.could(strengths(), on)
+	return GuildState.damage_of(strengths(), on) * (state().bonus(int(GuildState.num.yard)) * (1.0 + (state().raid_bonus() if n < 0 or not state().raid.is_empty() and n == int(state().raid.n) else 0.0)) if state() else 1.0)
 ## What the next attack does now, with what tasks and a Knight add.
 func damage_now() -> float: return maxf(1.0, damage() * state().open_bonus())
+## About so many attacks of yours a raid on boss n takes, for your part of it.
+func tries(n := -1) -> float: return state().tries(strengths(), target() if n < 0 else n) if state() else 0.0
+## Your attack does as much as a single one may: more training adds nothing against this boss.
+func at_most() -> bool: var g := state(); return phase() == "fight" and damage() >= GuildState.most_damage(g.raid.n, g.raid_level()) * 0.999
 ## What more points in one strength add to an attack on the boss of this raid, or the next one: 0.05 is 5%.
 func gain(bar: int, many: int) -> float:
 	var x := strengths(); var was := GuildState.damage_of(x, target()); x[bar] = have(bar, many); return GuildState.damage_of(x, target()) / was - 1.0 if was > 0.0 else 0.0
@@ -143,14 +160,16 @@ func skill_damage() -> float: return state().skill_damage(strengths(), role()) *
 func gold(minutes: float, as_ := -1) -> float: return Rules._mul(minutes * 60.0 * (1.0 + (RAID_PAY if game.made and (role() if as_ < 0 else as_) == Game.SAFE else 0.0)) * (1.0 + float(game.feature("perks").value("night")) / 100.0), _earning())
 ## What the reward goes by. The first boss is there to learn on: beaten late it would pay the whole first rank at once.
 func _earning() -> float: return minf(guild().best_income(), float(num.first_pays) if wins_none() and game.rules.rank == 0 and "grown" not in game.met else INF)
-func pay(n: int) -> float: return gold(float(GuildState.boss(n).minutes))
+func pay(n: int) -> float: return gold(float(GuildState.boss(n).minutes) * pay_share(n))
+## The part of it that a boss pays that has come back stronger.
+func pay_share(n: int) -> float: var g := state(); return 1.0 if g == null or not g.knows() else g.raid_share() if not g.raid.is_empty() and n == int(g.raid.n) else GuildState.pay_share(g.boss_level(n))
 
 
 ## The boss has fallen and you had a part in it.
 func won_(m: Dictionary) -> void:
 	var n := int(m.n); var first := not beaten(n); var all := 0.0; for k: String in m.damage: all += m.damage[k]
 	var was: Dictionary = m.roles if m.get("roles") is Dictionary else {}; var cash := gold(float(m.minutes), int(was[guild().link.me]) - 1 if was.has(guild().link.me) else int(game.me.role)); game.rules._credit(cash); if first: game.rules.tools += 1
-	var me: String = guild().link.me; var e := {n = n, star = 1, cash = cash, bags = 0, at = float(m.at), first = first, part = float(m.damage.get(me, 0.0)) / maxf(1e-9, all), drops = [], roll = int(m.get("roll", 0))}
+	var me: String = guild().link.me; var e := {n = n, star = 1, cash = cash, bags = 0, at = float(m.at), first = first, part = float(m.damage.get(me, 0.0)) / maxf(1e-9, all), drops = [], roll = int(m.get("roll", 0)), renown = roundi(int(GuildState.boss(n).renown) * minf(1.0, float(m.minutes) / float(GuildState.boss(n).minutes)))}
 	game.road.append(e); game.week_n = maxi(game.week_n, n + 1); game.unseen = game.road.size() - 1
 	for f in game.features: f.raided(e)
 	game.boosts(); done.emit(e)
@@ -212,7 +231,7 @@ func passed(seconds: float, _here: bool) -> void: for b in BARS: heat[b] = maxf(
 
 # ---- the screen: ui/raid_panel.gd
 
-func mark(where: String) -> bool: return where == "raid" and (ready() or (due() and may_start()) or (phase() == "prepare" and range(BARS).any(can_supply)))
+func mark(where: String) -> bool: return where == "raid" and (ready() or (due() and may_start()) or (gathering() and range(BARS).any(can_supply)))
 func panel(where: String, box: Control, panels: Panels) -> void:
 	if where != "raid": return
 	box.add_child(RaidPanel.new(self, panels)); for f: Callable in panels.live: f.call()

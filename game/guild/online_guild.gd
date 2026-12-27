@@ -18,7 +18,7 @@ var raw := {}; var waiting: Array = []     # what the server has said, and what 
 var q := 0; var taken := {}                # the mail that is in your save already, by its roll
 var done: Array = []                       # the last of it that the server has let go of: if it ever comes again, because the server lost a few seconds, it counts for nothing
 var knows: Array = []                      # what this server can do, see can()
-const LEVEL := 3                           # what this game understands: 2 is "owed" and "you", 3 the letter "rank"
+const LEVEL := 4                           # what this game understands: 2 is "owed" and "you", 3 the letter "rank", 4 the letters "patrol" and "help"
 const DONE := 100
 const MANY := 600                          # so much of a task the server counts at once
 var pass_ := ""        # in an account: what this device is logged in with. It takes the place of the key
@@ -81,6 +81,7 @@ func poll(p: Callable) -> void:
 	if t - heard > PING + LATE: _lost(t); return
 	if t - pinged > PING: pinged = t; _say({t = "ping"})
 	if there and t - flushed > 2.0: flush(t)
+	if there and "store" in knows: for d: Dictionary in Store.shop().to_hand(me): _say(d)
 	if broken or waiting.any(func(w: Dictionary) -> bool: return w.sent and t - float(w.get("at", t)) > SLOW): _lost(t); return
 	if joining and t - joined_at > SLOW: joining = false; told.emit(joined_by, "no_connection")
 var flushed := 0.0
@@ -113,9 +114,10 @@ func _hear(d: Dictionary, t: float) -> void:
 		"mine": asked = d.asked if d.get("asked") is Array else []; called = d.called if d.get("called") is Array else []; changed.emit()
 		"told": joining = false; told.emit(str(d.get("what", "")), "" if d.get("ok") == true else str(d.get("why", "unknown")))
 		"re": 
-			if d.get("ok") != true and str(d.get("op")) in ["say", "edit"]: told.emit(str(d.op), str(d.get("why", "unknown")))        # here it looked as if it had worked
+			if d.get("ok") != true and str(d.get("op")) in ["say", "edit", "banner_set"]: told.emit(str(d.op), str(d.get("why", "unknown")))        # here it looked as if it had worked
 			_answered(int(GuildState._n(d.get("q"))), d.get("ok") == true)
 		"you": silent = GuildState._n(d.get("silent")); seen_as = GuildState.clean(str(d.get("name", ""))); changed.emit()
+		"store": Store.shop().heard(d, me)
 		"owed": var all: Array = GuildState.letters_(d.get("mail")); _known(all); kept = all.filter(_new); changed.emit()
 		"clan": _clock(d); _copy(d)
 		"none":

@@ -11,8 +11,9 @@ const SILENT := 90.0                       # without a word for so long, a conne
 const SAVE_EVERY := 5.0
 const TICK_EVERY := 3.0
 const SEND_EVERY := 0.5                    # a clan sends its news at most this often
-const FROM_OUTSIDE: Array[String] = ["donate", "start", "stop", "supply", "hit", "progress", "take", "say", "unsay", "mute", "unmute", "buy", "title", "chest", "edit", "profile", "leave", "remove", "promote", "demote", "hand_over", "accept", "decline"]
+const FROM_OUTSIDE: Array[String] = ["banner_set", "donate", "start", "stop", "supply", "hit", "progress", "take", "say", "unsay", "mute", "unmute", "buy", "title", "chest", "edit", "profile", "leave", "remove", "promote", "demote", "hand_over", "accept", "decline", "patrol", "wish", "help"]
 const CAN: Array[String] = ["owed", "mute", "report", "account", "ranking", "skill"]        # what games from before 0.15 do not know of. They get nothing they would not understand
+const SINCE := {"rank": 3, "patrol": 4, "help": 4}        # letters a game only knows from this level on: 3 is 0.18, 4 is 0.24. An older one does not get them, or it would keep asking for them
 const QUIET_CLAN := 1209600.0              # a clan nobody has played in for two weeks is not offered to anybody
 const REASONS: Array[String] = ["hate", "spam", "name", "other"]
 const REPORT_LINES := 20
@@ -28,11 +29,12 @@ var clans := {}                            # id: Clan
 var names := {}                            # name in small letters: {id: true}
 var asked := {}; var called := {}          # player id: {clan id: true}, whom they have asked and who has invited them
 var banned := {}; var filter := FILTER.new(); var words_are := ""; var admin := ADMIN.new(); var accounts := ACCOUNTS.new(); var asked_at := 0.0; var owing := false; var most := 1000; var fresh_most := 600        # connections, and new players a minute
+var store: Object = null                   # server/store.gd: what players have bought, with allowed(id, key, value) -> bool. Without it nobody has any of it
 var players_dirty := false; var saved_at := 0.0; var ticked := 0.0; var sent_at := 0.0; var lists_at := -1e9; var fresh_n := 0; var fresh_at := 0.0; var skew := 0.0        # skew: for the tests
 
 
 class Conn:
-	var ws := WebSocketPeer.new(); var who := ""; var since := 0.0; var heard := 0.0; var room := 60.0; var filled := 0.0; var clan := ""; var sent := 0; var mail := ""; var ack := 0; var owes := false; var finds := 0.0; var level := 1; var said := ""
+	var ws := WebSocketPeer.new(); var who := ""; var since := 0.0; var heard := 0.0; var room := 60.0; var filled := 0.0; var clan := ""; var sent := 0; var mail := ""; var ack := 0; var owes := false; var finds := 0.0; var level := 1; var said := ""; var look := {}
 	var user := ""; var token := ""         # the account, and the hash of the token of this device
 class Clan:
 	var g: GuildState; var dirty := false; var version := -1; var stamp := 0; var texts := {}; var at := {}        # key: its text when it was last looked at, and the stamp of that
@@ -98,6 +100,7 @@ func poll() -> void:
 		while st == WebSocketPeer.STATE_OPEN and c.ws.get_available_packet_count() > 0 and n < 20: n += 1; _packet(c, t); if c.ws.get_ready_state() != WebSocketPeer.STATE_OPEN: break
 	if t - ticked >= TICK_EVERY or t < ticked: ticked = t; _tick(t)
 	accounts.tick(t)
+	if store != null: store.poll(t)
 	if t - sent_at >= SEND_EVERY or t < sent_at: sent_at = t; for c in conns: if c.who != "": _news(c)
 	if t - saved_at >= SAVE_EVERY or t < saved_at: save()
 	if t - lists_at >= 10.0 or t < lists_at: _lists()
@@ -132,6 +135,7 @@ func _packet(c: Conn, t: float) -> void:
 		"find": if t - c.finds >= 0.3: c.finds = t; _find(c, GuildState.clean(str(m.get("text", ""))), t)
 		"ranking": if t - c.finds >= 0.3: c.finds = t; _ranking(c, t)
 		"act": _act(c, m, t)
+		"store": if store != null: c.room -= 2.0; store.hear(c, m, t)
 		"took": _took(c.who, m.get("rolls")); c.owes = true; _news(c)
 		"create", "join", "ask", "cancel", "refuse", "invite", "report": c.ack = maxi(c.ack, int(GuildState._n(m.get("q")))); c.owes = true; var why: String = call("_" + what, c, m, t); _say(c, {t = "told", what = what, ok = why == "", why = _known(c, why)}); _news(c); _mine(c.who)
 func _say(c: Conn, d: Dictionary) -> void:
@@ -161,7 +165,7 @@ func _hello(c: Conn, m: Dictionary, t: float) -> void:
 	if c.level > 1: players[id].erase("shown")
 	here[id] = c; c.who = id; players[id].seen = t; _name(id, m.get("profile")); c.clan = players[id].clan
 	if c.clan != "": var k: Clan = clans[c.clan]; k.g.tick(t); k.g.there_(id, t); k.g.version += 1; _touched(k)
-	_say(c, {t = "hi", now = now(), clan = c.clan, can = CAN}); _you(id); _news(c, true); _mine(id)
+	_say(c, {t = "hi", now = now(), clan = c.clan, can = CAN + (["store", "banner_set"] as Array[String] if store != null else [] as Array[String])}); _you(id); _news(c, true); _mine(id)
 func somebody(t: float, key := "") -> Dictionary: return {key = key.sha256_text(), name = "", clan = "", moved = 0.0, seen = t}
 ## Whether one more new player or account fits into this minute.
 func fresh(t: float) -> bool:
@@ -193,12 +197,23 @@ func _named(id: String, n: String) -> void:
 	if not names.has(n.to_lower()): names[n.to_lower()] = {}
 	names[n.to_lower()][id] = true
 ## A profile as the others may see it: the name without words from the filter, and never empty.
-func _who(id: String, p: Variant) -> Dictionary: _name(id, p); var out: Dictionary = p.duplicate() if p is Dictionary else {}; out.name = players[id].name if players[id].name != "" else "Player"; return out
+func _who(id: String, p: Variant) -> Dictionary:
+	_name(id, p); var out: Dictionary = p.duplicate() if p is Dictionary else {}; out.name = players[id].name if players[id].name != "" else "Player"; if here.has(id): here[id].look = out.look if out.get("look") is Dictionary else {}
+	out.look = _own_looks(id, out.get("look")); return out
+## Every look that comes from a game goes through here. The parts that are bought or earned (GuildState.OWN) are taken away, unless the store says that this player may show them.
+func _own_looks(id: String, look: Variant) -> Dictionary:
+	var out: Dictionary = look.duplicate() if look is Dictionary else {}
+	for k: String in GuildState.OWN: var x := GuildState.own_look(k, out.get(k)); out[k] = x if x > 0 and store != null and store.allowed(id, k, x) else 0
+	return out
+## For the store: what this player may show has changed. What their game said last is looked at once more, without waiting for the next time it says it.
+func look_again(id: String) -> void:
+	var k: Clan = clans.get(players.get(id, {}).get("clan", "")); if k == null or not k.g.members.has(id): return
+	var m: Dictionary = k.g.members[id]; var x := GuildState._look(_own_looks(id, here[id].look if here.has(id) and not here[id].look.is_empty() else m.look)); if x != m.look: m.look = x; k.g.version += 1; _touched(k)
 
 
 # ---- clans
 
-func _take_in(g: GuildState, new_ := true) -> Clan: var k := Clan.new(); k.g = g; clans[g.id] = k; k.dirty = new_; _touched(k); return k
+func _take_in(g: GuildState, new_ := true) -> Clan: g.keep(); var k := Clan.new(); k.g = g; clans[g.id] = k; k.dirty = new_; _touched(k); return k
 ## After every change: who belongs to it now, who has asked and who is invited, and that it has to be saved.
 func _touched(k: Clan) -> void:
 	for x: String in k.g.owed: _owe(x, k.g.owed[x])
@@ -281,9 +296,15 @@ func _not_now(c: Conn, op: String, a: Dictionary, t: float) -> String:
 	var g: GuildState = clans[c.clan].g; if op == "edit" and c.level > 1 and a.has("name") and GuildState.clean(str(a.name)) != g.name and filter.has(GuildState.clean(str(a.name))): return "bad_name"
 	if float(players[c.who].get("silent", 0.0)) <= t: return ""
 	return "silenced" if op == "say" or (op == "edit" and ((a.has("name") and str(a.name) != g.name) or (a.has("about") and str(a.about) != g.about) or (a.has("notice") and str(a.notice) != str(g.notice.get("text", ""))))) else ""
+## Only the store knows who has bought a banner set, and when it was given away last. "" if this guild gets it now: then it is written down there already. If the guild has one the rules say so.
+func _may_give(c: Conn, t: float) -> String:
+	var g: GuildState = clans[c.clan].g; if g.banner_set: return ""
+	if store == null: return "unknown"
+	var why: String = store.place(c.who, g.id, t); store.tell(c.who, t); return why
 func _act(c: Conn, m: Dictionary, t: float) -> void:
 	var q := int(GuildState._n(m.get("q"))); var op := str(m.get("op", "")); var a: Dictionary = m.get("a") if m.get("a") is Dictionary else {}; var out := GuildState._no("not_member"); c.ack = maxi(c.ack, q); c.owes = true
 	var no := _not_now(c, op, a, t) if c.clan != "" else ""; if op == "take": _took(c.who, a.get("rolls"))
+	if op == "banner_set" and c.clan != "" and no == "": no = _may_give(c, t)
 	if op not in FROM_OUTSIDE: out = GuildState._no("unknown")
 	elif no != "": out = GuildState._no(no)
 	elif c.clan == "" and op == "take": out = {ok = true}
@@ -299,6 +320,7 @@ func _act(c: Conn, m: Dictionary, t: float) -> void:
 		else: out = k.g.act(c.who, op, a, t)
 		if out.ok and not line.is_empty(): k.cut.append(line.merged({deleted = true})); if k.cut.size() > REPORT_LINES: k.cut.pop_front()
 		_touched(k); if k.g.members.is_empty(): _end(k)
+		if op == "banner_set" and out.ok: save()        # it cannot be given twice, so it is safe at once
 	_say(c, {t = "re", q = q, op = op, ok = out.ok, why = _known(c, out.get("why", ""))}); if c.level < 2 and out.get("why", "") in ["muted", "silenced"]: _say(c, {t = "told", what = op, ok = false, why = _known(c, out.why)})        # an older game shows only this
 	_news(c)
 
@@ -314,6 +336,7 @@ func _create(c: Conn, m: Dictionary, t: float) -> String:
 		if JSON.stringify(m.clan).length() > MOST_MOVED: return "unknown"
 		g = GuildState.from_dict(m.clan); if g == null or g.members.size() != 1 or not g.members.has(c.who): return "unknown"
 		g.id = "%x%08x" % [int(t), g.rng.randi()]; g.asked.clear(); g.invited.clear(); g.answers.clear(); g.quiet.clear(); g.barred.clear(); if c.level > 1 and filter.has(g.name): return "bad_name"
+		if g.chest_steps() > GuildState.num.chest.size(): g._give_chests(c.who, t, true)        # the extra ones it had earned, before its points go
 		g.medals = [0, 0, 0]; g.best = 0; g.ranked_for = -1; g.chest.n = mini(int(g.chest.n), int(GuildState.num.chest[-1].need))        # its weekly chests stay, but nobody comes first with points the server has not seen
 		var own := func(e: Dictionary) -> bool: return e.who == c.who or (e.who in ["", GuildState.CLAN] and e.what != GuildState.SAY)        # nobody can bring words of others
 		g.chat = g.chat.filter(own); g.log_ = g.log_.filter(own)
@@ -327,6 +350,9 @@ func _create(c: Conn, m: Dictionary, t: float) -> String:
 		if c.level > 1 and filter.has(GuildState.clean(str(m.get("name", "")))): return "bad_name"
 		g = GuildState.found(c.who, _who(c.who, m.get("profile")), _clean(GuildState.clean(str(m.get("name", "")))), int(GuildState._n(m.get("colour"))), int(GuildState._n(m.get("crest"))), t); p.made = t
 	while clans.has(g.id): g.id += "x"
+	if g.banner_set:        # from a PC: it counts if the store knows the purchase and it can be given now. If not, whoever bought it can still give it later
+		if store == null or store.place(c.who, g.id, t) != "": g.no_set()
+		if store != null: store.tell(c.who, t)
 	players_dirty = true; _take_in(g); return ""
 func _outside(c: Conn, m: Dictionary, op: String, t: float) -> String:
 	var id := str(m.get("id", "")); if not clans.has(id): return "not_there"
@@ -431,13 +457,14 @@ func _look(k: Clan) -> void:
 	if k.stamp > 0 and k.at.get("version_") == k.g.version: return
 	k.stamp += 1; k.at.version_ = k.g.version; var d := k.g.to_dict(); d.erase("mail"); d.erase("answers"); d.erase("version")
 	for x: String in d: var s := JSON.stringify(d[x], "", true, true); if k.texts.get(x) != s: k.texts[x] = s; k.at[x] = k.stamp
+func _letters(c: Conn, all: Array) -> Array: return all.filter(func(m: Dictionary) -> bool: return c.level >= int(SINCE.get(m.what, 1)))
 func _news(c: Conn, all := false) -> void:
 	if c.clan == "":
-		if c.owes or all: c.owes = false; _say(c, {t = "none", ack = c.ack}); if c.level > 1: _say(c, {t = "owed", mail = players[c.who].get("mail", [])})
+		if c.owes or all: c.owes = false; _say(c, {t = "none", ack = c.ack}); if c.level > 1: _say(c, {t = "owed", mail = _letters(c, players[c.who].get("mail", []))})
 		return
 	var k: Clan = clans.get(c.clan); if k == null: return
 	_look(k); if all: c.sent = 0
-	var letters := _mail(c.who, k); if c.level < 3: letters = letters.filter(func(m: Dictionary) -> bool: return m.what != "rank")        # a game from before 0.18 does not know it. The coins are there all the same
+	var letters := _letters(c, _mail(c.who, k))
 	var mail := JSON.stringify(letters, "", true, true); if c.sent == k.stamp and mail == c.mail and not c.owes: return
 	var d := {}; var whole := c.sent == 0; var full := k.g.to_dict(); for x: String in k.texts: if int(k.at[x]) > c.sent: d[x] = full[x]
 	if mail != c.mail or whole:

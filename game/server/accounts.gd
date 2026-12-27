@@ -138,6 +138,7 @@ func _plan(e := {}) -> bool:
 	ending.erase(e); return false
 func _finish(e: Dictionary, t: float) -> void:
 	for id: String in e.ids: _part(id, t)
+	if s.store != null: s.store.forget(e.u if e.whole and not all.has(e.u) else "", e.ids)
 	if e.whole and not all.has(e.u): for i in SLOTS: for x in ["", ".bak", ".gone", ".broken"]: if FileAccess.file_exists(_file(e.u, i) + x): DirAccess.remove_absolute(_file(e.u, i) + x)
 	s.save(); if not s.players_dirty: ending.erase(e); _plan()
 func mend(t: float) -> void:

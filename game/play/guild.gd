@@ -2,6 +2,7 @@ class_name Guild extends Feature
 ## Your side of the clan (in code: guild): who you are in it, what you ask of it, and what it gives you. The clan itself is a GuildState, reached only through a GuildLink.
 ## Rewards arrive as minutes of income, materials and clan coins. The gold is worked out here. All numbers and words are in guild/guild.json.
 
+# "patrol" {n, minutes}: a patrol is finished. "help" {who, mat, n}: others gave you materials, who is "" if there was more than one.
 # "goal" kind: a clan task is finished. "rank" {n, coins}: the place of the guild in last week's ranking. "chest" {n, gold, mats, mat, coins}: you opened one. "shop" {id, gold, mats, mat}: what you bought has arrived.
 signal news(what: String, arg: Variant)      # and "quarter" {n, gold, left}, "goal" {kind}, "hall" building, "level" number
 
@@ -43,7 +44,7 @@ func from_dict(d: Dictionary) -> void:
 	link.guild = GuildState.from_dict(d.get("guild")); if link.guild and not link.has(): link.guild = null
 	link.from_extra(d.get("link"))
 	top = clampf(Game._n(d, "top", 0.0), 0.0, game.rules.life); _clicks = int(Game._n(d, "clicks", -1)); log_seen = int(Game._n(d, "seen", 0))
-	if d.get("waiting") is Array: for m: Variant in d.waiting: if m is Dictionary and (GuildState.data.goals.has(str(m.get("kind", ""))) or m.get("kind") == "chest") and waiting.size() < KEPT: waiting.append({kind = str(m.kind), minutes = clampf(Game._n(m, "minutes", 0.0), 0.0, 600.0), at = Game._n(m, "at", 0.0), coins = int(Game._n(m, "coins", 0)), mats = clampi(int(Game._n(m, "mats", 0)), 0, 1000)})
+	if d.get("waiting") is Array: for m: Variant in d.waiting: if m is Dictionary and (GuildState.data.goals.has(str(m.get("kind", ""))) or m.get("kind") in ["chest", "patrol"]) and waiting.size() < KEPT: waiting.append({kind = str(m.kind), minutes = clampf(Game._n(m, "minutes", 0.0), 0.0, 600.0), at = Game._n(m, "at", 0.0), coins = int(Game._n(m, "coins", 0)), mats = clampi(int(Game._n(m, "mats", 0)), 0, 1000)})
 	if d.get("muted") is Dictionary: for x: Variant in d.muted: if muted.size() < 200: muted[str(x)] = GuildState.clean(str(d.muted[x]))
 	if d.get("chat") is Array and d.chat.size() == 2: _chat_of = str(d.chat[0]); chat_seen = int(Raid._num(d.chat[1]))
 	_look(false)
@@ -55,7 +56,8 @@ func has() -> bool: return link.has()
 func state() -> GuildState: return link.guild
 func me() -> Dictionary: return link.guild.members[link.me] if link.has() else {}
 func profile() -> Dictionary:
-	var m := game.me; var raid: Raid = game.feature("raid"); return {name = m.name if m.name != "" else "You", role = m.role, look = {skin = m.skin, hair = m.hair, tint = m.tint, hat = m.hat, beard = m.beard, cloak = m.cloak, flame = m.flame}, room = int(GuildState.num.hits_more) if (game.feature("perks") as Perks).has("sweep") else 0, power = raid.strengths(), worn = [raid.worn(0), raid.worn(1), raid.worn(2)], can = _can, pace = _pace, idle = game.last_seen - game.last_touch > 900.0}
+	var m := game.me; var raid: Raid = game.feature("raid"); return {name = m.name if m.name != "" else "You", role = m.role, look = {skin = m.skin, hair = m.hair, tint = m.tint, hat = m.hat, beard = m.beard, cloak = m.cloak, flame = m.flame, trim = _worn("cloak"), paint = _worn("name"), tag = _worn("title")}, room = int(GuildState.num.hits_more) if (game.feature("perks") as Perks).has("sweep") else 0, power = raid.strengths(), worn = [raid.worn(0), raid.worn(1), raid.worn(2)], can = _can, pace = _pace, idle = game.last_seen - game.last_touch > 900.0}
+func _worn(slot: String) -> int: var w := game.feature("wardrobe") as Wardrobe; return w.worn(slot) if w else 0
 func create(name_: String, colour: int, crest: int) -> bool:
 	if not open(): return false
 	answer = link.create(profile(), name_, colour, crest, game.now()); if not answer.ok: return false
@@ -94,14 +96,18 @@ func _look(tell := true) -> void:
 ## Take what waits for you in the clan, and turn it into gold and materials.
 func settle() -> void:
 	var g := state(); var all: Array = link.letters(); if g and not g.mail.get(link.me, []).is_empty(): all.append_array(link.send("take", {}, now()).get("mail", []))
+	var from := {}; var gave := 0
 	for m: Dictionary in all:
 		match m.what:
+			"patrol": waiting.append({kind = "patrol", minutes = m.minutes, at = m.at, coins = 0, mats = int(m.mats)}); news.emit("patrol", {n = int(m.n), minutes = float(m.minutes)})
+			"help": from[m.kind] = true; gave += int(m.mats)
 			"goal": waiting.append({kind = m.kind, minutes = m.minutes, at = m.at, coins = int(m.coins), mats = 0}); news.emit("goal", m.kind)
 			"quarter": var raid: Raid = game.feature("raid"); var x := raid.gold(float(m.minutes)); game.rules._credit(x); news.emit("quarter", {n = int(m.n), gold = x, left = g.raid.hp / g.raid.most if g and not g.raid.is_empty() else 0.0})
 			"raid": (game.feature("raid") as Raid).won_(m)
 			"rank": if float(m.at) >= GuildState.week_start(GuildState.week_of(now())): news.emit("rank", {n = int(m.n), coins = int(m.coins)})        # the coins are yours already. One from an earlier week is no news any more
 			"chest" when m.late: waiting.append({kind = "chest", minutes = m.minutes, at = m.at, coins = int(m.coins), mats = int(m.mats)})
 			"chest", "shop": var x := goal_gold(m.minutes); game.rules._credit(x); news.emit(m.what, {id = m.kind, n = int(m.n), gold = x, mats = int(m.mats), mat = _materials(int(m.mats)), coins = int(m.coins)})
+	if gave > 0: var mat := _materials(gave); if mat != "": news.emit("help", {who = str(g.members[from.keys()[0]].name) if from.size() == 1 and g and g.members.has(from.keys()[0]) else "", mat = mat, n = gave})        # they are yours at once, and all of it is one piece of news
 ## So many of the best material quests bring you now. Says which.
 func _materials(n: int) -> String:
 	var a: Armory = game.feature("armory"); var from := a.common(); if n < 1 or from.is_empty(): return ""
@@ -121,6 +127,12 @@ func coins() -> int: return int(me().coins) if has() else 0
 ## The share your income is higher now, thanks to a clan task. rate_factor() counts it already.
 func bonus_income() -> float: return state().bonus_income(now()) if has() else 0.0
 func chests() -> int: return state().chests(link.me) if has() else 0
+## All the attacks for patrols you can save up are there, and a patrol is on. Fewer are nothing to call anybody for.
+func patrol_full() -> bool: return has() and state().patrolling() and state().pat(link.me, now()) >= float(GuildState.num.patrol.hold)
+## Who has asked for materials and has none from you yet, whoever asked first standing first. Not those you have blocked.
+func wanting() -> Array:
+	if not has(): return []
+	var g := state(); var t := now(); var out := g.wishes.keys().filter(func(x: String) -> bool: return x != link.me and not muted.has(x) and g.asks(x, t) and not g.wishes[x].by.has(link.me)); out.sort_custom(func(a: String, b: String) -> bool: return float(g.wishes[a].at) < float(g.wishes[b].at)); return out
 ## What a minute counts for, in prices and rewards: your income, but right after a prestige a small share of the best it has been. Otherwise a reward saved up for a prestige would buy the whole town back, and nobody could pay for a supply.
 func income() -> float: return maxf(game.rules.rate(), best_income() * float((game.feature("goals") as Goals).num.after_move))
 ## A raid pays by the best income there has been: a week of work is worth the same whenever it ends.
@@ -172,7 +184,7 @@ func _in_time(g: GuildState, t: float) -> bool:
 	var w := GuildState.week_of(t); var late := t + 120.0; var fine := true
 	if g.week > w or g.raid_week > w: g.week = mini(g.week, w); g.raid_week = mini(g.raid_week, w); fine = false
 	if g.income_until > t + float(GuildState.num.income_most) * 60.0: g.income_until = 0.0; fine = false
-	for m: Dictionary in g.members.values(): for k: String in ["hits_at", "seen", "played"]: if float(m[k]) > late: m[k] = t; fine = false
+	for m: Dictionary in g.members.values(): for k: String in ["hits_at", "seen", "played", "pat_at"]: if float(m[k]) > late: m[k] = t; fine = false
 	for q: Dictionary in g.goals: if float(q.done) > late: q.done = t; fine = false
 	return fine
 ## Put the bonus of a clan task to what it is at this moment, also when time is made up for. Says for how many seconds that stays so: income is counted up to there.
@@ -201,9 +213,9 @@ func _measure() -> void:
 
 
 func rate_factor(_k: int) -> float: return state().level_factor() * (1.0 + _more) if has() else 1.0
-## How many things wait on its page: rewards, chests, messages, and requests to join if you can answer them.
-func waits_for_you() -> int: return waiting.size() + chests() + unread() + (asking().size() if has() and state().officer(link.me) else 0)
-func mark(where: String) -> bool: return where == "company" and (not waiting.is_empty() or (open() and not has()) or chests() > 0 or unread() > 0 or (has() and state().officer(link.me) and not asking().is_empty()))
+## How many things wait on its page: rewards, chests, messages, a patrol when no more attacks can be saved up, members who need materials, and requests to join if you can answer them.
+func waits_for_you() -> int: return waiting.size() + chests() + unread() + int(patrol_full()) + wanting().size() + (asking().size() if has() and state().officer(link.me) else 0)
+func mark(where: String) -> bool: return where == "company" and (not waiting.is_empty() or (open() and not has()) or chests() > 0 or unread() > 0 or patrol_full() or not wanting().is_empty() or (has() and state().officer(link.me) and not asking().is_empty()))
 
 
 # ---- a save from before the clan was shared: its hall, its progress and its raids go into a clan of your own

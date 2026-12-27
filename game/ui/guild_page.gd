@@ -59,8 +59,9 @@ func _rules_first() -> bool:
 
 
 func _form(g: GuildState, first: Dictionary, z: Vector2) -> GuildForm:
-	var f := GuildForm.new(); if Phone.tall_: f.size_flags_vertical = SIZE_EXPAND_FILL
+	var f := GuildForm.new(); f.of = guild; if Phone.tall_: f.size_flags_vertical = SIZE_EXPAND_FILL
 	add_child(f); var d: Dictionary = typed.get("form", {}); f.setup(g, first, z, motion(), guild.open()); if d.get("new_") == (g == null): f.take_up(d)
+	f.give.connect(func() -> void: if ask("banner_set"): _build())
 	f.saved.connect(_saved); f.left.connect(func() -> void: editing = false; typed.erase("form"); _build()); return f
 ## In the strip a page is a floating panel, and has to say how to close it.
 func _close(to: Control) -> void: var x := Kit.Icon.new("close", "Close"); x.size_flags_vertical = SIZE_SHRINK_BEGIN; x.pressed.connect(panels.shut); to.add_child(x)
@@ -131,7 +132,7 @@ func refresh(first := false) -> void:
 	if not body is GuildForm: body.call("refresh", first)
 	if not had: (words.find as GuildBits.Tab).put(tab != "find" and not (guild.invitations().is_empty() and guild.waiting.is_empty())); return
 	head.refresh(first); if purse: GuildBits.say(purse, Kit.num(guild.coins()))
-	var on := {clan = guild.chests() > 0 or not guild.waiting.is_empty(), hall = not hall.fresh().is_empty(), members = guild.state().officer(me()) and not guild.asking().is_empty(), chat = guild.unread() > 0}; for k: String in on: (words[k] as GuildBits.Tab).put(tab != k and on[k])
+	var on := {clan = guild.chests() > 0 or not guild.waiting.is_empty() or guild.patrol_full() or not guild.wanting().is_empty(), hall = not hall.fresh().is_empty(), members = guild.state().officer(me()) and not guild.asking().is_empty(), chat = guild.unread() > 0}; for k: String in on: (words[k] as GuildBits.Tab).put(tab != k and on[k])
 	var l := guild.state().level(); if l != guild.log_seen: var was := guild.log_seen; guild.log_seen = l; if was > 0 and l > was: head.rise(l, was)
 
 
@@ -172,7 +173,7 @@ func _news(what: String, arg: Variant) -> void:
 
 ## Banner, name, level and what it gives, the next boss, how many you are.
 class Head extends PanelContainer:
-	var page: GuildPage; var banner: GuildCrest; var name_: Label; var marks: GuildMarks; var level: Label; var bar: PageBits.Meter; var renown: Label; var gives: Label; var for_: Label; var boss: Label; var opens: Label; var pic_box: Control; var pic_n := -9; var many: Label; var edit: Button; var up: Up; var version := -1
+	var string := GuildCrest.Garland.new(1.5, 7.0) if Phone.tall_ else GuildCrest.Garland.new(2.2); var page: GuildPage; var banner: GuildCrest; var name_: Label; var marks: GuildMarks; var level: Label; var bar: PageBits.Meter; var renown: Label; var gives: Label; var for_: Label; var boss: Label; var opens: Label; var pic_box: Control; var pic_n := -9; var many: Label; var edit: Button; var up: Up; var version := -1
 	func _init(p: GuildPage) -> void:
 		if Phone.tall_: _upright(p); return
 		page = p; var small := p.tight(); var u := p.u; custom_minimum_size.y = 56 if Phone.on else 74 if small else 88; var s := PageBits.lit(0, 0); s.frame = Pal.GOLD_D; add_theme_stylebox_override("panel", s); clip_contents = true; var h := Kit.row(14); add_child(Kit.pad(h, 12, 6 if not Phone.on else 3, 12 if not Phone.on else 7, 6 if not Phone.on else 3)); mouse_filter = MOUSE_FILTER_PASS
@@ -183,7 +184,7 @@ class Head extends PanelContainer:
 		many = Kit.text("", 17, Pal.CREAM, "bold"); many.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; h.add_child(GuildBits.pair(many, Kit.text(u.count_word, 14, Pal.MUTED)))
 		edit = Kit.button(u.edit, "soft", 15); edit.custom_minimum_size = Vector2(64, Phone.tall(36.0)); GuildBits.middle(edit); edit.pressed.connect(func() -> void: page.editing = true; page._build()); h.add_child(edit)
 		if p.panels.fixed == Vector2.ZERO: page._close(h)
-		up = Up.new(); add_child(up)
+		add_child(string); up = Up.new(); add_child(up)
 	func _upright(p: GuildPage) -> void:
 		page = p; var s := PageBits.lit(12, 8); s.frame = Pal.GOLD_D; add_theme_stylebox_override("panel", s)
 		var v := Kit.col(4); add_child(v); var h := Kit.row(10); v.add_child(h)
@@ -198,11 +199,11 @@ class Head extends PanelContainer:
 		row = Kit.row(8); v.add_child(row); gives = Kit.text("", 15, Pal.GOOD, "bold"); row.add_child(gives); for_ = Kit.wrap("", 14, Pal.MUTED); row.add_child(for_)
 		many = Kit.text("", 14, Pal.CREAM, "bold"); many.tooltip_text = p.u.count_word; many.mouse_filter = MOUSE_FILTER_PASS; row.add_child(many)
 		row = Kit.row(8); v.add_child(row); pic_box = Kit.gap(); row.add_child(pic_box); boss = Kit.text("", 14, Pal.CREAM, "bold"); opens = Kit.text("", 14, Pal.MUTED); row.add_child(boss); row.add_child(opens)
-		up = Up.new(); add_child(up)
+		add_child(string); up = Up.new(); add_child(up)
 	func _line() -> ColorRect: var r := ColorRect.new(); r.color = Color(Pal.LINE, 0.8); r.custom_minimum_size = Vector2(1, 44); r.mouse_filter = MOUSE_FILTER_IGNORE; r.size_flags_vertical = SIZE_SHRINK_CENTER; return r
 	func refresh(first := false) -> void:
 		var g := page.guild.state(); var more := g.bonus_income(page.guild.now()); var left := g.income_until - page.guild.now(); GuildBits.say(for_, page.u.level_more % [roundi(more * 100.0), Game.span(ceilf(left / 60.0) * 60.0)] if more > 0.0 else page.u.level_for if g.level() > 1 else page.u.level_first); for_.add_theme_color_override("font_color", Pal.GOOD if more > 0.0 else Pal.MUTED); if g.version == version and not first: return
-		version = g.version; var u := page.u; var l := g.level(); var top := l >= int(GuildState.num.level_most); banner.put(g.colour, g.crest, g.pattern); GuildBits.say(name_, g.name); name_.tooltip_text = g.name; marks.put(g.medals); (name_.get_parent() as Container).queue_sort(); GuildBits.say(level, u.level % l); bar.put(g.level_share(), first); GuildBits.say(renown, u.renown_top if top else u.renown % [g.renown - GuildState.renown_for(l), GuildState.renown_for(l + 1) - GuildState.renown_for(l)])
+		version = g.version; var u := page.u; var l := g.level(); var top := l >= int(GuildState.num.level_most); banner.put(g.colour, g.crest, g.pattern, g.lit()); string.visible = g.lit(); GuildBits.say(name_, g.name); name_.tooltip_text = g.name; marks.put(g.medals); (name_.get_parent() as Container).queue_sort(); GuildBits.say(level, u.level % l); bar.put(g.level_share(), first); GuildBits.say(renown, u.renown_top if top else u.renown % [g.renown - GuildState.renown_for(l), GuildState.renown_for(l + 1) - GuildState.renown_for(l)])
 		GuildBits.say(gives, u.level_gives % percent(maxi(l, 2))); gives.add_theme_color_override("font_color", Pal.GOOD if l > 1 else Pal.CREAM); edit.visible = g.leads(page.guild.link.me); GuildBits.say(many, u.count_short % [g.members.size(), g.room()])
 		var n := next_boss(g); if n == pic_n: return
 		pic_n = n; for c in pic_box.get_children(): pic_box.remove_child(c); c.queue_free()

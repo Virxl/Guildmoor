@@ -51,16 +51,17 @@ func _preview() -> void:
 	hero = RaidBits.Hero.new(raid, n, place.custom_minimum_size, 166, 0, [], not unlocked); place.add_child(hero); hero.weakness(raid, n)
 	for c in posters: c.choose(c.n == n)
 	if n == best: hero.words.add_child(Tag.new(u.best))
+	_stronger(n)
 	for i in range(raid.game.road.size() - 1, -1, -1):
 		if int(raid.game.road[i].n) % GuildState.bosses() != n: continue
 		var watch := Kit.button(u.watch, "soft", 14); watch.custom_minimum_size.y = 44; watch.pressed.connect(func() -> void: panels.wants.emit("watch", i)); hero.words.add_child(watch); break
 	var h := Kit.row(7); facts.add_child(h); h.add_child(Kit.Coin.new(18)); cash = Kit.text("", 15, RaidBits.GOLD, "bold"); h.add_child(cash)
-	var won := RaidBits.won(raid, n); var many := g.recent(raid.guild().now())
+	var won := RaidBits.won(raid, n); var many := g.recent(raid.guild().now()); var takes := RaidBits.takes(raid, n)
 	if unlocked:
 		if not raid.beaten(n): facts.add_child(Kit.text(u.trophy % roundi(Rules.TOOL_BONUS * 100.0), 14, RaidBits.GOLD))
 		elif won > 0: h.add_child(Kit.push()); h.add_child(tick()); h.add_child(Kit.text(u.beaten_one if won == 1 else u.beaten % won, 14, Pal.GOOD))
-		var tries := RaidBits.each(raid, n, float(b.hp) * many)
-		facts.add_child(Kit.text(u.needs % [int(b.supplies) * many, Kit.num(float(b.hp) * many)], 15))
+		var tries := RaidBits.each(raid, n, takes[0])
+		facts.add_child(Kit.text(u.needs % [takes[1], Kit.num(takes[0])], 15))
 		facts.add_child(Kit.text(u.tries_each % tries if many > 1 else u.tries_one if tries == 1 else u.tries % tries, 14, Pal.MUTED))
 	else:
 		facts.add_child(Kit.wrap(u.locked_tip % [int(b.level), g.level()], 15)); facts.add_child(Kit.wrap(u.locked_how, 14, Pal.MUTED))
@@ -81,7 +82,7 @@ func _live() -> void:
 	if (waited > 0.0) != (raid.next_start() > 0.0): _show(); return
 	if wait_: var s: String = u.next_in % Perks.about(raid.next_start()); if wait_.text != s: wait_.text = s
 	for c in posters: c.live()
-	RaidBits.say(cash, u.gives % [Kit.cash(RaidBits.gold(raid, picked)), int(GuildState.boss(picked).renown)])
+	RaidBits.say(cash, u.gives % [Kit.cash(RaidBits.gold(raid, picked)), RaidBits.renown(raid, picked)]); if who_ and is_instance_valid(who_): RaidBits.say(who_, _free())
 func _look(n: int) -> void:
 	panels.game.touch(); if n == picked: return
 	panels.wants.emit("sound", "page"); picked = n; _show(); if raid.game.settings.motion: hero.modulate.a = 0.35; hero.create_tween().tween_property(hero, "modulate:a", 1.0, 0.18)
@@ -92,11 +93,12 @@ func _show() -> void:
 	if Phone.tall_: _preview(); return
 	wait_ = null; waited = raid.next_start(); var n := picked; var g := raid.state(); var b := GuildState.boss(n); var open := g.unlocked(n); hero = RaidBits.Hero.new(raid, n, place.custom_minimum_size, 470.0, 0.0, [], not open); place.add_child(hero); for c in posters: c.choose(c.n == n)
 	if n == best: var h := Kit.row(14); h.mouse_filter = MOUSE_FILTER_IGNORE; var name_ := hero.words.get_child(0); hero.words.remove_child(name_); h.add_child(name_); var tag := Tag.new(u.best, 15); tag.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(tag); hero.words.add_child(h)
-	var won := RaidBits.won(raid, n); var many := g.recent(raid.guild().now()); var high := 52 if not hero.small else 40; var row := Kit.row(10); hero.weakness(raid, n); cash = hero.line(Kit.Coin.new(20.0), "", RaidBits.GOLD)
+	_stronger(n)
+	var won := RaidBits.won(raid, n); var many := g.recent(raid.guild().now()); var takes := RaidBits.takes(raid, n); var high := 52 if not hero.small else 40; var row := Kit.row(10); hero.weakness(raid, n); cash = hero.line(Kit.Coin.new(20.0), "", RaidBits.GOLD)
 	if open:
 		if not raid.beaten(n): hero.line(RaidBits.Cup.new(22.0), u.trophy % roundi(Rules.TOOL_BONUS * 100.0), RaidBits.GOLD)
 		elif won > 0: hero.line(tick(), u.beaten_one if won == 1 else u.beaten % won, Pal.GOOD)
-		var a := RaidBits.each(raid, n, float(b.hp) * many); hero.line(PageBits.Medal.new("bags", 22.0, Pal.MUTED, false), u.needs % [int(b.supplies) * many, Kit.num(float(b.hp) * many)], Pal.CREAM, 16)
+		var a := RaidBits.each(raid, n, takes[0]); hero.line(PageBits.Medal.new("bags", 22.0, Pal.MUTED, false), u.needs % [takes[1], Kit.num(takes[0])], Pal.CREAM, 16)
 		hero.line(RaidBits.Sign.new("guns", 20.0, Pal.MUTED), u.tries_each % a if many > 1 else u.tries_one if a == 1 else u.tries % a, Pal.CREAM, 16)
 	else: hero.line(null, u.locked_tip % [int(b.level), g.level()]); hero.line(null, u.locked_how, Pal.MUTED, 15)
 	if Phone.on and hero.small: hero.add_child(row); row.position = Vector2(roundf(hero.custom_minimum_size.x * 0.415), hero.custom_minimum_size.y - 54.0)        # beside the words: below them is no room
@@ -110,6 +112,11 @@ func _show() -> void:
 	_live()
 
 
+## The level of a boss that has come back stronger, beside its name.
+func _stronger(n: int) -> void:
+	var l := RaidBits.level(raid, n); if l < 2: return
+	var t := Tag.new(u.level % l, 14, Pal.BEST); t.tooltip_text = u.stronger; t.mouse_filter = MOUSE_FILTER_PASS; t.size_flags_vertical = SIZE_SHRINK_CENTER; var first := hero.words.get_child(0); if first is HBoxContainer: first.add_child(t); return
+	var h := Kit.row(10); h.mouse_filter = MOUSE_FILTER_IGNORE; hero.words.remove_child(first); h.add_child(first); h.add_child(t); hero.words.add_child(h); hero.words.move_child(h, 0)
 static func tick() -> Control: var t := Kit.Tick.new(); t.modulate = Pal.GOOD; return t
 
 
@@ -119,13 +126,15 @@ func _who(g: GuildState) -> Control:
 	for id: String in g.members: if g.officer(id): names.insert(0 if g.leads(id) else names.size(), g.members[id].name)
 	names = names.slice(0, 3); var v := Kit.col(2); v.add_child(RaidBits.shade(Kit.text(u.only_officers, 16, Pal.CREAM, "bold")))
 	if not names.is_empty(): v.add_child(RaidBits.shade(Kit.text(u.who_one % names[0] if names.size() == 1 else u.who_many % [", ".join(names.slice(0, -1)), names[-1]], 15, Pal.MUTED)))
-	if not Phone.on: v.add_child(RaidBits.shade(Kit.text(u.after_days, 15, Pal.MUTED)))
+	if raid.levels() or not Phone.on: who_ = RaidBits.shade(Kit.text(_free(), 15, Pal.MUTED)); v.add_child(who_)
 	return v
+var who_: Label
+func _free() -> String: return u.free_in % Game.span(ceilf(raid.state().free_in(raid.guild().now()))) if raid.levels() else u.after_days
 
 
 ## A few words on bright gold.
 class Tag extends PanelContainer:
-	func _init(s: String, z := 14) -> void: mouse_filter = MOUSE_FILTER_IGNORE; size_flags_horizontal = SIZE_SHRINK_BEGIN; add_theme_stylebox_override("panel", Kit.flat(Pal.EMBER, 4, Color.TRANSPARENT, 9, 1)); add_child(Kit.text(s, z, Pal.ON, "bold"))
+	func _init(s: String, z := 14, c := Pal.EMBER) -> void: mouse_filter = MOUSE_FILTER_IGNORE; size_flags_horizontal = SIZE_SHRINK_BEGIN; add_theme_stylebox_override("panel", Kit.flat(c, 4, Color.TRANSPARENT, 9, 1)); add_child(Kit.text(s, z, Pal.ON, "bold"))
 
 
 ## A boss as a poster: its picture, its name, what it is weak to, the gold it gives and how often it was beaten. One your guild has not reached is a dark shape.
@@ -141,7 +150,8 @@ class Poster extends Button:
 			if not raid.beaten(n): h.add_child(RaidBits.Cup.new(18.0))
 			elif won > 0: h.add_child(RaidBoard.tick()); h.add_child(Kit.text("×%d" % won, 14, Pal.GOOD, "bold"))
 			var disc := Control.new(); disc.mouse_filter = MOUSE_FILTER_IGNORE; disc.custom_minimum_size = Vector2(28, 28); disc.size = disc.custom_minimum_size; disc.position = Vector2(6, 6); disc.draw.connect(func() -> void: disc.draw_circle(Vector2(14, 14), 13.5, Color(Pal.DEEP, 0.85), true, -1, true); Kit.emblem(disc, ["sword", "staff", "shield"][b], Vector2(14, 14), 0.60, Pal.BEST)); add_child(disc)
-			tooltip_text = "\n".join([w.tower, u.weak % raid.words.bars[b].name, u.needs % [int(GuildState.boss(n).supplies) * RaidBits.size_of(raid), Kit.num(float(GuildState.boss(n).hp) * RaidBits.size_of(raid))], u.trophy % roundi(Rules.TOOL_BONUS * 100.0) if not raid.beaten(n) else u.beaten_one if won == 1 else u.beaten % won])
+			var takes := RaidBits.takes(raid, n); var l := RaidBits.level(raid, n)
+			tooltip_text = "\n".join([w.tower if l < 2 else "%s  ·  %s" % [w.tower, u.level % l], u.weak % raid.words.bars[b].name, u.needs % [takes[1], Kit.num(takes[0])], u.trophy % roundi(Rules.TOOL_BONUS * 100.0) if not raid.beaten(n) else u.beaten_one if won == 1 else u.beaten % won])
 		else: h.add_child(Kit.text(u.locked % int(GuildState.boss(n).level), 14, Pal.FAINT, "bold")); tooltip_text = u.locked_tip % [int(GuildState.boss(n).level), g.level()]
 		if best: var t := Tag.new(u.best); add_child(t); t.reset_size(); t.position = Vector2((z.x - t.size.x) / 2, z.y - low - 25)
 		rim = Control.new(); rim.set_anchors_preset(PRESET_FULL_RECT); rim.mouse_filter = MOUSE_FILTER_IGNORE; rim.draw.connect(_rim); add_child(rim); for q: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]: q.connect(rim.queue_redraw)

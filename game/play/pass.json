@@ -1,0 +1,44 @@
+{
+	"about": "The Town pass: 30 steps with a free side for everybody and a paid side that comes with the product pass_1, bought once. Points come from playing. points: what each thing gives. A day has room for a_day points, and of those at most the ones in most for that kind; room that was not used waits for `days` days. week: raids have room of their own, for `days` days together. What is in always counts in full. step: points from one step to the next. free: what the free side gives at each step, gold in minutes of income. looks: which step each look belongs to; one that is in free is on the free side, all others are on the paid side. bonuses: [what, step]. Numbers of the bonuses: income in percent, away in hours. training: raid training costs so much more with each bonus, so that raids stay as they are without the pass, see dev/pass_pace.gd.",
+	"numbers": {
+		"step": 100, "a_day": 100, "days": 7,
+		"points": {"visit": 20, "quest": 2, "goal": 5, "event": 15, "raid": 40, "prestige": 40},
+		"most": {"quest": 40, "goal": 15}, "week": {"raid": 80}, "always": ["prestige"],
+		"income": 2, "away": 2,
+		"training": {"income": 0.03, "away": 0.0}
+	},
+	"free": [
+		{"gold": 20}, {"mats": 8}, {"gold": 20}, {"gold": 25}, {"mats": 10},
+		{"gold": 25}, {"gold": 30}, {"mats": 12}, {"gold": 30}, {"look": "name_blue"},
+		{"gold": 30}, {"mats": 12}, {"gold": 35}, {"gold": 35}, {"mats": 14},
+		{"gold": 35}, {"gold": 40}, {"mats": 14}, {"gold": 40}, {"gold": 40},
+		{"mats": 16}, {"gold": 45}, {"gold": 45}, {"mats": 16}, {"gold": 45},
+		{"gold": 50}, {"mats": 18}, {"gold": 50}, {"mats": 20}, {"gold": 60}
+	],
+	"looks": {
+		"trim_leaves": 1, "town_flowers": 3, "coat_scarf": 4, "title_lantern": 6, "chest_silver": 7, "town_lamps": 9, "name_blue": 10,
+		"trim_moon": 11, "coat_hat": 12, "coins_leaves": 14, "chest_carved": 15, "town_banners": 17, "frame_lantern": 18, "coins_stars": 19,
+		"trim_lantern": 21, "coat_collar": 23, "name_green": 24, "town_fireflies": 25, "title_host": 27, "trim_flames": 29, "chest_golden": 30
+	},
+	"bonuses": [["income", 2], ["away", 5], ["income", 8], ["away", 13], ["income", 16], ["away", 20], ["income", 22], ["away", 26], ["income", 28]],
+	"names": {
+		"trim_leaves": "Leaves", "trim_moon": "Moon", "trim_lantern": "Lantern", "trim_flames": "Flames", "coat_scarf": "Scarf", "coat_hat": "Hat", "coat_collar": "Collar",
+		"town_flowers": "Flowers", "town_lamps": "Street lamps", "town_banners": "Banners", "town_fireflies": "Fireflies", "chest_silver": "Silver", "chest_carved": "Carved wood", "chest_golden": "Gold",
+		"name_blue": "Blue name", "name_green": "Green name", "title_lantern": "Lantern keeper", "title_host": "Festival host", "coins_leaves": "Leaves", "coins_stars": "Stars", "frame_lantern": "Lantern"
+	},
+	"slots": {"trim": "For your cloak", "coat": "For all your pets", "town": "For your town", "chest": "For the chest", "name": "For your name", "title": "A title", "coins": "Flies when you click", "frame": "For your picture"},
+	"bonus": {
+		"income": ["+%s%% income", "All the time"], "away": ["+%s hours away", "Full income for longer"]
+	},
+	"ui": {
+		"tab": "Town pass", "title": "Town pass", "step": "Step %d of %d", "next": "%d more points to step %d", "full": "You have reached every step.",
+		"today": "%d points left today. Unused points wait for up to 7 days.", "none": "No points left today. Tomorrow there is room for %d more.",
+		"how": "How to earn points", "hide": "Back to the steps",
+		"ways": [["visit", "Your first visit of the day"], ["quest", "A quest, up to 40 points a day"], ["goal", "A goal you collect, up to 15 points a day"], ["event", "A goal of the town event"], ["raid", "A raid won with your help, up to 2 in 7 days"], ["prestige", "A prestige"]],
+		"ways_foot": "Raids and prestiges come on top of the points for the day.",
+		"free": "Free", "paid": "Paid side", "paid_own": "Paid side, yours", "gold": "%d min of gold", "gold_sub": "From your town", "mats": "%d materials", "mats_sub": "For equipment",
+		"collect": "Collect", "got": "Collected", "all": "Collect all", "said": "You got %s.", "and": " and ",
+		"once": "Bought once, no subscription. It never runs out.", "fair": "Nothing on it makes you stronger in raids.", "training": "With more income raid training costs more too, so raids stay the same.", "late": "You get everything up to the step you have reached at once.",
+		"buy": "Buy for %s", "pending": "Waiting for the payment", "own": "The paid side is yours, for every character on this device.", "wear": "Put looks on in Settings, Looks."
+	}
+}

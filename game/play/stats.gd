@@ -129,5 +129,6 @@ func ways(most := 3) -> Array:
 	if c > 0: out.append(["company", "bags", w.chest[0], w.chest[2] if c == 1 else w.chest[1] % c])
 	if game.can_prestige(): out.append(["rebuild", "moves", w.prestige[0], w.prestige[1] % Game.fmt(game.prestige_gain().times)])
 	var card := game._worth_it(); var k := int(card.substr(1)); var r := game.rules; if r.can_afford(k): var many := Panels.buy_count(r, k); out.append([card, "upgrades"] + ([w.open[0] % game.content.stations[k].name, w.open[1] % Kit.cash(r.price(k))] if r.lv[k] == 0 else [w.up[0] % game.content.stations[k].name, w.up[1] % [r.lv[k] + many, Kit.cash(r.price_n(k, many))]]))
-	if raid.phase() == "prepare" and range(Raid.BARS).any(raid.can_supply): out.append(["raid", "bags", w.supply[0], w.supply[1]])
+	if raid.gathering() and range(Raid.BARS).any(raid.can_supply): out.append(["raid", "bags", w.supply[0], w.supply[1]])
+	if g.patrol_full(): var p: Array = GuildState.data.ui.go_patrol; out.append(["company", "e:sword", p[0], p[1] % int(GuildState.num.patrol.hold)])
 	return out.slice(0, most)

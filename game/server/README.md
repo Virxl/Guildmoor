@@ -19,6 +19,7 @@ In the data folder: `clans/<id>.json`, one for each guild, and `players.json` wi
 - `accounts.json`: the accounts. The login name, when it was made and last used, which characters are in it, and hashes of the password, of the recovery code and of the devices that are logged in. No email and no address, and nothing a password could be read from.
 - `saves/<login name>_<0 to 2>.json`: the last save of each character in an account, as text. `.bak` is the one before, `.gone` one that was deleted, until the next one in its place is. Written at once.
 - `league.json`: the final list of the last finished week of the ranking, up to which week it is settled, and who was in each guild that gets something. `.bak` is the week before.
+- `purchases.json`: only if the shop is on, see "What players have bought". One entry for each purchase, under a hash of its token.
 - `reports.jsonl`: what players have reported, one on each line, with the last 20 messages of that chat. `reports_done.txt`: the numbers of the closed ones. At 20 MB the file is put aside as `reports_1.jsonl` and so on, and the open ones go on in a new one. At most 300 new reports an hour are taken.
 - `banned.txt`: one player id on each line. They are sent away.
 - `filter.txt`: your own words for the word filter, besides those in `server/words.txt`. Numbers like 45s or 15hits are never taken for letters. One on each line: `word` is a word of its own, `word*` the beginning of one, `*word*` anywhere in one, `+word` is always allowed. It is read again every ten seconds. Spaces, dots, digits for letters, accents and repeated letters do not get around it. In messages, descriptions and notices the word becomes stars. A guild with such a name is refused, and a player with one is shown to others as "Player" and a number.
@@ -78,6 +79,34 @@ A guild gets 1 point for a finished task and 3 for a won raid. The week ends on 
 
 `seen` is when the game of a member was last connected, `played` when somebody last used it: a game says that it is idle after 15 minutes. Others may start a raid if no leader or officer has played for three days, and the size of a raid, of guild tasks and of the hall goes by who has played in that time. Games and guilds from before that have no `played` count as playing while they are connected.
 
+## What players have bought
+
+`server/store.gd`. Nothing you can buy makes you stronger in raids or lifts your guild in the rankings; the Town pass also gives everyday bonuses, and raid training costs more by the same factor. The server is only there so that other players see bought looks on people who have really paid. What somebody owns in their own game does not depend on it.
+
+1. The game hands in the token of a purchase: `store {product, token}`. The server asks Google Play whether it is paid. A payment that is still on its way gives nothing.
+2. If it is paid, the server tells Google that it has arrived. Without that Google gives the money back after three days. If the server has not answered within 20 seconds, the game does it itself.
+3. A look has three parts others see only if they are allowed: `trim`, `paint` and `tag`. `allowed(id, key, value)` answers that from `play/looks.json`. Looks from the free side of the pass are open to everybody who says they have them: the server cannot see the steps of the pass.
+
+- **Whose it is:** a purchase belongs to one account, and to at most three characters without one, as many as a device has. It can move once in seven days; until then the answer is `taken`.
+- **Banner set:** it goes to a guild (`act banner_set`), which keeps it for good, also after a refund. The entry then says which guild got it last and when. The same purchase can go to another guild after 30 days. If its account or character is deleted before that, only the hash, the guild and the day stay until the 30 days are over.
+- **Refunds:** once a day, and at the start, the server reads Google's list of voided purchases. The look then disappears for everybody. Google keeps that list for 30 days. A purchase that is handed in is also asked about again if the last answer is older than a day. A refunded entry is deleted after 40 days.
+- **What is kept:** product, a hash of the token, the account or player numbers, three dates, whether it is valid, whether Google knows that it has arrived, and whether it was a test purchase. No token, price, order number or name of a payer. When an account or a character is deleted, its purchases go too.
+- **Limits:** six purchases at once for each player and then one every 30 seconds, 120 questions a minute, 200 waiting. Google is asked without stopping the server; when Google is away the game is told `busy` and tries again.
+- If `purchases.json` cannot be read, the copy is used. If that is broken too, the file is put aside as `.broken` and the games hand in their purchases again when they next connect.
+
+**The key.** The server needs the JSON key of a Google service account. Without it all of this is off. The key never goes into the repo, a chat, or the data folder (the nightly backup copies that folder; the server refuses a key in there). On the server, as root:
+
+    install -d -m 700 /etc/guildhold
+    install -m 600 /dev/stdin /etc/guildhold/store-key.json      # paste the key, then Ctrl+D
+    systemctl edit guildhold-clans                              # add the two lines below
+    systemctl restart guildhold-clans
+
+    [Service]
+    LoadCredential=store-key:/etc/guildhold/store-key.json
+
+Only add these lines when the file is there: without it systemd does not start the service. The log then says "The shop is on". To switch the shop off, remove the two lines and restart. For a key somewhere else there is `STORE_KEY=/path/to/key.json`.
+If the key has been seen by anybody, delete it in the Google Cloud console and make a new one.
+
 ## What it cannot do
 
 - Damage and donations are limited by the guild's rules (attacks per day, one supply at a time), but the server cannot see whether somebody really had the gold. Somebody who changes their game can help their own guild more than they should. They cannot change another guild.
@@ -86,8 +115,9 @@ A guild gets 1 point for a finished task and 3 for a won raid. The week ends on 
 ## Messages
 
 JSON over a WebSocket; from 900 bytes on gzipped. `hello {v, id, key, profile}` comes first and is answered with `hi`. After that `act {q, op, a}` for everything a member does, `create`, `join`, `ask`, `cancel`, `refuse`, `invite`, `report {kind, id, why}` and `find`. The server sends `re` (the answer to q), `clan` (the parts of the guild that changed), `none` (you have no guild), `mine` (your requests and invitations), `found` and `told`.
+Since 0.24 `can` has `store` in it if the shop is on. `store {product, token}` is answered with `store {product, ok, why, thanked}`, sometimes only after a few seconds. why: `pending`, `refunded`, `taken`, `unknown`, `busy`, `too_fast` or `off`. For `banners` the answer also has `again`: from when the set can be given to another guild, 0 for now. `can` has `banner_set` in it then, and `act banner_set` gives it to the guild of the player.
 Since 0.15 `hello` says `level = 2`, and `hi` says in `can` what the server knows. Only such games get `you` (their name as others see it, and until when they are silenced) and `owed` (rewards of a guild they are no longer in), which they answer with `took {rolls}`. An older game gets those rewards with the mail of its next guild. For `muted`, `silenced` and `barred` an older game gets the nearest reason it has words for. Since 0.18 `hello` says `level = 3`: such a game also gets the letter `rank` (n is the place, coins are in the guild already). Older games get the coins without the letter. The answer to `ranking` has `last` in it: the first three of last week, and the place of your own guild.
 A game talking to an older server hides the buttons that server does not know.
 When it ends a connection, the reason is in the close frame: `version`, `key`, `banned`, `elsewhere`, `busy`, `too_fast` or `unknown`.
 
-Tests: `dev/test_words.gd` (the word filter), `dev/test_online_*.gd`, `dev/test_league.gd` (the end of a week in the ranking), `dev/onlineclick.tscn` (the Guild page with a mouse), `dev/load_online.gd` (many players at once).
+Tests: `dev/test_words.gd` (the word filter), `dev/test_online_*.gd`, `dev/test_league.gd` (the end of a week in the ranking), `dev/test_server_store.gd` (purchases, against a stand-in for Google on this PC), `dev/onlineclick.tscn` (the Guild page with a mouse), `dev/load_online.gd` (many players at once).

@@ -35,7 +35,7 @@ var settings := {size = 1, fps = 30, motion = true, top = true, screen = -1, fol
 
 
 # what sits on top of the yard: see play/feature.gd
-const FEATURES: Array[String] = ["improve", "crew", "orders", "perks", "events", "raid", "goals", "clicks", "hall", "guild", "armory", "collection", "pets", "trips", "achieve", "festival", "stats"]
+const FEATURES: Array[String] = ["improve", "crew", "orders", "perks", "events", "raid", "goals", "clicks", "hall", "guild", "armory", "collection", "pets", "trips", "achieve", "festival", "stats", "wardrobe", "pass"]
 var features: Array[Feature] = []
 
 
@@ -163,6 +163,7 @@ func start() -> void:
 ## You, and then the others of your clan, ready for Kit.Face and Person. Real players only.
 func members() -> Array:
 	var out: Array = [{name = me.name if me.name != "" else "You", id = "", trade = role_name(me.role) if made else "", role = me.role, you = true, cloak = Pal.CLOAKS[me.cloak], flame = Pal.FLAMES[me.flame], look = {skin = me.skin, hair = me.hair, tint = me.tint, hat = me.hat, beard = me.beard, role = me.role, gear = (feature("armory") as Armory).gear()}}]        # gear is for drawing you, and stays here
+	var w := feature("wardrobe") as Wardrobe; if w: out[0].look.merge(w.mine())
 	var guild := feature("guild") as Guild; if guild == null or not guild.has(): return out
 	var all: Dictionary = guild.state().members
 	for id: String in all: if id != guild.link.me: out.append(person(id, all[id]))
@@ -170,7 +171,7 @@ func members() -> Array:
 ## How a member of the clan looks here, whatever the server says.
 func person(id: String, m: Dictionary) -> Dictionary:
 	var role_ := clampi(int(GuildState._n(m.get("role"))), 0, 2); var l: Dictionary = m.look if m.get("look") is Dictionary else {}; var of := func(k: String, most: int) -> int: return clampi(int(GuildState._n(l.get(k))), 0, most)
-	return {name = str(m.name), id = id, trade = role_name(role_), role = role_, cloak = Pal.CLOAKS[of.call("cloak", 11)], flame = Pal.FLAMES[of.call("flame", 11)], look = {skin = of.call("skin", Pal.SKINS.size() - 1), hair = of.call("hair", 6), tint = of.call("tint", Pal.HAIRS.size() - 1), hat = of.call("hat", 4), beard = of.call("beard", 2), role = role_}}
+	return {name = str(m.name), id = id, trade = role_name(role_), role = role_, cloak = Pal.CLOAKS[of.call("cloak", 11)], flame = Pal.FLAMES[of.call("flame", 11)], look = {skin = of.call("skin", Pal.SKINS.size() - 1), hair = of.call("hair", 6), tint = of.call("tint", Pal.HAIRS.size() - 1), hat = of.call("hat", 4), beard = of.call("beard", 2), role = role_, trim = of.call("trim", 9), paint = of.call("paint", 3), tag = of.call("tag", 3)}}
 
 
 ## Everything as it is on the first day. Settings stay.
@@ -290,7 +291,7 @@ func goal_done(id: String) -> bool:
 		"guild": return raid.phase() != "none"
 		"raid": return raid.phase() in ["prepare", "fight"]
 		"many": return upgrades() >= GOALS_FROM
-		"supply": return raid.phase() == "fight"
+		"supply": return raid.phase() == "fight" and not raid.gathering()
 		"train": return raid.phase() == "fight" and raid.damage() >= FIT
 		"fight": return false
 	return true
@@ -304,7 +305,7 @@ func goal_open(id: String) -> bool:
 		"shift": return rules.charges >= 1.0 and quests_open()
 		"guild": return feature("raid").open()
 		"raid", "next": var raid: Raid = feature("raid"); return (id == "raid" or road.size() > 0) and raid.due() and raid.state().may_start(raid.guild().link.me, raid.guild().now())        # nobody is told to start what they may not start
-		"supply": return (feature("raid") as Raid).phase() == "prepare"
+		"supply": return (feature("raid") as Raid).gathering()
 		"train": return (feature("raid") as Raid).phase() == "fight"
 		"fight": var raid: Raid = feature("raid"); return raid.ready() or (raid.phase() == "fight" and trains() != "" and card_cost(trains()) <= rules.bank * 0.5)        # while no attack is ready and training is dear there is something else to do
 		"collect": return not (feature("goals") as Goals).ready().is_empty()
@@ -332,7 +333,7 @@ func goal_title(g: Dictionary) -> String: return str(g.title).replace("{boss}", 
 func goal_help(g: Dictionary) -> String:
 	var w: Dictionary = Hud.words.goals; var card := goal_card(g); var cost := card_cost(card)
 	if g.id not in ["pick", "supply"] and cost > rules.bank and cost < INF: return w.gold % Kit.cost(maxf(1.0, cost - rules.bank))
-	if g.id == "supply" and not goal_can(g): var raid: Raid = feature("raid"); var k := BossPlate.next_supply(raid) if raid.phase() == "prepare" else -1; if k >= 0 and raid.supply_price(k) > rules.bank: return Hud.words.raid.earn % [Kit.cost(maxf(1.0, raid.supply_price(k) - rules.bank)), str(GuildState.data.supplies[k].name).to_lower()]
+	if g.id == "supply" and not goal_can(g): var raid: Raid = feature("raid"); var k := BossPlate.next_supply(raid) if raid.gathering() else -1; if k >= 0 and raid.supply_price(k) > rules.bank: return Hud.words.raid.earn % [Kit.cost(maxf(1.0, raid.supply_price(k) - rules.bank)), str(GuildState.data.supplies[k].name).to_lower()]
 	if g.has("aim"):
 		var goals: Goals = feature("goals"); var how: String = {chest = w.chest, shift = w.quest}.get(card, w.card % card_name(card)); return how + " " + goals.progress(g.aim) + "."
 	match g.id:
@@ -361,7 +362,8 @@ func goal_share(id: String) -> float:
 		"cart": return r.bank / r.price(1)
 		"saw": return r.bank / r.price(2)
 		"bakery": return r.bank / r.price(3) if r.best >= 2 else 0.0
-		"supply", "fight": return (feature("raid") as Raid).share()
+		"supply": return (feature("raid") as Raid).gathered()
+		"fight": return (feature("raid") as Raid).share()
 	return 0.0
 
 

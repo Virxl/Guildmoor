@@ -2,9 +2,11 @@
 
 Text for Steamworks, and what the owner has to do. Everything here was written without a Steamworks account and without opening Steam's pages. **[check]** means: look at Steam's current pages before relying on it.
 
+**The Steam version sells nothing.** From 0.24 on the version from Google Play has a small shop for looks and a Town pass, if the owner has switched it on. The Steam and PC versions have no shop and no way to pay. If that is ever to change, purchases on Steam have to go through Steam's own payment system, and the lines marked **[shop]** have to change with it.
+
 ## Short description (282 characters, Steam allows 300 [check])
 
-> Build a medieval town, craft equipment and join a guild of real players. Each week the guild gathers supplies and fights a big raid boss together. The town keeps earning while you are away. Free to play, with nothing to buy in the game. Runs in a window or as a strip on your desktop.
+> Build a medieval town, craft equipment and join a guild of real players. Each week the guild gathers supplies and fights a big raid boss together. The town keeps earning while you are away. Free to play. The Steam version has no shop. Runs in a window or as a strip on your desktop.
 
 ## Long description
 
@@ -34,7 +36,8 @@ Text for Steamworks, and what the owner has to do. Everything here was written w
 - 35 achievements.
 
 **Good to know**
-- The game is free. It has no shop for real money, no ads and no paid random items.
+- The game is free, with no ads and no paid random items. The Steam version sells nothing. **[shop]**
+- The version from Google Play has a small shop: looks for characters, pets and the town, and a Town pass with looks and everyday bonuses. Nothing you can buy makes you stronger in raids or lifts your guild in the rankings. Other players may wear looks that were bought there.
 - You can play without a connection. Guilds of other players and the chat need one.
 - Guilds run on our own server. It keeps your character's name, look and strength, and what you do and write in your guild.
 - The game is in English.
@@ -48,7 +51,7 @@ Text for Steamworks, and what the owner has to do. Everything here was written w
 | Online co-op | Yes. Raids and guild tasks are shared, but members attack on their own and not in one live match. If Steam's definition needs a live session, tick "MMO" or neither [check]. |
 | Steam Achievements | Only once they are entered in Steamworks and tested with the real Steam. |
 | Steam Cloud | Only once it is set up and tested on two PCs: see CLOUD.md. |
-| In-app purchases | No. |
+| In-app purchases | No. The Steam version has none. **[shop]** |
 | Controller support | No. Mouse, with a few keys. |
 | Steam Deck | Not tested. Make no claim. |
 | Trading cards, Workshop, leaderboards | No, the game has none. |
@@ -81,16 +84,16 @@ Before the release, measure once on a weak laptop with integrated graphics and c
 |---|---|
 | Do players meet other players? | Yes. A guild has a text chat, and members choose their name, the guild's name, its description and its message. No voice, pictures or private messages. |
 | How is chat kept in order? | Version 0.15 adds reports with a reason, blocking a player, muting and deleting messages by guild leaders and officers, and a word filter on the server. Check that they are in the build before answering. Somebody has to read the reports. |
-| Purchases | None. |
+| Purchases | None in the Steam version. If the survey asks about the game on other platforms: the version from Google Play sells looks and a Town pass, each bought once at a fixed price. **[shop]** |
 | Gambling, or random items for money | None. See below. |
 | Violence | Mild. Simple drawn figures fight monsters. No blood or gore. |
 | Sexual content, nudity, drugs | None. One of the twenty businesses is an inn. If the survey asks about alcohol, say that an inn can be seen in the town and that nobody drinks as part of the game. |
-| Personal data | No account is needed. The guild server keeps a random player id, the character's name, look and strength, and what is done and written in the guild. Whoever makes an account, to play the same characters on several devices, also gives a login name and a password; the server keeps the name, a hash of the password and the saves of the characters. No email. An account can be deleted in the game. A privacy policy page is needed [check]. |
+| Personal data | No account is needed. The guild server keeps a random player id, the character's name, look and strength, and what is done and written in the guild. Whoever makes an account, to play the same characters on several devices, also gives a login name and a password; the server keeps the name, a hash of the password and the saves of the characters. No email. An account can be deleted in the game. Purchases are only recorded for players of the Google Play version: which item, when, and whether it is valid. A privacy policy page is needed [check]. |
 | AI-generated content | **Yes, say so.** The pictures are drawn by the game's own code, and no image generator was used. That code, the texts, the music and the sounds were made with AI tools (RELEASE.md). Nothing is generated while the game runs. |
 
 Suggested text for the AI question: "The game's code, texts, music and sound effects were made with the help of AI tools. All pictures are drawn by the game's own code. No image generator was used. Nothing is generated by AI while you play."
 
-**Chance in the game, checked in the files:** lucky clicks, rare finds from quests and from the treasure chest, rings and amulets from raid bosses, some pets, critical hits, and the choice of guild tasks. All are free. Nothing can be bought with real money: the game has no payment code, and guild coins, the currency of the guild shop, are only earned by playing. The guild shop sells fixed things, not random ones. Every rare find comes for certain after a number of tries that the game shows.
+**Chance in the game, checked in the files:** lucky clicks, rare finds from quests and from the treasure chest, rings and amulets from raid bosses, some pets, critical hits, and the choice of guild tasks. All are free. None of them can be bought. In the version from Google Play fixed items can be bought, never random ones, and no currency. The Steam version contains the same files but no way to pay. Guild coins, the currency of the guild shop, are only earned by playing. The guild shop sells fixed things, not random ones. Every rare find comes for certain after a number of tries that the game shows.
 
 ## What only the owner can do
 

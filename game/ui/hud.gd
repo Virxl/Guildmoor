@@ -118,13 +118,14 @@ class Bar extends Control:
 	## Where the free part of the bar begins: right of the gold, and always the same while the numbers run.
 	func end() -> float: return purse.position.x + maxf(350.0, purse.size.x) + 18.0
 	func put(g: Game) -> void:
-		var f := g.feature("collection"); var title: String = str(f.call("title")) if f and f.has_method("title") else ""; var had := badge.visible; badge.put(g); var key := "%s %s" % [g.me, title]; if key == was: if had != badge.visible: _fit()
+		var f := g.feature("collection"); var title: String = str(f.call("title")) if f and f.has_method("title") else ""; var had := badge.visible; badge.put(g); var look: Dictionary = g.members()[0].look; if Wardrobe.tag(look) != "": title = Wardrobe.tag(look)
+		var key := "%s %s %s" % [g.me, title, [look.get("trim"), look.get("paint"), look.get("frame")]]; if key == was: if had != badge.visible: _fit()
 		if key == was: return
 		was = key; for c in who.get_children(): who.remove_child(c); c.queue_free()
 		var m: Dictionary = g.members()[0]; m.i = 0; who.add_child(Kit.Face.new(m, 46)); (who.get_child(0) as Control).position = Vector2(3, 1); (who.get_child(0) as Control).size = Vector2(46, 46)
 		var name_: String = str(g.me.name) if g.me.name != "" else "You"; var under: String = title if title != "" else g.role_name(g.me.role); var wide := 0.0
 		if upright: who.size = Vector2(52, 48); who.queue_redraw(); _fit(); return
-		for q: Array in [[name_, 16, Pal.CREAM, "bold", 3], [under, 14, PageBits.GOLD if title != "" else Pal.MUTED, "sans", 24]]: var l := Kit.text(q[0], q[1], q[2], q[3]); l.position = Vector2(58, q[4]); who.add_child(l); wide = maxf(wide, l.get_minimum_size().x)
+		for q: Array in [[name_, 16, Wardrobe.paint(look), "bold", 3], [under, 14, PageBits.GOLD if title != "" else Pal.MUTED, "sans", 24]]: var l := Kit.text(q[0], q[1], q[2], q[3]); l.position = Vector2(58, q[4]); who.add_child(l); wide = maxf(wide, l.get_minimum_size().x)
 		for l: Node in who.get_children().slice(1): (l as Label).clip_text = true; (l as Label).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; (l as Label).size = Vector2(minf(wide, 170.0) + 2.0, 22)
 		who.size = Vector2(66.0 + minf(wide, 170.0), 48); who.queue_redraw(); _fit()
 	func _draw() -> void:
