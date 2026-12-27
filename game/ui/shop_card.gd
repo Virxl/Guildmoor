@@ -4,8 +4,8 @@ class_name ShopCard extends Button
 
 enum {OPEN, NEXT, LATER, DONE}        # yours already, the next one you can open, still far off, and nothing left to buy
 
-const TALL := 176.0
-const PIC := 82.0
+static var TALL := 176.0 if not Phone.on else 156.0
+static var PIC := 82.0 if not Phone.on else 74.0
 const PAD := 10.0
 const GAIN := Color("a9e08f")
 const DARK := Pal.ON
@@ -58,7 +58,7 @@ func _init(what: String, sort: String, name_: String) -> void:
 	if Phone.on: action_mode = ACTION_MODE_BUTTON_RELEASE        # a finger that comes down may be about to scroll
 	for s in ["normal", "pressed", "hover", "disabled", "focus", "hover_pressed"]: add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	top.mouse_filter = MOUSE_FILTER_IGNORE; top.set_anchors_preset(PRESET_FULL_RECT); top.draw.connect(_over); set_process(false)
-	for s: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]: s.connect(_touched)
+	for s: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited, button_down, button_up]: s.connect(_touched)
 
 
 func fit(w: float) -> void:
@@ -91,7 +91,7 @@ func price(count: String, s: String, yes: bool, have: float) -> void:
 	var how := look(); many = count; cost = s; can = yes; fill = have; queue_redraw(); if look() != how: top.queue_redraw()
 
 
-func mark(yes: bool) -> void: if yes != best: best = yes; top.queue_redraw()
+func mark(yes: bool) -> void: if yes != best: best = yes; queue_redraw(); top.queue_redraw()
 func mark_event(s: String) -> void: if s != event: event = s; top.queue_redraw()
 func ask_for(yes: bool) -> void:
 	if yes == asked: return
@@ -158,7 +158,28 @@ const BACK := {later = Color("100d0e"), done = Color("16302f"), can = Color("393
 const EDGES := {later = Color("211d1e"), done = Color("4f8f64"), can = Pal.GOLD, soon = Color("6b4347"), wait = Color("383132")}
 
 
+## On a phone: the picture, the name, the one thing it does, and the price. How far the next bonus is shows as a line at the foot of the picture, and in words when you hold the card.
+func _calm() -> void:
+	var w := size.x; var r := Rect2(Vector2.ZERO, size); var in_ := w - PAD * 2.0; var bold := Kit.sans(true); var left := HORIZONTAL_ALIGNMENT_LEFT; var how := look(); var press := button_pressed and state != LATER
+	draw_style_box(box("calm_" + how + ("_in" if press else ""), Color("2a2427") if press else Color("151213") if how == "later" else Color("1e1a1c"), 8), r)
+	var y := PIC + 20.0; var c := Pal.FAINT if how == "later" else Pal.CREAM; var two := kind == "perks" and wide(title, true, 15) > in_
+	if two:
+		var cut := title.length() - 1; while cut > 0 and (title[cut] != " " or wide(title.left(cut), true, 15) > in_): cut -= 1
+		draw_string(bold, Vector2(PAD, y - 2.0), title.left(cut), left, in_, 15, c); y += 16.0; draw_string(bold, Vector2(PAD, y - 2.0), title.substr(cut + 1), left, in_, 15, c)
+	else: draw_string(bold, Vector2(PAD, y), title, left, in_, 16 if wide(title, true, 16) <= in_ else 15, c)
+	if state == LATER and kind != "perks": _wrapped(note); return
+	y += 20.0
+	if kind == "business" and state == OPEN and gain != "":
+		var s := gain + " a second"; if wide(s, true) > in_: s = gain + "/s"
+		draw_string(bold, Vector2(PAD, y), s, left, in_, 14, GAIN)
+	else:
+		var a := line(); var as_ := face(a); var g := wide(gain, true) if gain != "" else 0.0; var x := PAD
+		if money: Kit.coin(self, Vector2(PAD + 6.0, y - 5.0), 6.5); x += COIN
+		draw_string(bold if as_[0] else Kit.sans(), Vector2(x, y), a, left, in_ - g - (x - PAD), as_[1], Pal.FAINT if state == LATER else Pal.MUTED)
+		if g > 0.0: draw_string(bold, Vector2(w - PAD - g, y), gain, left, -1, 14, GAIN if state != LATER else Pal.FAINT)
+	_price(Rect2(6.0, size.y - 38.0, w - 12.0, 32.0), press)
 func _draw() -> void:
+	if Phone.on: _calm(); return
 	var w := size.x; var r := Rect2(Vector2.ZERO, size); var over := is_hovered() and state != LATER; var in_ := w - PAD * 2.0; var sans := Kit.sans(); var bold := Kit.sans(true); var left := HORIZONTAL_ALIGNMENT_LEFT; var how := look()
 	var back := box(how + ("_over" if over else ""), BACK[how].lightened(0.06) if over else BACK[how], 8); if how == "can" and back.shadow_size == 0: back.shadow_color = Color(0, 0, 0.03, 0.40); back.shadow_size = 7; back.shadow_offset = Vector2(0, 3)
 	draw_style_box(back, r)
@@ -194,12 +215,15 @@ func _price(b: Rect2, over: bool) -> void:
 		var x := b.get_center().x - wide(cost, state == DONE) / 2.0
 		if state == DONE: x += 9.0; draw_style_box(box("quiet", Color("4d8f5c", 0.30), 6), b); draw_polyline(PackedVector2Array([Vector2(x - 19, y - 5), Vector2(x - 14, y), Vector2(x - 6, y - 10)]), Pal.GOOD, 2.2, true)
 		draw_string(bold if state == DONE else Kit.sans(), Vector2(x, y), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.GOOD if state == DONE else Pal.FAINT); return
-	if can: draw_style_box(Kit.plate("go", "hover" if over else "normal"), b)
+	if can: draw_style_box(Kit.plate("go" if best or not Phone.on else "soft", "hover" if over else "normal"), b)        # on a phone only the best one is red
+	elif Phone.on:
+		if fill > 0.03: draw_style_box(box("fill_line", Color("5a3a3e"), 1), Rect2(b.position.x + 4.0, b.end.y - 1.0, (b.size.x - 8.0) * fill, 2.0))
 	else:
 		var soon := look() == "soon"; draw_style_box(box("soon_" if soon else "wait_", Pal.DEEP, 6, Color("6b4347") if soon else Color("332c2e")), b)
 		if fill > 0.03:
 			var x := maxf(8.0, (b.size.x - 2.0) * fill); draw_style_box(box("fill_soon", Color("47242a"), 5) if soon else box("fill", Color("383132"), 5), Rect2(b.position + Vector2(1, 1), Vector2(x, b.size.y - 2.0)))
-	var c := DARK if can else Color("eadfc4") if look() == "soon" else Color("c9d0e2"); draw_string(Kit.sans(), Vector2(b.position.x + 10.0, y - 0.5), many, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.ON_2 if can else Pal.MUTED)
+	var c := DARK if can else Color("eadfc4") if look() == "soon" else Color("c9d0e2"); draw_string(Kit.sans(), Vector2(b.position.x + 10.0, y - 0.5), many if not Phone.on or n > 1 or not many.begins_with("+") else "", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.ON_2 if can and (best or not Phone.on) else Pal.MUTED)
+	if Phone.on: c = DARK if can and best else Pal.CREAM if can else Pal.MUTED
 	if kind == "perks": draw_string(bold, Vector2(b.position.x, y - 0.5), cost, HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 10.0, 14, c)
 	else: Kit.priced(self, Vector2(b.end.x - 10.0, y - 0.5), cost, 15, c, 1.0 if can else 0.75)
 
@@ -221,17 +245,20 @@ func _over() -> void:
 	var w := size.x; var r := Rect2(Vector2.ZERO, size); var bold := Kit.sans(true); var over := is_hovered() and state != LATER; var how := look(); var low: Color = BACK[how]
 	if how == "later": top.draw_style_box(_top_box("shut", Color(0.028, 0.012, 0.013, 0.52)), Rect2(1, 1, w - 2, PIC)); _lock(Vector2(w / 2, PIC / 2 - 2.0))
 	elif how in ["wait", "soon"]: top.draw_style_box(_top_box("veil_" + how, Color(0.034, 0.016, 0.018, 0.26 if how == "wait" else 0.10)), Rect2(1, 1, w - 2, PIC))        # what you can pay for is the bright one
-	top.draw_polygon(PackedVector2Array([Vector2(1, PIC - 14), Vector2(w - 1, PIC - 14), Vector2(w - 1, PIC + 1), Vector2(1, PIC + 1)]), PackedColorArray([Color(low, 0), Color(low, 0), low, low]))
+	if Phone.on:
+		if kind != "perks" and state == OPEN and seen_part > 0.0: top.draw_rect(Rect2(1, PIC - 2, w - 2, 3), Color(Pal.DEEP, 0.8)); top.draw_rect(Rect2(1, PIC - 2, (w - 2) * minf(1.0, seen_part), 3), Color("bf3840"))
+	else: top.draw_polygon(PackedVector2Array([Vector2(1, PIC - 14), Vector2(w - 1, PIC - 14), Vector2(w - 1, PIC + 1), Vector2(1, PIC + 1)]), PackedColorArray([Color(low, 0), Color(low, 0), low, low]))
 	if badge != "":        # it turns gold for a moment when the level goes up
 		var tw := wide(badge, true); top.draw_style_box(box("badge", Color(Pal.DEEP, 0.86), 6), Rect2(6, 6, tw + 14, 21)); if flash > 0.0: top.draw_style_box(Kit.flat(Color(Pal.EMBER, minf(1.0, flash * 1.5)), 6), Rect2(6, 6, tw + 14, 21).grow(2.5 * flash))
 		top.draw_string(bold, Vector2(13, 21.5), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.ON if flash > 0.4 else Pal.GOOD if how == "done" else Pal.CREAM)
 	if best and not asked and state in [OPEN, NEXT]:
 		var s: String = Shop.words.best; var tw := wide(s, true); var b := Rect2(w - tw - 34, 6, tw + 28, 21); top.draw_style_box(box("best", Pal.BEST, 6), b); top.draw_colored_polygon(Kit.star(b.position + Vector2(12, 10.8), 5.8), Color("211c1d")); top.draw_string(bold, Vector2(b.position.x + 21, 21.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("211c1d"))
-	if event != "" and state in [OPEN, NEXT]:        # a small red pennant at the foot of the picture
+	if event != "" and state in [OPEN, NEXT] and Phone.on: top.draw_string_outline(bold, Vector2(9, PIC - 9), event, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(Pal.DEEP, 0.8)); top.draw_string(bold, Vector2(9, PIC - 9), event, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Pal.BEST)
+	elif event != "" and state in [OPEN, NEXT]:        # a small red pennant at the foot of the picture
 		var tw := wide(event, true); var b := Rect2(w - tw - 21, PIC - 25, tw + 20, 20); top.draw_colored_polygon(PackedVector2Array([b.position + Vector2(-7, 0), Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x - 7, b.end.y), Vector2(b.position.x + 1, b.get_center().y)]), Color("b8402f")); top.draw_string(bold, Vector2(b.position.x + 9, b.end.y - 5), event, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("fff1cf"))
 	var blue := best and state in [OPEN, NEXT]; var frame := how + ("_best" if blue else "") + ("_over" if over else "")
 	var line := box("frame_" + frame, Color(0, 0, 0, 0), 8, Pal.BEST if blue else (Pal.EMBER if how == "can" else EDGES[how].lightened(0.25)) if over else EDGES[how]); line.draw_center = false; if blue or how == "can": line.set_border_width_all(2)
-	top.draw_style_box(line, r)
+	if blue or not Phone.on: top.draw_style_box(line, r)
 	if asked or called > 0.0:
 		var u := 0.5 - 0.5 * cos(t * 3.4) if motion and asked else 0.6
 		if called > 0.0: u = maxf(u, sin(PI * called) if motion else 1.0)

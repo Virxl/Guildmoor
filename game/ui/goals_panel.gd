@@ -116,7 +116,7 @@ func refresh() -> void:
 		var first := shown == ""; fresh = true; shown = key; var cards: Array[Control] = []; var next: Array[Row] = rows.filter(func(r: Row) -> bool: return now_.any(func(g: Dictionary) -> bool: return g.id == r.t.id))
 		for g: Dictionary in now_:
 			if next.any(func(r: Row) -> bool: return r.t.id == g.id): continue
-			var r := Row.new(); r.setup(goals, g.t); r.collect.connect(func() -> void: take(r.t.id, r.button)); next.append(r)
+			var r := Row.new(); r.setup(goals, g.t); r.collect.connect(func() -> void: take(r.t.id, r.button)); r.more.connect(_about.bind(r)); next.append(r)
 		var at := next.size() - 1
 		for k in done:
 			if goals.done(next[k].t): continue
@@ -126,7 +126,7 @@ func refresh() -> void:
 		rows = next; var tall := panels.page.y - 62.0 - 12.0 - (16.0 if panels.fixed != Vector2.ZERO else 0.0)
 		if Phone.tall_: tall = panels.page.y - 54.0 - _event_room() - (64.0 if done > 1 else 0.0)
 		elif Phone.on: tall = panels.page.y - 58.0
-		grid.room = tall; bar.custom_minimum_size.y = tall; bar.get_child(0).add_theme_constant_override("margin_right", 10 if grid.need(rows.size()) > tall + 1.0 else 0); grid.put(cards, not first and goals.game.settings.motion)
+		grid.done_ = done; grid.room = tall; bar.custom_minimum_size.y = tall; bar.get_child(0).add_theme_constant_override("margin_right", 10 if grid.need(rows.size()) > tall + 1.0 else 0); grid.put(cards, not first and goals.game.settings.motion)
 	var was_all := all.visible; all.visible = done > 1
 	if Phone.tall_ and (all.visible != was_all or event_was != _event_room()):
 		event_was = _event_room()
@@ -135,10 +135,17 @@ func refresh() -> void:
 	half = 1 - half; for i in rows.size(): if fresh or i % 2 == half: rows[i].quiet = done > 1; rows[i].show_goal()        # half of them at a time
 
 
+## Upright, a tap on a goal: how far you are, what it pays, and Collect once it is done.
+func _about(r: Row) -> void:
+	if r.g.is_empty(): return
+	PageBits.about(panels, r.g.says, [goals.progress(r.g), goals.ui.reward % r.pay], goals.ui.collect if r.g.done else "", func() -> void: if is_instance_valid(r) and r.is_inside_tree(): take(r.t.id, r))
+
+
 ## The place of every goal: the first ones large and side by side, the rest in rows. When their order changes they slide.
 class Board extends PageBits.Tiles:
 	const BIG := 164.0; const MOST := 200.0; const LOW := 46.0; const HIGH := 60.0; const HEAD := 42.0
-	const P_BIG := 130.0; const P_ROW := 74.0
+	const P_DONE := 50.0; const P_ROW := 64.0
+	var done_ := 0        # upright: so many are done, and one button collects them. They are the low ones
 	var room := 400.0; var large := BIG; var small := LOW; var head := Kit.text(Hud.words.goals.more, Kit.HEAD, Pal.CREAM, "serif")
 	func _init() -> void: super(2, 0.0, 12.0); add_child(head); head.visible = false
 	func _fit(c: Control) -> void: if is_instance_valid(c) and c in order: _lay(false)
@@ -146,8 +153,7 @@ class Board extends PageBits.Tiles:
 	## How tall all of it is, with rows and cards as tall as there is room for.
 	func need(n: int) -> float:
 		if Phone.tall_:
-			var top_n := mini(n, GoalsPanel.FIRST); var top_rows := ceili(top_n / float(cols)); var low_rows := lines(n)
-			return top_rows * (P_BIG + 10.0) - (10.0 if top_rows > 0 else 0.0) + ((HEAD + low_rows * (P_ROW + 8.0) - 8.0) if low_rows > 0 else 0.0) + 6.0
+			return _row_y(ceili(n / float(cols))) + 6.0
 		var l := lines(n); if l == 0: large = minf(MOST, room); return large
 		small = clampf(floorf((room - BIG - HEAD + 8.0) / l) - 8.0, LOW if not Phone.on else 54.0, HIGH); large = clampf(room - HEAD - l * (small + 8.0) + 8.0, BIG, MOST); return large + HEAD + l * (small + 8.0) - 8.0
 	func _lay(slide: bool) -> void:
@@ -162,16 +168,14 @@ class Board extends PageBits.Tiles:
 			if slide and not c.has_meta("new") and c.position != to: var t := c.create_tween(); t.tween_property(c, "position", to, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); c.set_meta("way", t)
 			else: c.position = to
 			c.remove_meta("new")
-	## Upright: top goals stack in 1 column (2 on tablets) instead of squeezing 3 side by side.
+	func _low_rows() -> int: return done_ / cols if done_ > 1 else 0
+	func _row_y(row: int) -> float: var l := mini(row, _low_rows()); return l * (P_DONE + 6.0) + (row - l) * (P_ROW + 6.0) + (6.0 if l > 0 and row > l else 0.0)
+	## Upright: one row for each, and the low ones first.
 	func _lay_tall(n: int, slide: bool) -> void:
-		var top_n := mini(n, GoalsPanel.FIRST); var top_rows := ceili(top_n / float(cols)); var w := floorf((size.x - gap * (cols - 1)) / cols)
-		var more_y := top_rows * (P_BIG + 10.0) - (10.0 if top_rows > 0 else 0.0); head.visible = n > GoalsPanel.FIRST; head.position = Vector2(1, more_y + 12.0)
+		var w := floorf((size.x - gap * (cols - 1)) / cols); head.visible = false
 		for i in n:
-			var c: Row = order[i]; var first := i < GoalsPanel.FIRST; var j := i - GoalsPanel.FIRST
-			var to := Vector2((i % cols) * (w + gap), floorf(i / float(cols)) * (P_BIG + 10.0)).round() if first else Vector2((j % cols) * (w + gap), more_y + HEAD + floorf(j / float(cols)) * (P_ROW + 8.0)).round()
-			var z := Vector2(w, P_BIG if first else P_ROW)
-			if c.big != first: c.big = first; c.size = z; c._fit()
-			c.size = z
+			var c: Row = order[i]; var row := i / cols; var to := Vector2((i % cols) * (w + gap), _row_y(row)).round(); var z := Vector2(w, P_DONE if row < _low_rows() else P_ROW)
+			c.big = false; if c.size != z: c.size = z; c._fit()
 			if c.has_meta("way"): (c.get_meta("way") as Tween).kill(); c.remove_meta("way")
 			if slide and not c.has_meta("new") and c.position != to: var t := c.create_tween(); t.tween_property(c, "position", to, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); c.set_meta("way", t)
 			else: c.position = to
@@ -204,18 +208,22 @@ class All extends Button:
 ## What to do, how far you are, and what it pays: as a large card, or as a row.
 class Row extends Control:
 	signal collect
+	signal more
+	var tap: Button
 	const ASK := 104.0
 	var goals: Goals; var t: Dictionary; var g := {}; var pay := ""; var button := Kit.button("", "go", 15); var medal: PageBits.Medal; var meter := PageBits.Meter.new(8.0); var shine := 0.0
 	var big := false; var quiet := false; var kind := ""        # quiet: there is one button for all, so this one is not bright
 	func setup(of: Goals, track: Dictionary) -> void:
 		goals = of; t = track; mouse_filter = MOUSE_FILTER_PASS; set_process(false); medal = PageBits.Medal.new(t.id, 60.0); add_child(medal); add_child(meter); meter.motion = goals.game.settings.motion
-		button.text = goals.ui.collect; button.pressed.connect(func() -> void: collect.emit()); add_child(button); resized.connect(_fit)
-	func left() -> float: return (58.0 if Phone.tall_ else 90.0 if not Phone.on else 72.0) if big else (58.0 if Phone.tall_ else 54.0)
+		button.text = goals.ui.collect; button.pressed.connect(func() -> void: collect.emit()); add_child(button)
+		if Phone.tall_: tap = Button.new(); tap.name = "More"; Hud._bare(tap); tap.focus_mode = FOCUS_NONE; tap.pressed.connect(more.emit); add_child(tap)
+		resized.connect(_fit)
+	func left() -> float: return (56.0 if Phone.tall_ else 90.0 if not Phone.on else 72.0) if big else (56.0 if Phone.tall_ else 54.0)
 	func _fit() -> void:
 		if Phone.tall_:
-			var z := 42.0 if big else 36.0; medal.custom_minimum_size = Vector2(z, z); medal.size = medal.custom_minimum_size; medal.position = Vector2(12, 12 if big else (size.y - z) / 2.0).round(); medal.fit(); medal.queue_redraw()
-			meter.visible = big or not g.get("done", false); meter.size = Vector2(size.x - 24.0, 10) if big else Vector2(maxf(40.0, size.x - left() - 12.0), 7); meter.position = Vector2(12, 64) if big else Vector2(left(), size.y - 15.0)
-			button.size = Vector2(96.0, 44.0); button.position = Vector2(size.x - 108.0, size.y - 52.0 if big else (size.y - 44.0) / 2.0).round(); queue_redraw(); return
+			var z := 32.0; medal.custom_minimum_size = Vector2(z, z); medal.size = medal.custom_minimum_size; medal.position = Vector2(12, 12 if big else (size.y - z) / 2.0).round(); medal.fit(); medal.queue_redraw()
+			meter.visible = not g.get("done", false); meter.size = Vector2(maxf(40.0, size.x - left() - 14.0), 6); meter.position = Vector2(left(), size.y - 20.0)
+			button.size = Vector2(96.0, 48.0); button.position = Vector2(size.x - 104.0, (size.y - 48.0) / 2.0).round(); tap.size = Vector2(size.x - (112.0 if button.visible else 0.0), size.y); queue_redraw(); return
 		var z := (60.0 if not Phone.on else 46.0) if big else minf(34.0, size.y - 12.0); medal.custom_minimum_size = Vector2(z, z); medal.size = medal.custom_minimum_size; medal.position = Vector2(16, 16) if big else Vector2(11, (size.y - z) / 2.0).round(); medal.fit(); medal.queue_redraw()
 		meter.visible = big or not g.get("done", false); meter.size = Vector2(size.x - 32.0, 12) if big else Vector2(_long(), 8); meter.position = Vector2(16, 92) if big else Vector2(left(), size.y - 18.0); var tall := 38.0 if big else 32.0; if Phone.on: tall = 42.0
 		button.size = Vector2(ASK, tall); button.position = Vector2(size.x - ASK - (16.0 if big else 8.0), size.y - 16.0 - tall if big else (size.y - tall) / 2.0).round(); queue_redraw()
@@ -239,7 +247,8 @@ class Row extends Control:
 		while z > 14 and wide(says, z) > wide_: z -= 1
 		return z
 	func show_goal() -> void:
-		var x := goals.goal(t); var p := goals.reward_text(goals.reward(t)); button.visible = x.done; var k := "soft" if quiet else "go"; if k != kind: kind = k; Kit.paint(button, k)
+		var x := goals.goal(t); var p := goals.reward_text(goals.reward(t)); button.visible = x.done and not (quiet and Phone.tall_); if tap: tap.size.x = size.x - (112.0 if button.visible else 0.0)
+		var k := "soft" if quiet else "go"; if k != kind: kind = k; Kit.paint(button, k)
 		if p == pay and x.hash() == g.hash(): return
 		var other: bool = g.is_empty() or x.goal != g.goal; g = x; pay = p; meter.tint(Pal.GOOD if x.done else Color("bf3840")); medal.tint(Pal.GOOD if x.done else PageBits.GOLD); _fit(); meter.put(x.share, other)
 	func flash() -> void: if goals.game.settings.motion: shine = 1.0; set_process(true); z_index = 1
@@ -261,20 +270,12 @@ class Row extends Control:
 			else: draw_string(Kit.sans(true), Vector2(0, y - 4.0), pay, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14.0, 14, gold); draw_string(Kit.sans(), Vector2(0, size.y - 9.0), goals.progress(g), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14.0, 14, Pal.MUTED)
 		if shine > 0.0: draw_style_box(Kit.flat(Color(1.0, 0.78, 0.38, 0.45 * shine), 8, Color(1.0, 0.88, 0.60, shine)), r)
 	func _draw_tall() -> void:
-		var r := Rect2(Vector2.ZERO, size); var way := HORIZONTAL_ALIGNMENT_LEFT; var x := left(); var gold := PageBits.GOLD
-		draw_style_box(Kit.level("due" if g.done else "card"), r)
-		if big:
-			var rw := size.x - x - 12.0; var z := fit(g.says, rw, 17); draw_string(Kit.sans(true), Vector2(x, 31), Kit.cut(g.says, rw, z, true), way, -1, z, Pal.CREAM)
-			draw_string(Kit.sans(true), Vector2(x, 51), goals.progress(g), way, -1, 14, Pal.GOOD if g.done else Color("f7e3e6"))
-			var pw := size.x - (124.0 if g.done else 24.0)
-			if wide(pay, 14) <= pw: draw_string(Kit.sans(true), Vector2(12, size.y - 24.0), pay, way, pw, 14, gold)
-			else: draw_multiline_string(Kit.sans(true), Vector2(12, size.y - 34.0), pay, way, pw, 14, 2, gold)
+		var r := Rect2(Vector2.ZERO, size); var way := HORIZONTAL_ALIGNMENT_LEFT; var x := left()
+		draw_style_box(Kit.level("card"), r); var y := size.y / 2.0 + 5.0
+		if g.done and quiet:        # one button collects them all: a tick, what it was, and what it pays
+			var pw := minf(wide(pay), size.x * 0.40); draw_string(Kit.sans(true), Vector2(x, y), Kit.cut(g.says, size.x - x - pw - 26.0, 15, true), way, -1, 15, Pal.CREAM); draw_string(Kit.sans(), Vector2(size.x - 14.0 - pw, y), Kit.cut(pay, pw, 14), HORIZONTAL_ALIGNMENT_RIGHT, pw, 14, Pal.MUTED)
+		elif g.done: draw_string(Kit.sans(true), Vector2(x, y - 9.0), Kit.cut(g.says, size.x - x - 116.0, 15, true), way, -1, 15, Pal.CREAM); draw_string(Kit.sans(), Vector2(x, y + 11.0), Kit.cut(pay, size.x - x - 116.0, 14), way, -1, 14, Pal.MUTED)
 		else:
-			var w := size.x - x - (116.0 if g.done else 12.0)
-			draw_string(Kit.sans(true), Vector2(x, 25), Kit.cut(g.says, w, 15, true), way, -1, 15, Pal.CREAM)
-			if g.done: draw_string(Kit.sans(true), Vector2(x, 48), Kit.cut(pay, w, 14, true), way, -1, 14, gold)
-			else:
-				var prog := goals.progress(g); var pw := wide(prog, 14, false)
-				draw_string(Kit.sans(true), Vector2(x, 48), Kit.cut(pay, maxf(40.0, w - pw - 10.0), 14, true), way, -1, 14, gold)
-				draw_string(Kit.sans(), Vector2(size.x - 12.0 - pw, 48), prog, way, -1, 14, Pal.MUTED)
+			var prog := goals.progress(g); var pw := wide(prog, 14, false)
+			draw_string(Kit.sans(true), Vector2(x, 28), Kit.cut(g.says, size.x - x - pw - 28.0, 15, true), way, -1, 15, Pal.CREAM); draw_string(Kit.sans(), Vector2(size.x - 14.0 - pw, 28), prog, way, -1, 14, Pal.MUTED)
 		if shine > 0.0: draw_style_box(Kit.flat(Color(1.0, 0.78, 0.38, 0.45 * shine), 8, Color(1.0, 0.88, 0.60, shine)), r)

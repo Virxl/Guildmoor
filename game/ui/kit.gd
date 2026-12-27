@@ -159,6 +159,13 @@ static func body(kind: String, state := "normal") -> Plate:
 		"quiet": if state != "normal": s.bg = Color(1.0, 0.84, 0.84, 0.09)
 		"wait": s.bg = Color(0.034, 0.016, 0.018, 0.45); s.frame = Color(Pal.LINE, 0.55)
 	if state == "disabled": s.bg = Color("181515"); s.frame = Color("332d2e"); s.up = Color(1, 1, 1, 0); s.down = Color(0, 0, 0, 0); s.shade = 0
+	if Phone.on:        # flat, and only the one main button of a page is red
+		s.frame = Color.TRANSPARENT; s.shade = 0
+		match kind:
+			"soft": s.bg = Color("3a3235") if state in ["hover", "pressed"] else Color("2a2427")
+			"pay": s.bg = Color("4a2228") if state in ["hover", "pressed"] else Color("381c20")
+			"wait": s.bg = Color("1a1618")
+		if state == "disabled": s.bg = Color("1a1618")
 	return s
 
 
@@ -175,11 +182,11 @@ class Plate extends StyleBox:
 	func pad(x: float, y: float) -> Plate: content_margin_left = x; content_margin_right = x; content_margin_top = y; content_margin_bottom = y; return self
 	func _draw(ci: RID, r: Rect2) -> void:
 		var s := Kit.flat(bg, radius)
-		if shade > 0: s.shadow_color = shadow; s.shadow_size = shade; s.shadow_offset = Vector2(0, 4 if shade > 8 else 2)
+		if shade > 0 and (not Phone.on or bg.a < 0.95): s.shadow_color = shadow; s.shadow_size = shade; s.shadow_offset = Vector2(0, 4 if shade > 8 else 2)
 		if bg.a > 0.0: s.draw(ci, r)
-		if up.a > 0.0 or down.a > 0.0: Kit.light(ci, r, up, down, minf(0.62, reach / maxf(1.0, r.size.y)))
+		if not Phone.on and (up.a > 0.0 or down.a > 0.0): Kit.light(ci, r, up, down, minf(0.62, reach / maxf(1.0, r.size.y)))
 		if frame.a > 0.0: var e := Kit.flat(Color(0, 0, 0, 0), radius, frame); e.draw_center = false; e.set_border_width_all(thick); e.draw(ci, r)
-		if lip.a > 0.0: var y := r.position.y + thick + 0.5; RenderingServer.canvas_item_add_line(ci, Vector2(r.position.x + radius, y), Vector2(r.end.x - radius, y), lip, 1.0)
+		if lip.a > 0.0 and not Phone.on: var y := r.position.y + thick + 0.5; RenderingServer.canvas_item_add_line(ci, Vector2(r.position.x + radius, y), Vector2(r.end.x - radius, y), lip, 1.0)
 
 
 ## A lighter card with a gold edge: somebody stands on it on the first screen.
@@ -212,6 +219,14 @@ static func level(kind: String, px := 0.0, py := 0.0) -> Plate:
 		"due": s.bg = Color("2a1f22"); s.frame = Color("8f353b"); s.up = Color(1.0, 0.6, 0.6, 0.05)        # one of several that can be collected
 		"hot": s.bg = Color("44191f"); s.frame = Color("d8434a"); s.up = Color(1.0, 0.5, 0.5, 0.10); s.shade = 6; s.shadow = Color(0, 0, 0, 0.42)
 		_: s.bg = Pal.CARD; s.frame = Pal.SOFT; s.up = Color(1.0, 0.84, 0.84, 0.10); s.lip = Color(1.0, 0.84, 0.84, 0.13); s.shade = 5; s.shadow = Color(0, 0, 0.03, 0.30)
+	if Phone.on:        # one flat level without edges. Room between things keeps them apart
+		s.shade = 0; s.frame = Color.TRANSPARENT
+		match kind:
+			"off": s.bg = Color("171416")
+			"raised": s.bg = Color("352024")
+			"due": s.bg = Color("241c1e")
+			"hot": s.bg = Color("33191d")
+			"card": s.bg = Color("1e1a1c")
 	return s
 
 
@@ -220,6 +235,7 @@ static func card(b: Button, on: bool) -> void:
 	for n in ["normal", "hover", "pressed"]:
 		var s := level("raised" if on else "card"); s.thick = 2 if on else 1; b.add_theme_stylebox_override(n, s)
 		if not on: s.bg = Color("342c2e") if n == "hover" else Pal.PANEL if n == "pressed" else Pal.CARD; s.frame = Pal.GOLD if n == "hover" else Pal.LINE
+		if Phone.on: s.frame = Pal.GOLD if on else Color.TRANSPARENT; s.thick = 1; if not on: s.bg = Color("2a2427") if n != "normal" else Color("1e1a1c")
 	var ring := flat(Color(0, 0, 0, 0), 8, Pal.CREAM); ring.draw_center = false; ring.set_border_width_all(2); b.add_theme_stylebox_override("focus", ring)
 
 

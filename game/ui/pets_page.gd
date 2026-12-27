@@ -31,11 +31,12 @@ func setup(of: Pets, p: Panels, z: Vector2) -> void:
 		var row1 := Kit.row(8); row1.add_child(many); many.size_flags_horizontal = SIZE_EXPAND_FILL
 		sum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sum.custom_minimum_size.x = 100.0        # with all twelve pets this takes two lines
 		var top_info := Kit.col(2); top_info.add_child(row1); top_info.add_child(sum)
-		var wrap_help := Kit.wrap(Pets.ui.help, 14, Pal.MUTED); top_info.add_child(wrap_help)
+		var fact := Kit.text("", 14, Pal.MUTED); fact.name = "Fact"; row1.add_child(GuildBits.middle(fact)); row1.add_child(PageBits.Chev.new()); sum.visible = false; many.add_theme_font_override("font", Kit.sans(true)); many.add_theme_font_size_override("font_size", 16)
+		top_info.remove_child(row1); var line := PageBits.Open.new(row1); line.name = "PetsMore"; line.pressed.connect(func() -> void: PageBits.about(panels, many.text, [sum.text, Pets.ui.help])); top_info.add_child(line)
 		a.free(); add_child(top_info); move_child(top_info, 1 if not both.is_empty() else 0); h.visible = not both.is_empty()
 		if not both.is_empty(): var pad_h := Kit.pad(h, 0, 0, 14, 0); h.reparent(pad_h); add_child(pad_h); move_child(pad_h, 0)
-		grid.cols = 2 if z.x >= 640.0 else 1; grid.tall = 146.0
-		var tall_ := z.y - (52.0 if not both.is_empty() else 0.0) - 108.0 - 8.0
+		grid.cols = 2 if z.x >= 640.0 else 1; grid.tall = 80.0; grid.gap = 8.0
+		var tall_ := z.y - (52.0 if not both.is_empty() else 0.0) - 56.0
 		var bar := p._scroll(grid, maxf(160.0, tall_)); add_child(bar); mine = [top_info, bar]; bar.get_v_scroll_bar().custom_minimum_size.x = 5; bar.get_child(0).add_theme_constant_override("margin_right", 6)
 		for q: Dictionary in Pets.all: var c := Card.new(); c.setup(self, q, grid.tall); cards.append(c)
 		var list: Array[Control] = []; list.assign(cards); grid.put(list)
@@ -72,7 +73,8 @@ func refresh() -> void:
 		if trips.ask and part == 0: show_part(1); return        # the note about an expedition was clicked
 		both[1].put(part == 0 and trips.mark("goals")); both[0].put(part == 1 and not pets.fresh.is_empty()); if part == 1: trips_.refresh(); return
 	var s: String = Pets.ui.count % [pets.have.size(), Pets.all.size()]; if many.text != s: many.text = s
-	s = Pets.ui.all % pets.sum(); if sum.text != s: sum.text = s
+	s = Pets.ui.all % pets.sum(); if sum.text != s:
+		sum.text = s; var fact: Label = sum.get_parent().find_child("Fact", true, false) if Phone.tall_ else null; if fact: fact.text = pets.sum().get_slice(",", 0)
 	for c in cards: c.show_()
 	pets.fresh.clear()
 
@@ -82,14 +84,18 @@ func take(id_: String) -> void: pets.take(id_); panels.wants.emit("sound", "tick
 
 class Card extends Control:
 	const SIDE := 12.0
-	var page: PetsPage; var p := {}; var was := []; var says := ""; var level := ""; var new_ := false; var has := false; var on := false; var gone := false; var lines: PackedStringArray = []; var pic: Pet.Portrait; var meter := PageBits.Meter.new(8.0); var button := Kit.button(Pets.ui.take, "soft", 14)
+	var page: PetsPage; var p := {}; var was := []; var says := ""; var level := ""; var new_ := false; var has := false; var on := false; var gone := false; var lines: PackedStringArray = []; var pic: Pet.Portrait; var meter := PageBits.Meter.new(8.0); var button := Kit.button(Pets.ui.take, "soft", 14); var tap: Button
+	func _about() -> void:
+		var free: bool = has and not on and not gone; PageBits.about(page.panels, p.name, [level, says if has else page.pets.how(p), _get_tooltip(Vector2.ZERO)], Pets.ui.take if free else "", func() -> void: page.take(p.id))
 	func setup(of: PetsPage, pet: Dictionary, tall: float) -> void:
-		page = of; p = pet; mouse_filter = MOUSE_FILTER_PASS; pic = Pet.Portrait.new(p.id, Vector2(100, tall - SIDE * 2.0)); add_child(pic); add_child(meter); meter.motion = page.pets.game.settings.motion; add_child(button); button.pressed.connect(func() -> void: page.take(p.id)); resized.connect(_fit)
+		page = of; p = pet; mouse_filter = MOUSE_FILTER_PASS; pic = Pet.Portrait.new(p.id, Vector2(100, tall - SIDE * 2.0)); add_child(pic); add_child(meter); meter.motion = page.pets.game.settings.motion; add_child(button); button.pressed.connect(func() -> void: page.take(p.id))
+		if Phone.tall_: tap = Button.new(); tap.name = "More"; Hud._bare(tap); tap.focus_mode = FOCUS_NONE; tap.pressed.connect(_about); add_child(tap)
+		resized.connect(_fit)
 	func _left() -> float: return pic.size.x + SIDE * 2.0
 	func _fit() -> void:
 		if Phone.tall_:
-			pic.position = Vector2(SIDE, SIDE); pic.size = Vector2(minf(104.0, size.y - SIDE * 2.0), size.y - SIDE * 2.0); var x := _left(); var w := size.x - x - SIDE
-			button.size = Vector2(w, 44.0); button.position = Vector2(x, size.y - 44.0 - SIDE); meter.size = Vector2(w, 7); meter.position = Vector2(x, 53.0 if has else size.y - 42.0); lines = _broken(page.pets.how(p), w); queue_redraw(); return
+			pic.position = Vector2(8, 8); pic.size = Vector2(64, size.y - 16.0); var x := _left(); var right := 116.0 if button.visible else 0.0; var w := size.x - x - SIDE - right
+			button.size = Vector2(108, 48.0); button.position = Vector2(size.x - 116.0, (size.y - 48.0) / 2.0); tap.size = Vector2(size.x - right - (4.0 if right > 0.0 else 0.0), size.y); meter.size = Vector2(w, 5); meter.position = Vector2(x, size.y - 17.0); lines = _broken(page.pets.how(p), w); queue_redraw(); return
 		pic.position = Vector2(SIDE, SIDE); pic.size = Vector2(minf(size.y - SIDE * 2.0, roundf(size.x * 0.385)), size.y - SIDE * 2.0); var x := _left(); var w := size.x - x - SIDE; var tall := Phone.tall(34.0, 40.0); button.size = Vector2(w, tall); button.position = Vector2(x, size.y - tall - SIDE); meter.size = Vector2(w, 8); meter.position = Vector2(x, 62.0 if has else size.y - 42.0); lines = _broken(page.pets.how(p), w); queue_redraw()
 	static func _broken(s: String, w: float) -> PackedStringArray:
 		var out: PackedStringArray = []; var now_ := ""
@@ -109,7 +115,14 @@ class Card extends Control:
 		var f := page.pets; var n := f.level(p.id); if n == 0: return "%s\n%s" % [f.tip(p), f.says(p, 1)]
 		if n >= Pets.top(): return "%s\n%s" % [Pets.ui.full, f.says(p)]
 		return Pets.ui.next_tip % [n + 1, Perks.about(f.left(p.id) * 60.0), f.says(p, n + 1)]
+	func _low() -> void:
+		var x := _left(); var w := size.x - x - SIDE - (116.0 if button.visible else 0.0); var left := HORIZONTAL_ALIGNMENT_LEFT; draw_style_box(Kit.level("raised" if on else "card" if has else "off"), Rect2(Vector2.ZERO, size))
+		var side: String = Pets.ui.new if new_ else Pets.ui.with if on else Trips.ui.on_way if gone else "" if has else says; var sw := Kit.sans(true).get_string_size(side, left, -1, 14).x
+		draw_string(Kit.sans(true), Vector2(x, 27), Kit.cut(p.name, w - sw - 8.0, 16, true), left, -1, 16, Pal.CREAM if has else Pal.MUTED); draw_string(Kit.sans(true), Vector2(x + w - sw, 27), side, left, -1, 14, Pal.BEST if new_ else Pal.GOOD if on else Pal.MUTED)
+		var y := 49.0; if has: draw_string(Kit.sans(), Vector2(x, y), Kit.cut("%s, %s" % [level, says], w, 14), left, -1, 14, Pal.MUTED)
+		else: draw_string(Kit.sans(), Vector2(x, y), Kit.cut(page.pets.how(p), w, 14), left, -1, 14, Pal.MUTED)
 	func _draw() -> void:
+		if Phone.tall_: _low(); return
 		var r := Rect2(Vector2.ZERO, size); var x := _left(); var w := size.x - x - SIDE; var mid := HORIZONTAL_ALIGNMENT_LEFT
 		draw_style_box(Kit.level("raised" if on else "card" if has else "off"), r); var frame := Rect2(pic.position, pic.size); draw_style_box(Kit.flat(Color("3b3335") if has else Color("120f10"), 7, Pal.GOLD_D if has else Color(Pal.LINE, 0.5)), frame)
 		if has: draw_texture_rect(Pal.glow_tex(), frame.grow_individual(-2, -4, -2, 0), false, Color(1.0, 0.84, 0.84, 0.34)); draw_texture_rect(Pal.glow_tex(), Rect2(frame.position.x + 8.0, frame.get_center().y + minf(frame.size.x, frame.size.y) * 0.26, frame.size.x - 16.0, 26.0), false, Color(0.022, 0.008, 0.009, 0.75))

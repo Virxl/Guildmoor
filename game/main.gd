@@ -553,9 +553,6 @@ func _goals() -> void:
 			elif g.is_empty() and raid.due() and raid.may_start(): _next("raid", "Choose a raid boss")
 			elif not depth.run.is_empty() and (g.is_empty() or not game.road.is_empty()): _next("depths", "Continue on floor %d" % depth.run.at)
 			elif depth.runs > 0 and (g.is_empty() or not game.road.is_empty()): _next("depths", "Explore The Depths")
-			elif g.is_empty():
-				if raid.phase() == "fight" and raid.next_hit() > 0: _next("raid", "Raid attack in " + Game.span(raid.next_hit()))
-				else: _next("gear", "Check your equipment")
 			if next_action != "": return
 	if hushed: plaque.hide(); return
 	if g.is_empty(): return
@@ -567,7 +564,7 @@ func _goals() -> void:
 
 func _next(action: String, line: String) -> void:
 	next_action = action
-	plaque.visible = true
+	plaque.visible = not (action == "rebuild" and Phone.tall_ and stop > 0)        # the card for it is the first of the upgrades
 	plaque.put("Next   " + line, "", 0.0, false)
 
 func _help(g: Dictionary) -> String:
@@ -685,7 +682,7 @@ func _place_act() -> void:
 	if Phone.on: x = f.position.x + 8.0; y = TOP + 8.0; foot = f.end.y - 63.0; clan.slim = _side_on(); shifts.custom_minimum_size.x = clampf(f.size.x * 0.44, 140.0, 176.0)
 	plaque.custom_minimum_size.x = clampf(f.size.x - 28.0, 380.0, 520.0); if Phone.on: plaque.custom_minimum_size = Vector2(clampf(f.size.x - 16.0, 260.0, 460.0), 72.0)
 	if Phone.tall_: clan.slim = true; plaque.custom_minimum_size = Vector2(W - 16.0, 72.0); 
-	if next_action != "": plaque.custom_minimum_size.y = 48.0
+	if next_action != "": plaque.custom_minimum_size = Vector2(minf(plaque.slim().x, W - 16.0), 44.0) if Phone.on else Vector2(plaque.custom_minimum_size.x, 48.0)
 	plaque.size = plaque.custom_minimum_size; plaque.position = Vector2(x, y); if plaque.visible: y += plaque.size.y + 8.0
 	shifts.size = Vector2(shifts.custom_minimum_size.x, 56); shifts.position = Vector2(x, foot); tracker.position = Vector2(x + (shifts.size.x + (8.0 if Phone.on else 10.0) if shifts.visible else 0.0), foot)
 	var beast := world.tower.top() * world.tower.scale.y; var at := _to_ui(Vector2(world.tower_x, world.base - beast)); head.position = Vector2(clampf(at.x - head.size.x / 2, f.position.x + 12.0, f.end.x - head.size.x - 12.0), maxf(at.y - head.size.y - 16.0, y)).round(); if absf(head.tip - at.x + head.position.x) > 0.5: head.tip = at.x - head.position.x; head.queue_redraw()
@@ -842,7 +839,16 @@ func _week() -> void: var raid: Raid = game.feature("raid"); var n := raid.targe
 
 
 ## How things stand on each page, on its icon.
+## On a phone: a dot where something has come to wait since you last looked at that page. Opening the page clears it.
+var dotted := {}
+func _dots(raid: Raid) -> void:
+	var gl: Guild = game.feature("guild"); var arm: Armory = game.feature("armory"); var deep: Variant = game.feature("depths"); var trips: Trips = game.feature("trips")
+	var all := {yard = int(game.can_prestige()), company = gl.waits_for_you() + int(gl.open() and not gl.has()), depths = deep.waiting() if deep else 0, gear = arm.places.filter(arm.upgrade_in).size(), goals = 0}
+	all.raid = int(raid.ready() and raid.hits() >= raid.hits_most()) + int((raid.due() and raid.may_start()) or (raid.gathering() and raid.mark("raid")))
+	if game.feature("goals").open(): all.goals = tracker.ready_ + (game.feature("festival") as Festival).waiting() + (game.feature("collection") as Collection).waiting().size() + (range(trips.out.size()).filter(trips.ready).size() if trips.open() else 0)
+	for k: String in all: dotted[k] = all[k] if opener == k else mini(dotted.get(k, 0), all[k]); dock.items[k].dot(all[k] > dotted[k])
 func _marks(raid: Raid) -> void:
+	if Phone.on: _dots(raid); return
 	var on := func(k: String) -> bool: return opener != k and game.features.any(func(f: Feature) -> bool: return f.mark(k))
 	dock.items.yard.dot(game.can_prestige()); var at := raid.phase(); var share := raid.share(); dock.items.raid.say("" if at in ["none", "pick"] else str(raid.hits()) if raid.ready() else "%d%%" % (ceili((1.0 - share) * 100.0) if at == "fight" else int(share * 100.0)), raid.mark("raid") and opener != "raid"); dock.items.raid.dot(at in ["none", "pick"] and raid.mark("raid"))
 	var gl: Guild = game.feature("guild"); var arm: Armory = game.feature("armory")        # how much waits there, or a dot when it is nothing to count

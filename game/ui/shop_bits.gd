@@ -7,7 +7,7 @@ class Many extends HBoxContainer:
 	signal chosen
 	var list: Array[Button] = []
 	func _init() -> void:
-		add_theme_constant_override("separation", 10); var l := Kit.text(Shop.words.buy, 14, Pal.MUTED); l.size_flags_vertical = SIZE_SHRINK_CENTER; add_child(l); var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", Kit.flat(Pal.DEEP, 7, Pal.LINE, 2, 2)); add_child(frame); var h := Kit.row(2); frame.add_child(h)
+		add_theme_constant_override("separation", 10); var l := Kit.text(Shop.words.buy, 14, Pal.MUTED); l.size_flags_vertical = SIZE_SHRINK_CENTER; add_child(l); var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", Kit.flat(Color("1e1a1c"), 8, Color.TRANSPARENT, 2, 0) if Phone.on else Kit.flat(Pal.DEEP, 7, Pal.LINE, 2, 2)); add_child(frame); var h := Kit.row(2); frame.add_child(h)
 		for m: Dictionary in Shop.words.modes:
 			var b := Button.new(); b.text = m.name; b.tooltip_text = m.tip; b.set_meta("id", m.id); b.add_theme_font_override("font", Kit.sans(true)); b.add_theme_font_size_override("font_size", 14); b.mouse_default_cursor_shape = CURSOR_POINTING_HAND; b.custom_minimum_size.y = 25; if Phone.on: b.custom_minimum_size = Vector2(48, 44); b.add_theme_font_size_override("font_size", 15)
 			h.add_child(b); list.append(b)
@@ -16,7 +16,7 @@ class Many extends HBoxContainer:
 	func show_it() -> void:
 		for b in list:
 			var on: bool = b.get_meta("id") == ShopGoods.mode; var none := Color(0, 0, 0, 0)
-			for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Kit.flat(Pal.GOLD if on and Phone.on else Pal.HOVER if on else Pal.CARD if s == "hover" else none, 4, Pal.GOLD if on else none, 9, 2))
+			for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Kit.flat(Color("40373a") if on and Phone.on else Pal.HOVER if on else Pal.CARD if s == "hover" else none, 7 if Phone.on else 4, Pal.GOLD if on and not Phone.on else none, 9, 2))
 			var ring := Kit.flat(none, 4, Pal.CREAM, 9, 2); ring.draw_center = false; b.add_theme_stylebox_override("focus", ring)
 			for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: b.add_theme_color_override(c, Pal.ON if on and Phone.on else Pal.CREAM if on or c != "font_color" else Pal.FAINT.lightened(0.1))
 
@@ -32,7 +32,7 @@ class Jump extends HBoxContainer:
 		list.clear(); for k: String in kinds: var b := Button.new(); b.name = k; b.text = Shop.words.heads[k]; b.focus_mode = FOCUS_NONE; b.add_theme_font_override("font", Kit.sans(true)); b.add_theme_font_size_override("font_size", 14); b.mouse_default_cursor_shape = CURSOR_POINTING_HAND; b.custom_minimum_size.y = 27 if not Phone.on else 44; b.pressed.connect(func() -> void: chosen.emit(k)); add_child(b); list[k] = b
 	func at(band: Dictionary) -> void:
 		for k: String in list:
-			var on: bool = k == (list.keys()[0] if band.is_empty() else band.heads[0].kind); var b: Button = list[k]; for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Kit.flat(Pal.HOVER if on or s != "normal" else Pal.DEEP, 13, Pal.GOLD if on else Pal.LINE, 12, 2))
+			var on: bool = k == (list.keys()[0] if band.is_empty() else band.heads[0].kind); var b: Button = list[k]; for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Kit.flat(Color("40373a") if on and Phone.on else Color.TRANSPARENT if Phone.on else Pal.HOVER if on or s != "normal" else Pal.DEEP, 13, Color.TRANSPARENT if Phone.on else Pal.GOLD if on else Pal.LINE, 12, 2))
 			for c in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(c, Pal.CREAM if on or c != "font_color" else Pal.MUTED)
 
 
@@ -73,15 +73,15 @@ class Move extends Button:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size); var over := is_hovered(); var y := size.y / 2
 		if ready_:
-			var u := 0.5 + 0.5 * sin(t * 2.4); for i in 3: draw_style_box(Kit.flat(Color(1.0, 0.36, 0.36, 0.05 + 0.05 * u), 9 + i * 3), r.grow(1.0 + i * 2.5))
+			var u := 0.5 + 0.5 * sin(t * 2.4); if not Phone.on: for i in 3: draw_style_box(Kit.flat(Color(1.0, 0.36, 0.36, 0.05 + 0.05 * u), 9 + i * 3), r.grow(1.0 + i * 2.5))
 			var go: String = Hud.words.prestige.go; var tw := ShopCard.wide(go, true, 16) + (50.0 if size.x > 640.0 else 32.0); var most := size.x - 88 - tw - 28.0; var a := line; while a.contains(" and ") and ShopCard.wide(a, false, 15) > most: a = a.left(a.rfind(" and "))
 			if ShopCard.wide(a, false, 15) > most: a = a.replace("permanent ", "")        # the narrowest phones
 			var big_ := 22; while big_ > 15 and Kit.serif().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, big_).x > most: big_ -= 1
 			var low_ := 15; while low_ > 13 and ShopCard.wide(a, false, low_) > most: low_ -= 1
-			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("473c3f") if over else Color("3b3233"); s.frame = Pal.EMBER; s.up = Color(1.0, 0.36, 0.36, 0.16); draw_style_box(s, r); draw_string(Kit.serif(), Vector2(88, 31), title, HORIZONTAL_ALIGNMENT_LEFT, most, big_, Pal.CREAM); draw_string(Kit.sans(), Vector2(88, 54), a, HORIZONTAL_ALIGNMENT_LEFT, most, low_, Pal.GOLD_L)
+			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("473c3f") if over else Color("3b3233") if not Phone.on else Color("2a1f22"); s.frame = Pal.EMBER if not Phone.on else Color.TRANSPARENT; s.up = Color(1.0, 0.36, 0.36, 0.16); draw_style_box(s, r); draw_string(Kit.serif(), Vector2(88, 31), title, HORIZONTAL_ALIGNMENT_LEFT, most, big_, Pal.CREAM); draw_string(Kit.sans(), Vector2(88, 54), a, HORIZONTAL_ALIGNMENT_LEFT, most, low_, Pal.GOLD_L)
 			var b := Rect2(size.x - tw - 16, y - 20, tw, 40); draw_style_box(Kit.plate("go", "hover" if over else "normal"), b); draw_string(Kit.sans(true), Vector2(b.position.x, y + 6), go, HORIZONTAL_ALIGNMENT_CENTER, tw, 16, Pal.ON)
 		else:
-			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("272122") if over else Color("1b1718"); s.frame = Pal.GOLD if over else Pal.GOLD_D; s.up = Color(1.0, 0.84, 0.84, 0.07); draw_style_box(s, r)
+			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("272122") if over else Color("1b1718"); s.frame = Color.TRANSPARENT if Phone.on else Pal.GOLD if over else Pal.GOLD_D; s.up = Color(1.0, 0.84, 0.84, 0.07); draw_style_box(s, r)
 			if size.x < 640.0:        # two lines where there is less room
 				draw_string(Kit.serif(), Vector2(66, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Pal.CREAM); draw_string(Kit.sans(), Vector2(66, 23), line, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 66 - 14, 14, Pal.MUTED); PageBits.bar(self, Rect2(66, 32, size.x - 66 - 14, 9), part, Pal.GOLD); _ring(r); return
 			draw_string(Kit.serif(), Vector2(66, y + 7), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Pal.CREAM); var x := 66.0 + Kit.serif().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 26.0

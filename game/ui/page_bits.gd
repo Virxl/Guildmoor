@@ -7,9 +7,13 @@ const GOLD := Pal.GOLD_L
 const DEEP := Pal.DEEP
 
 
-static func board(px := 16, py := 14, bg := BOARD, edge := EDGE) -> StyleBoxFlat: return Kit.flat(bg, 8, edge, px, py)
+static func board(px := 16, py := 14, bg := BOARD, edge := EDGE) -> StyleBoxFlat: return Kit.flat(bg, 8, Color.TRANSPARENT if Phone.on and edge == EDGE else edge, px, py)
 ## The same as a plate with soft light on it.
-static func lit(px := 16, py := 14, bg := BOARD, edge := EDGE) -> Kit.Plate: var s := Kit.level("card", px, py); s.bg = bg; s.frame = edge; return s
+static func lit(px := 16, py := 14, bg := BOARD, edge := EDGE) -> Kit.Plate:
+	var s := Kit.level("card", px, py)
+	if not Phone.on or bg != BOARD: s.bg = bg
+	if not Phone.on or edge != EDGE: s.frame = edge
+	return s
 static func box(inner: Control, px := 16, py := 14) -> PanelContainer: var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", lit(px, py)); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(inner); return p
 static func down() -> Control: var c := Kit.gap(); c.size_flags_vertical = Control.SIZE_EXPAND_FILL; return c
 static func centred(l: Label) -> Label: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; return l
@@ -25,6 +29,39 @@ static func fill(b: Button, inner: Control, x := 16, y := 14) -> void: var m := 
 static func mark(word: String, on := false, warm := false) -> Control:
 	var h := Kit.row(8); h.alignment = BoxContainer.ALIGNMENT_CENTER; if on: h.add_child(Kit.Tick.new())
 	h.add_child(Kit.text(word, 14, Pal.ON if warm else Pal.CREAM, "bold")); var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Kit.body("go").pad(10, 6) if warm else Kit.body("quiet").pad(10, 6) if on else Kit.body("soft").pad(10, 6)); p.add_child(h); return p
+
+
+## A part of a page that opens more about itself with a tap. What is in it lets the finger through to it, and says how tall it is.
+class Open extends Button:
+	var inner: Control; var least := 48.0
+	func _init(c: Control, low := 48.0) -> void:
+		inner = c; least = low; Hud._bare(self); focus_mode = FOCUS_NONE; size_flags_horizontal = SIZE_EXPAND_FILL; size_flags_vertical = SIZE_SHRINK_CENTER; add_child(c); c.set_anchors_preset(PRESET_FULL_RECT); PageBits.through(c); c.minimum_size_changed.connect(_fit); _fit()
+		button_down.connect(func() -> void: inner.modulate.a = 0.7); button_up.connect(func() -> void: inner.modulate.a = 1.0)
+	func _fit() -> void: custom_minimum_size.y = maxf(least, inner.get_combined_minimum_size().y)
+## The small arrow at the end of a row that opens something: to the right for a sheet, down and up for what unfolds in its place.
+class Chev extends Control:
+	var way := 0
+	func _init(w := 0) -> void: way = w; custom_minimum_size = Vector2(14, 14); size_flags_vertical = SIZE_SHRINK_CENTER; mouse_filter = MOUSE_FILTER_IGNORE
+	func put(w: int) -> void: way = w; queue_redraw()
+	func _draw() -> void: draw_set_transform(size / 2, PI / 2 * way); draw_polyline(PackedVector2Array([Vector2(-2.5, -5), Vector2(2.5, 0), Vector2(-2.5, 5)]), Pal.FAINT, 2.0, true)
+## A short row that opens a sheet, with a fact at its right.
+static func way(title: String, fact: String, open: Callable, least := 48.0) -> Open:
+	var h := Kit.row(8); h.add_child(Kit.text(title, 16, Pal.CREAM, "bold")); var l := Kit.text(fact, 14, Pal.MUTED); l.name = "Fact"; l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; l.clip_text = true; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; h.add_child(l); h.add_child(Chev.new()); var b := Open.new(h, least); b.pressed.connect(open); return b
+## A short row that unfolds in its place. It stays as you left it while the game runs.
+class Fold extends VBoxContainer:
+	static var opened := {}
+	var head: Open; var inner: Control; var arrow := Chev.new(1); var key := ""
+	func _init(id: String, title: Control, c: Control) -> void:
+		key = id; inner = c; add_theme_constant_override("separation", 2); var h := Kit.row(8); title.size_flags_horizontal = SIZE_EXPAND_FILL; h.add_child(title); h.add_child(arrow); head = Open.new(h); head.name = "Fold_" + id; add_child(head); add_child(c); _show(opened.get(id, false)); head.pressed.connect(func() -> void: _show(not inner.visible))
+	func _show(yes: bool) -> void: opened[key] = yes; inner.visible = yes; arrow.put(3 if yes else 1)
+## A few lines about one thing, in a sheet, with a button if there is something to do about it.
+static func about(p: Panels, title: String, lines: Array, word := "", act := Callable()) -> void:
+	p.sheet(title, "", func(v: VBoxContainer, pop: Panels) -> void:
+		for s: String in lines:
+			if s == "": continue
+			var l := Kit.wrap(s, 15, Pal.CREAM); l.size.x = pop.page.x; v.add_child(l)
+		if word == "": return
+		var b := Kit.button(word, "go", 16); b.name = "Do"; b.custom_minimum_size.y = 52; v.add_child(b); b.pressed.connect(func() -> void: pop.shut(); act.call()))
 
 
 ## Cards in columns, all of one size. When their order changes they slide to their new places.
@@ -62,18 +99,18 @@ class Meter extends Control:
 	func _notification(what: int) -> void: if what == NOTIFICATION_PROCESS: queue_redraw()
 	func _draw() -> void: PageBits.bar(self, Rect2(Vector2.ZERO, size), now_, c)
 static func bar(on: CanvasItem, r: Rect2, v: float, c: Color) -> void:
-	var rad := int(r.size.y / 2.0); on.draw_style_box(Kit.flat(DEEP, rad, Pal.SOFT), r)
+	var rad := int(r.size.y / 2.0); on.draw_style_box(Kit.flat(DEEP, rad, Color.TRANSPARENT if Phone.on else Pal.SOFT), r)
 	if v > 0.0: on.draw_style_box(Kit.flat(c, rad), Rect2(r.position + Vector2(1, 1), Vector2(maxf(r.size.y - 2.0, (r.size.x - 2.0) * v), r.size.y - 2.0)))
-	if v > 0.0 and r.size.y >= 7.0: var w := maxf(r.size.y - 2.0, (r.size.x - 2.0) * v) - rad; if w > rad: on.draw_line(r.position + Vector2(rad, 2.0 + r.size.y * 0.14), r.position + Vector2(w, 2.0 + r.size.y * 0.14), Color(1, 1, 1, 0.34), maxf(1.0, r.size.y * 0.15))        # a little light on it
+	if v > 0.0 and r.size.y >= 7.0 and not Phone.on: var w := maxf(r.size.y - 2.0, (r.size.x - 2.0) * v) - rad; if w > rad: on.draw_line(r.position + Vector2(rad, 2.0 + r.size.y * 0.14), r.position + Vector2(w, 2.0 + r.size.y * 0.14), Color(1, 1, 1, 0.34), maxf(1.0, r.size.y * 0.15))        # a little light on it
 
 
 ## One choice out of a few, side by side in one frame.
 class Choice extends PanelContainer:
 	func _init(names: Array, on: int, act: Callable) -> void:
-		add_theme_stylebox_override("panel", Kit.flat(PageBits.DEEP, 8, Pal.LINE, 3, 3)); size_flags_vertical = SIZE_SHRINK_CENTER; var h := Kit.row(2); add_child(h)
+		add_theme_stylebox_override("panel", Kit.flat(PageBits.DEEP, 8, Color.TRANSPARENT if Phone.on else Pal.LINE, 3, 3)); size_flags_vertical = SIZE_SHRINK_CENTER; var h := Kit.row(2); add_child(h)
 		for i in names.size():
 			var b := Kit.button(names[i], "soft" if i == on else "quiet", 14); b.custom_minimum_size = Vector2(58, Phone.tall(32.0, 38.0)); h.add_child(b); b.pressed.connect(func() -> void: act.call(i))
-			for s in ["normal", "hover", "pressed"]: var z := Kit.flat(Pal.HOVER if i == on else Color(1.0, 0.84, 0.84, 0.10 if s == "hover" else 0.0), 6, Pal.GOLD if i == on else Color.TRANSPARENT, 12, 4); b.add_theme_stylebox_override(s, z)
+			for s in ["normal", "hover", "pressed"]: var z := Kit.flat(Pal.HOVER if i == on else Color(1.0, 0.84, 0.84, 0.10 if s == "hover" else 0.0), 6, Pal.GOLD if i == on and not Phone.on else Color.TRANSPARENT, 12, 4); b.add_theme_stylebox_override(s, z)
 
 
 ## A slider from 0 to 100. The arrow keys move it too.
@@ -103,7 +140,7 @@ class Medal extends Control:
 		c = col; queue_redraw(); if get_child_count() > 0: (get_child(0) as RaidBits.Sign).tint(col)
 	func _draw() -> void:
 		var m := size / 2; var r := size.x / 2 - 1.0
-		if plate: draw_circle(m, r, PageBits.DEEP, true, -1, true); draw_circle(m + Vector2(0, r * 0.12), r * 0.86, Pal.CARD, true, -1, true); draw_arc(m, r, 0, TAU, 48, c.lerp(Pal.LINE, 0.45), 1.6, true)
+		if plate: draw_circle(m, r, PageBits.DEEP, true, -1, true); draw_circle(m + Vector2(0, r * 0.12), r * 0.86, Pal.CARD, true, -1, true); if not Phone.on: draw_arc(m, r, 0, TAU, 48, c.lerp(Pal.LINE, 0.45), 1.6, true)
 		if get_child_count() > 0: return
 		if kind.begins_with("e:"): Kit.emblem(self, kind.trim_prefix("e:"), m, size.x / (54.0 if plate else 32.0), c)
 		else: PageBits.glyph(self, kind, m, size.x / (54.0 if plate else 34.0), c)

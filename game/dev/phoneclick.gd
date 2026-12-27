@@ -63,7 +63,7 @@ func look(what: String, top: Node = null) -> void:
 	clear(); await frames(3); var from: Node = top if top else main; var glass_ := safe().grow(1.0); var whole := Rect2(0, 0, main.W, main._tall()).grow(1.0); var all: Array = from.find_children("*", "Control", true, false).filter(Fingers.taps); var seen := {}; var open: Panels = main.panels
 	if open.visible and top == null: all = all.filter(func(c: Control) -> bool: return open.is_ancestor_of(c) or not open.get_global_rect().grow(2.0).encloses(Fingers.seen(c)))        # the page lies over them
 	for c: Control in all: var r := Fingers.seen(c); if r.size.x > 6.0 and r.size.y > 6.0: seen[c] = r
-	ok(seen.size() > 0 or what == "window, credits", what + ": there is something to tap")
+	ok(seen.size() > 0 or what == "window, credits" or what.ends_with(", Bag"), what + ": there is something to tap")
 	if top == null and open.visible: var need := open.body.get_combined_minimum_size().x; ok(need <= open.page.x + 1.0, "%s: the page is not wider than its place, %.0f of %.0f" % [what, need, open.page.x])
 	for c: Control in seen:
 		var r: Rect2 = seen[c]; var full := c.get_global_rect(); ok(glass_.encloses(r), "%s: %s is on the glass %s" % [what, words(c), r]); var list := Fingers.list(c)
@@ -103,11 +103,21 @@ func pulls(what: String, top: Node = null) -> void:
 func old_gear() -> void:
 	var p: GearPage = page(GearPage); var a := p.arm; var road: Array = p.game.road.duplicate(); for n in 2: p.game.road.append({n = n, star = 1, cash = 1.0, bags = 5, at = p.game.now(), first = true, part = 1.0, drops = []})
 	for x: Dictionary in Armory.all: if x.tier < 8: a.own[x.id] = true; (p.game.feature("collection") as Collection).have["item:" + x.id] = 1
-	a.plus.clear(); a.wear_best(); p.look_at_place("weapon"); p.refresh(); await wait(0.3); ok(p.says.visible and p.melt.visible, "improving and melting are there"); ok(p.says.get_line_count() * p.says.get_line_height() <= p.says.size.y + 2.0 if Phone.tall_ else Kit.sans(true).get_string_size(p.says.text, HORIZONTAL_ALIGNMENT_LEFT, -1, p.says.get_theme_font_size("font_size")).x <= p.says.size.x, "the sentence fits"); await look("equipment, improving")
-	a.plus[a.worn.weapon] = 10; p.refresh(); await wait(0.2); await look("equipment, improved"); await press(p.melt); await wait(0.3); ok(p.ask != null, "a tap asks about the old items"); if p.ask: await look("equipment, melting", p.ask); await press(p.ask.no); await wait(0.2); ok(p.ask == null and a.gone.is_empty(), "no is no")
+	a.plus.clear(); a.wear_best(); p.look_at_place("weapon"); p.refresh(); await wait(0.3); ok(p.says.visible and (p.melt.visible or Phone.tall_) and not a.old_items().is_empty(), "improving and melting are there"); ok(p.says.get_line_count() * p.says.get_line_height() <= p.says.size.y + 2.0 if Phone.tall_ else Kit.sans(true).get_string_size(p.says.text, HORIZONTAL_ALIGNMENT_LEFT, -1, p.says.get_theme_font_size("font_size")).x <= p.says.size.x, "the sentence fits"); await look("equipment, improving")
+	a.plus[a.worn.weapon] = 10; p.refresh(); await wait(0.2); await look("equipment, improved"); 
+	if Phone.tall_:        # upright melting is in the sheet with the materials
+		await press(p.find_child("Materials", true, false)); await wait(0.5); await look("equipment, materials", main.pop); await press(main.pop.find_child("melt", true, false))
+	else: await press(p.melt)
+	await wait(0.3); ok(p.ask != null, "a tap asks about the old items"); if p.ask: await look("equipment, melting", p.ask); await press(p.ask.no); await wait(0.2); ok(p.ask == null and a.gone.is_empty(), "no is no")
 	p.game.road = road; p.refresh()
 
 
+## What a calm page keeps behind a tap: each of these opens a sheet that fits, and closes again.
+func behind(on: Node, names: Array, what: String) -> void:
+	if not Phone.tall_: return
+	for n: String in names:
+		var b := on.find_child(n, true, false) as BaseButton; ok(b != null and b.is_visible_in_tree(), "%s: %s is there" % [what, n]); if b == null or not b.is_visible_in_tree(): continue
+		await press(b); await over("%s, %s" % [what, n])
 ## Everything in it, one page after the other, only by tapping.
 func pages() -> void:
 	if only.is_empty() or "yard" in only: await yard()
@@ -149,12 +159,14 @@ func one_page(k: String) -> void:
 				p.turn("members"); await frames(); main._go("yard"); await wait(0.8); main._go("company"); await wait(0.3); p = guild()
 				ok(p.tab == "members", "the guild keeps its tab"); p.turn("members"); await frames(); (p.body as GuildMembers)._invite(true); await over("guild, invite"); (p.body as GuildMembers).open_("p1"); await over("guild, somebody else"); p.editing = true; p._build(); await look("guild, edit"); await pulls("guild, edit"); p.editing = false; p._build()
 			"raid":
-				await look("raid")
+				await look("raid"); if page(RaidFight): await behind(page(RaidFight), ["FightMore"], "raid")
 				for o: Node in main.panels.find_children("*", "", true, false).filter(func(c: Node) -> bool: return c is RaidPanel.Off):
 					o._ask(true); await wait(0.7 if Phone.tall_ else 0.0); await look("raid, call off", main.pop if Phone.tall_ else null)
 					if Phone.tall_: main.pop.shut(false)
 			"gear":
 				for s: String in ["weapon", "ring"]: (page(GearPage) as GearPage).look_at_place(s); await wait(0.2); await look("equipment, " + s); await pulls("equipment, " + s)
+				(page(GearPage) as GearPage).show_sets(); await wait(0.3); await look("equipment, sets"); await behind(page(GearPage), ["Worn", "Best", "Materials"], "equipment")
+				if Phone.tall_: var s: GearSets.Set = (page(GearPage) as GearPage).sets[1]; var small := s.small; (page(GearPage) as GearPage).roll.go(0.0, false); await wait(0.2); await press(s.head); await wait(0.2); ok(s.small != small, "a tap opens or closes a set"); await look("equipment, another set"); GearSets.Set.picked = false
 				await old_gear()
 			"goals":
 				var p: GoalsPanel = (page(GoalsPanel) as GoalsPanel)
@@ -314,7 +326,7 @@ func depths() -> void:
 	d.xp = 700; await wait(0.5); await press(pop.find_child("TabUpgrades", true, false)); await wait(0.4); var one: Button = pop.find_child("Buy", true, false); var had: int = d.delver().points; await press(one); await wait(0.3); ok(d.delver().points == had - 1, "a point is spent")
 	d.progress[d._tasks[0].id] = int(d._tasks[0].of); await wait(0.5); await press(pop.find_child("TabChallenges", true, false)); await wait(0.4); var xp: int = d.xp; await press(pop.find_child("Collect", true, false)); await wait(0.3); ok(d.xp > xp, "a challenge pays")
 	await press(pop.find_child("TabClimb", true, false)); await wait(0.4); var left: int = d.runs; await press(pop.find_child("Times1", true, false)); await wait(0.3); await press(pop.find_child("Begin", true, false)); await wait(0.5); ok(d.run.at == 1 and d.runs == left - 1, "a loot run begins on floor 1")
-	await look("Depths fight", pop); await depth_shot("fight"); depth_fits(pop)
+	await look("Depths fight", pop); await depth_shot("fight"); depth_fits(pop); await behind(pop, ["Bag"], "Depths")
 	var from := int(d.run.at); var turns := 0
 	while d.run.get("at", 0) == from and turns < 12: await press(pop.find_child("Attack", true, false)); await wait(1.0); turns += 1
 	ok(d.run.get("at", 0) == from + 1, "beaten in %d turns, and the next floor is there" % turns); ok((pop.find_child("Note", true, false) as Label).text.contains("Floor 1 cleared"), "it says what that paid")
@@ -324,7 +336,7 @@ func depths() -> void:
 		if q[0] == 5: ok(pop.find_child("Room1", true, false) != null, "two rooms or three"); await press(pop.find_child("Room0", true, false)); await wait(0.4); ok(d.run.at == 6, "a rest leads on")
 		elif q[1]: var many: int = d.run.relics.size(); await press(pop.find_child("Relic_" + str(d.offer()[0].id), true, false)); await wait(0.4); ok(d.run.relics.size() == many + 1 and pop.find_child("Attack", true, false) != null, "a relic, and on")
 	for x: Dictionary in page.get("Depths").data.relics: if not d.has(x.id): d.run.relics.append(x.id)
-	d.run.at = 41; d._fight = null; d._stage(); main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.5); await look("Depths all relics", pop); depth_fits(pop); await depth_shot("relics")
+	d.run.at = 41; d._fight = null; d._stage(); main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.5); await look("Depths all relics", pop); depth_fits(pop); await depth_shot("relics"); await behind(pop, ["Bag"], "Depths with all relics")
 	var auto: Button = pop.find_child("Fight", true, false).toggle; await press(auto); await wait(1.5); ok(d.run.is_empty() or d.run.at > 41 or d._fight.turn > 1, "Auto fights by itself"); if not d.run.is_empty() and pop.find_child("Fight", true, false): pop.find_child("Fight", true, false).auto = false; await wait(0.8)
 	if d.run.is_empty(): d.begin(0); main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.4)
 	await press(pop.find_child("End", true, false)); await wait(0.2); ok(not d.run.is_empty(), "asks before it ends a run"); await press(pop.find_child("End", true, false)); await wait(0.4); ok(d.run.is_empty() and pop.find_child("Begin", true, false) != null, "then it is over")

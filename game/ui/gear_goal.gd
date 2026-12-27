@@ -52,6 +52,9 @@ func refresh() -> void:
 	var n := a.pieces(x.tier); var threshold := 4 if n < 4 else 6
 	progress = "%d/%d worn  %s" % [n, threshold, GearSets.income(x.tier) if threshold == 4 else GearSets.all_three(x.tier)]
 	size.y = 60
+	if Phone.tall_:        # the row itself leads there
+		view.position = Vector2.ZERO; view.size = Vector2(size.x - (84 if chosen else 0), 60); view.text = ""; view.accessibility_name = "View"
+		for s in ["normal", "hover", "pressed", "focus"]: view.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	if not chosen: return
 	var y := 62.0
 	if not a.crafted(item):
@@ -82,7 +85,9 @@ func _draw() -> void:
 	var chosen := page.arm.goal != ""; var left := HORIZONTAL_ALIGNMENT_LEFT
 	draw_style_box(Kit.level("raised" if chosen else "card"), Rect2(Vector2.ZERO, size))
 	GearIcon.tile(self, Rect2(8, 7, 46, 46), item, false, 1)
-	var w := view.position.x - 68; var title := Armory.name_of(item)
+	var w := view.position.x - 68 if not Phone.tall_ else view.size.x - 90
+	if Phone.tall_ and not chosen: draw_polyline(PackedVector2Array([Vector2(size.x - 19, 25), Vector2(size.x - 14, 30), Vector2(size.x - 19, 35)]), Pal.MUTED, 2.0, true)
+	var title := Armory.name_of(item)
 	var caption := "Goal" if chosen else "Closest"
 	var fs := 16 if Kit.sans(true).get_string_size(title, left, -1, 16).x <= w else 14
 	draw_string(Kit.sans(true), Vector2(62, 24), title, left, w, fs, Pal.CREAM)

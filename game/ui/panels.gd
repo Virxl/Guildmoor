@@ -327,11 +327,12 @@ class Backing extends StyleBox:
 	func _init(of := Pal.AREAS.settings as Color, r := 0) -> void: c = of; round_ = r
 	func _draw(ci: RID, r: Rect2) -> void:
 		if round_ > 0: _shoulders(ci, r); return
+		if Phone.on: Kit.flat(Pal.PAGE, 0).draw(ci, r); return
 		Kit.flat(Color(0, 0, 0, 0.35), 9).draw(ci, r.grow(6)); Kit.flat(Pal.PAGE, 5).draw(ci, r); var a := Color(Color("bf3840").lerp(c, 0.55), 0.20); var b := Color(a, 0.0); var x := r.position + Vector2(1, 1); var e := r.end.x - 1.0
 		RenderingServer.canvas_item_add_polygon(ci, PackedVector2Array([x, Vector2(e, x.y), Vector2(e, x.y + LIGHT), x + Vector2(0, LIGHT)]), PackedColorArray([a, a, b, b]))
 		RenderingServer.canvas_item_add_texture_rect_region(ci, Rect2(x - Vector2(r.size.x * 0.10, 0), Vector2(r.size.x * 0.60, LIGHT)).intersection(r), Pal.glow_tex().get_rid(), Rect2(22, 64, 106, 64), Color(c, 0.15))        # the lower half of a soft light
 		if not Phone.on: var line := Kit.flat(Color(0, 0, 0, 0), 5, Color(Pal.GOLD, 0.8)); line.draw_center = false; line.draw(ci, r)
 	func _shoulders(ci: RID, r: Rect2) -> void:
 		var s := Kit.flat(Color(0, 0, 0, 0.30), round_ + 5); s.corner_radius_bottom_left = 0; s.corner_radius_bottom_right = 0; s.draw(ci, Rect2(r.position - Vector2(0, 5), r.size + Vector2(0, 5)))
-		s = Kit.flat(Pal.PAGE, round_, Color(Pal.GOLD, 0.8)); s.corner_radius_bottom_left = 0; s.corner_radius_bottom_right = 0; s.set_border_width_all(0); s.border_width_top = 2; s.draw(ci, r)
+		s = Kit.flat(Pal.PAGE, round_, Pal.LINE if Phone.on else Color(Pal.GOLD, 0.8)); s.corner_radius_bottom_left = 0; s.corner_radius_bottom_right = 0; s.set_border_width_all(0); s.border_width_top = 1 if Phone.on else 2; s.draw(ci, r); if Phone.on: return
 		var a := Color(Color("bf3840").lerp(c, 0.55), 0.16); var b := Color(a, 0.0); var x := r.position + Vector2(0, round_); RenderingServer.canvas_item_add_polygon(ci, PackedVector2Array([x, x + Vector2(r.size.x, 0), x + Vector2(r.size.x, LIGHT), x + Vector2(0, LIGHT)]), PackedColorArray([a, a, b, b]))
