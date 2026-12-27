@@ -243,7 +243,7 @@ class Hero extends Control:
 		if Phone.tall_:
 			words.position = Vector2(12, 8); words.get_child(0).add_theme_font_size_override("font_size", 22)
 		band = Control.new(); band.mouse_filter = MOUSE_FILTER_IGNORE; add_child(band); band.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE); band.offset_left = 24; band.offset_right = -24; band.offset_top = -under; band.offset_bottom = 0
-		var rim := Control.new(); rim.set_anchors_preset(PRESET_FULL_RECT); rim.mouse_filter = MOUSE_FILTER_IGNORE; add_child(rim); rim.draw.connect(func() -> void: var s := Kit.flat(Color(0, 0, 0, 0), 6, Color("8c7641")); s.draw_center = false; rim.draw_style_box(s, Rect2(Vector2.ZERO, rim.size)))
+		var rim := Control.new(); rim.set_anchors_preset(PRESET_FULL_RECT); rim.mouse_filter = MOUSE_FILTER_IGNORE; add_child(rim); if not Phone.on: rim.draw.connect(func() -> void: var s := Kit.flat(Color(0, 0, 0, 0), 6, Color("8c7641")); s.draw_center = false; rim.draw_style_box(s, Rect2(Vector2.ZERO, rim.size)))
 	## One line: a sign and words.
 	func line(sign_: Control, s: String, c := Pal.CREAM, z := 17) -> Label:
 		var h := Kit.row(9); h.mouse_filter = MOUSE_FILTER_IGNORE; words.add_child(h); return add_to(h, sign_, s, c, z)

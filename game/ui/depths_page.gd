@@ -65,7 +65,7 @@ func _list(gap := 8) -> VBoxContainer:
 
 func _camp() -> void:
 	auto = false; busy = false; news = ""
-	var h := Kit.row(8); add_child(h); _title(h, Depths.words.title, told.level % (depths.level() + 1), Pal.GOLD_L)
+	var h := Kit.row(8); add_child(h); _title(h, Depths.words.title, told.level % (depths.level() + 1) if not Phone.tall_ else "" if depths.record < 1 else told.best % depths.best if depths.best else told.fresh, Pal.GOLD_L if not Phone.tall_ else Pal.MUTED)
 	var row := Kit.row(18); var strip := PageBits.Strip.new(row); strip.custom_minimum_size.y = 44; add_child(strip)
 	for k in TABS:
 		var t := GoalsPanel.Tab.new(told.tabs[k], k == tab); t.name = "Tab" + k.capitalize(); t.add_theme_font_size_override("font_size", 20); t.custom_minimum_size.y = 44; row.add_child(t); tabs[k] = t; t.put(_waits(k))
@@ -78,18 +78,25 @@ func _camp() -> void:
 
 func _climb() -> void:
 	var d := depths; var best := d.best
-	if d.record > 0: _line(self, told.best % best if best else told.fresh, 17, Pal.CREAM, true).name = "Best"; var bar := PageBits.Meter.new(10, Pal.GOLD); bar.put(best / 100.0, true); add_child(bar)
+	if d.record > 0 and not Phone.tall_: _line(self, told.best % best if best else told.fresh, 17, Pal.CREAM, true).name = "Best"; var bar := PageBits.Meter.new(10, Pal.GOLD); bar.put(best / 100.0, true); add_child(bar)
 	var v := _list()
 	if not d.last.is_empty(): _result(v)
 	elif d.record == 0: for s: String in told.how: _line(v, s)
 	if d.thanks != "": _line(v, d.thanks, 15, Pal.GOLD_L)
 	var here: Control = null; var all := d.milestones()
+	var rest: VBoxContainer = Kit.col(8) if Phone.tall_ else null; var later := 0        # upright: what pays now, the zone you are in and the one after it. The others unfold
 	for i in all.size():
-		var m: Dictionary = all[i]; var z := ZoneRow.new(d, m, i, best, told); v.add_child(z); if best / Depths.ZONE == i: here = z
+		var m: Dictionary = all[i]; var z := ZoneRow.new(d, m, i, best, told); var near: bool = (m.done and not m.got) or (i >= best / Depths.ZONE and i <= best / Depths.ZONE + 1)
+		if rest and not near: rest.add_child(z); later += 1
+		else: v.add_child(z)
+		if best / Depths.ZONE == i: here = z
 		if m.done and not m.got: z.add_collect(func() -> void: if d.collect_milestone(m.floor).ok: Phone.buzz("good"); panels.wants.emit("save", null); _keep("coin"))
-	if best >= Depths.ZONE and d.last.is_empty(): _bring.call_deferred(here)
+	if rest and later: v.add_child(PageBits.Fold.new("zones", Kit.text(told.zones % later, 16, Pal.CREAM, "bold"), rest))
+	elif rest: rest.queue_free()
+	elif best >= Depths.ZONE and d.last.is_empty(): _bring.call_deferred(here)
 	var foot := Kit.col(7); add_child(foot); var most := 0 if d.fresh() else mini(Depths.TIMES, d.runs); times = clampi(times, 0, most)
-	if d.record > 0:
+	if d.record > 0 and Phone.tall_: _uses(foot, most)
+	elif d.record > 0:
 		var have: String = told.have % [d.runs, d.cap()] if d.runs <= d.cap() else told.have_many % d.runs
 		_line(foot, (told.all_new + "\n" if d.fresh() else told.loot + " ") + have, 14).name = "Loot"
 		var row := Kit.row(8); if not d.fresh(): foot.add_child(row)
@@ -98,6 +105,15 @@ func _climb() -> void:
 			b.pressed.connect(func() -> void: times = n; _keep("tick"))
 	var go := Kit.button(told.begin, "go", 18); go.name = "Begin"; go.custom_minimum_size.y = 56; foot.add_child(go)
 	go.pressed.connect(func() -> void: if d.begin(times): times = 0; panels.wants.emit("save", null); Phone.buzz("buy"); _show("page"))
+
+## Upright: how many loot runs the next one uses, in one row. A tap on the words says what they are.
+func _uses(foot: Control, most: int) -> void:
+	var d := depths; var have: String = told.have % [d.runs, d.cap()] if d.runs <= d.cap() else told.have_many % d.runs; var row := Kit.row(4); foot.add_child(row)
+	var two := Kit.col(0); var one := Kit.text(told.new_pays if d.fresh() else told.runs, 15, Pal.CREAM if not d.fresh() else Pal.MUTED, "bold" if not d.fresh() else "sans"); one.name = "Loot"; two.add_child(one); if not d.fresh(): two.add_child(Kit.text(told.left % d.runs, 14, Pal.MUTED))
+	var o := PageBits.Open.new(two, 46.0); o.name = "LootMore"; o.size_flags_horizontal = SIZE_EXPAND_FILL; row.add_child(o); o.pressed.connect(func() -> void: PageBits.about(panels, told.runs, [told.all_new if d.fresh() else told.loot, have, told.level % (d.level() + 1)]))
+	for n in 0 if d.fresh() else Depths.TIMES + 1:
+		var b := Kit.button(str(n), "pay" if n == times else "quiet", 16); b.name = "Times%d" % n; b.custom_minimum_size = Vector2(46, 46); b.disabled = n > most; row.add_child(b)
+		b.pressed.connect(func() -> void: times = n; _keep("tick"))
 
 ## The same view again, where the list was.
 func _keep(sound: String) -> void:
@@ -128,7 +144,7 @@ class ZoneRow extends PanelContainer:
 	func _init(d: Depths, m: Dictionary, i: int, best: int, words_: Dictionary) -> void:
 		says = words_
 		var z: Dictionary = Depths.data.zones[i]; var won: bool = best >= m.floor; far = best < i * Depths.ZONE; mouse_filter = MOUSE_FILTER_IGNORE; name = "Zone%d" % i
-		var known: bool = d.record >= i * Depths.ZONE; var box := PageBits.lit(8, 7); if not won and not far: box.frame = Color(z.tint)
+		var known: bool = d.record >= i * Depths.ZONE; var box := PageBits.lit(8, 7); if not won and not far and not Phone.on: box.frame = Color(z.tint)
 		add_theme_stylebox_override("panel", box); add_child(line)
 		var s := Scene.new(z, {kind = "guardian", monster = z.kind} if known else {kind = "dark"}, false); s.custom_minimum_size = Vector2(76, 62); s.size_flags_horizontal = SIZE_SHRINK_BEGIN; line.add_child(s)
 		var v := Kit.col(0); v.size_flags_horizontal = SIZE_EXPAND_FILL; v.alignment = BoxContainer.ALIGNMENT_CENTER; line.add_child(v)
@@ -193,7 +209,8 @@ func _journal() -> void:
 
 func _run() -> void:
 	var d := depths; var r := d.run; var z := Depths.zone(r.at); var h := Kit.row(8); add_child(h); _title(h, told.floor % r.at, z.name, Color(z.tint))
-	var end := Kit.button(told.end, "soft", 15); end.name = "End"; end.custom_minimum_size = Vector2(104, 46); h.add_child(end); var sure := [false]
+	if Phone.on: var bag := Kit.button(told.bag, "soft", 15); bag.name = "Bag"; bag.custom_minimum_size = Vector2(72, 46); h.add_child(bag); bag.pressed.connect(_bag)
+	var end := Kit.button(told.end, "soft" if not Phone.on else "quiet", 15); end.name = "End"; end.custom_minimum_size = Vector2(104, 46); h.add_child(end); var sure := [false]
 	end.pressed.connect(func() -> void:
 		if busy: return
 		if not sure[0]:
@@ -201,7 +218,8 @@ func _run() -> void:
 			sure[0] = true; end.text = told.sure; Kit.paint(end, "pay"); return
 		d.finish(); auto = false; panels.wants.emit("save", null); _show("page"))
 	add_child(Steps.new(r.at, Color(z.tint)))
-	var line: String = r.note if r.note != "" else news; var l := _line(self, line if line != "" else told.in_bag % _loot(r) if r.gold > 0 or not r.bag.is_empty() else told.go_on, 15, WATER if r.note != "" else Pal.GOLD_L if news != "" else Pal.MUTED); l.name = "Note"; _carried(l)
+	var line: String = r.note if r.note != "" else news; var l := _line(self, line if line != "" else told.in_bag % _loot(r) if r.gold > 0 or not r.bag.is_empty() else told.go_on, 15, WATER if r.note != "" else Pal.GOLD_L if news != "" else Pal.MUTED); l.name = "Note"; if not Phone.on: _carried(l)
+	elif line == "": l.visible = r.at < 2        # what you found is in the bag
 	match str(r.stage):
 		"fight": _fight()
 		"room": _rooms()
@@ -217,7 +235,7 @@ func _fight() -> void:
 
 func _pause_low() -> void:
 	if view.auto and depths.auto_stop(false) == "low":
-		view.auto = false; $Note.text = told.stop.low; $Note.add_theme_color_override("font_color", ROSE)
+		view.auto = false; $Note.show(); $Note.text = told.stop.low; $Note.add_theme_color_override("font_color", ROSE)
 ## The rules answer first, then it is shown, and then comes the next floor.
 func _act(what: String) -> void:
 	if busy or view == null: return
@@ -232,7 +250,21 @@ func _act(what: String) -> void:
 	auto = v.carry and stop == ""
 	news = "" if out.n == 0 and out.gold <= 0 else told.found_mat % [floor_, out.n, Armory.name_of(out.mat)] if out.n > 0 else told.found_gold % [floor_, Kit.cash(out.gold)]
 	Phone.buzz("hard" if out.over and not out.won else "good" if guard else "hit"); _show("goal" if guard or (out.over and out.won) else "coin" if news != "" else "")
-	if stop != "": $Note.text = told.stop[stop]; $Note.add_theme_color_override("font_color", ROSE if stop == "low" else Pal.GOLD_L)
+	if stop != "": $Note.show(); $Note.text = told.stop[stop]; $Note.add_theme_color_override("font_color", ROSE if stop == "low" else Pal.GOLD_L)
+
+## On a phone: what you found and carry, and what to know about the one in front of you.
+func _bag() -> void:
+	if busy: return
+	if view: view.auto = false
+	var d := depths; var r := d.run; panels.sheet(told.bag, "", func(v: VBoxContainer, pop: Panels) -> void:
+		var list := Kit.col(12); list.size_flags_horizontal = SIZE_EXPAND_FILL; var say := func(s: String, c: Color) -> void: var l := Kit.wrap(s, 15, c); l.size.x = pop.page.x; list.add_child(l)
+		say.call(told.in_bag % _loot(r) if r.gold > 0 or not r.bag.is_empty() else told.empty, Pal.CREAM)
+		if r.stage == "fight" and d.fight(): var f := d.fight(); say.call(told.foe % [d.foe_name(r.at), FightView.words.bars[f.it.weak].name], Pal.CREAM); say.call(told.moves % [roundi(100 * (1.0 - Fight.GUARD)), Kit.num(roundf(f.you.most * Fight.POTION))], Pal.MUTED)
+		for id_: String in r.relics:
+			var x := Depths.relic(id_); var h := Kit.row(12); h.name = "Has_" + id_; list.add_child(h); var icon := Relic.new(id_, true); icon.custom_minimum_size = Vector2(44, 44); h.add_child(icon)
+			var w := Kit.col(0); w.size_flags_horizontal = SIZE_EXPAND_FILL; w.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(w); w.add_child(Kit.text(x.name, 16, Pal.CREAM, "bold")); var t := Kit.wrap(x.text, 14, Pal.MUTED); t.size.x = pop.page.x - 60.0; w.add_child(t)
+		if r.relics.size() > 4: v.add_child(pop._scroll(list, minf(pop.page.y - 60.0, 480.0)))
+		else: v.add_child(list))
 
 func _health() -> void:
 	var h := depths.health(); var m := FightView.Meter.new(told.you, true); m.put(h.hp, h.most, told.potions % depths.run.potions if depths.run.potions != 1 else told.potion); add_child(m)

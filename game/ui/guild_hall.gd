@@ -18,12 +18,11 @@ func setup(p: GuildPage, room: Vector2) -> void:
 
 func _upright(room: Vector2) -> void:
 	var v := Kit.col(10); add_child(GuildBits.scroll(page.panels, v))
-	var h := Kit.row(8); v.add_child(h); h.add_child(Kit.text(u.together, 20, Pal.CREAM, "serif")); h.add_child(Kit.push()); total = Kit.text("", 16, GuildBits.YOU, "bold"); h.add_child(GuildBits.middle(total))
-	parts = Kit.row(8); h.add_child(parts); GuildBits.told(parts, GuildBits.YOU, u.yours_part); GuildBits.told(parts, GuildBits.THEY, u.others_part)
+	total = Kit.text(""); total.hide(); v.add_child(total); parts = Kit.row(8); parts.hide(); v.add_child(parts)        # each building says its own level, and who gave is in its sheet
 	var grid := GridContainer.new(); grid.columns = 2 if room.x >= 640 else 1; grid.add_theme_constant_override("h_separation", 10); grid.add_theme_constant_override("v_separation", 10); v.add_child(grid)
 	for k in Hall.N:
 		var c := Card.new(self, k, Vector2.ZERO); cards.append(c); grid.add_child(GuildBits.wide(c))
-	log_ = GuildLog.new(page, u.lately_hall, u.quiet_hall, ["gave", "built"]); v.add_child(GuildBits.pane(log_))
+	log_ = GuildLog.new(page, "", u.quiet_hall, ["gave", "built"]); log_.get_child(0).hide(); v.add_child(GuildBits.pane(PageBits.Fold.new("donations", Kit.text(u.lately_hall, 16, Pal.CREAM, "bold"), log_), 12, 4))
 
 
 func _watch() -> void:
@@ -51,7 +50,7 @@ func donate(k: int) -> bool:
 
 func refresh(first := false) -> void:
 	for c in cards: c.refresh(first)
-	var n := hall.levels(); GuildBits.say(total, u.level_one if n == 1 else u.levels % n); parts.visible = not page.alone(); log_.refresh(first)
+	var n := hall.levels(); GuildBits.say(total, u.level_one if n == 1 else u.levels % n); parts.visible = not page.alone() and not Phone.tall_; log_.refresh(first)
 
 
 ## The button: the word and the price. Held down it goes on, until a level is reached.
@@ -68,7 +67,11 @@ class Give extends Button:
 		if not is_visible_in_tree(): held = -1.0; return
 		held += minf(d, 0.1); if held > 0.45: held -= 0.16; ran = true; gave.emit()
 	func _draw() -> void:
-		var c := Pal.CREAM if can else Pal.MUTED; var y := size.y / 2 + 5.5; draw_string(Kit.sans(true), Vector2(13, y), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, c); Kit.priced(self, Vector2(size.x - 13, y), cost, 15, c, 1.0 if can else 0.7)
+		var c := Pal.CREAM if can else Pal.MUTED; var y := size.y / 2 + 5.5
+		if size.x < 140.0:        # the word over the price
+			draw_string(Kit.sans(true), Vector2(0, y - 10), word, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, c); var pw := Kit.sans(true).get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 18.0; Kit.priced(self, Vector2((size.x + pw) / 2, y + 10), cost, 14, c, 1.0 if can else 0.7)
+		else: draw_string(Kit.sans(true), Vector2(13, y), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, c); Kit.priced(self, Vector2(size.x - 13, y), cost, 15, c, 1.0 if can else 0.7)
+		if Phone.on: return
 		if not can: draw_rect(Rect2(5, size.y - 5, size.x - 10, 2), Pal.DEEP); draw_rect(Rect2(5, size.y - 5, (size.x - 10) * near, 2), GuildBits.YOU)
 
 
@@ -81,9 +84,11 @@ class Card extends PanelContainer:
 		var t := RaidBits.short(Kit.text(Hall.name_(k), 17 if big else 15, Pal.CREAM, "bold")); t.size_flags_horizontal = SIZE_EXPAND_FILL; level = Kit.text("", 14, GuildBits.YOU, "bold"); level.size_flags_vertical = SIZE_SHRINK_CENTER; now_ = Kit.wrap("", 15 if big else 14, Pal.CREAM); next = Kit.wrap("", 14, Pal.MUTED); for l: Label in [now_, next]: l.add_theme_constant_override("line_spacing", -3)
 		var w := Kit.col(0); w.size_flags_vertical = SIZE_EXPAND_FILL; var h := Kit.row(9)
 		if Phone.tall_:
-			low = false; thumb = Thumb.new(pic, Vector2(78, 62)); thumb.radius = 5.0
-			var top := Kit.row(10); w.add_child(top); top.add_child(GuildBits.middle(thumb)); var info := Kit.col(0); top.add_child(GuildBits.wide(info)); h.add_child(t); h.add_child(level); info.add_child(h)
-			t.add_theme_font_size_override("font_size", 17); info.add_child(now_); info.add_child(next); w.add_child(Kit.gap(0, 6))
+			low = false; thumb = Thumb.new(pic, Vector2(64, 52)); thumb.radius = 5.0; var row := Kit.row(10); v.add_child(Kit.pad(row, 12, 12, 12, 12)); var left := Kit.row(12)
+			left.add_child(GuildBits.middle(thumb)); var info := Kit.col(3); info.alignment = BoxContainer.ALIGNMENT_CENTER; left.add_child(GuildBits.wide(info)); h.add_child(t); h.add_child(level); level.add_theme_color_override("font_color", Pal.MUTED); info.add_child(h); info.add_child(now_); now_.add_theme_font_size_override("font_size", 14); bar = GuildBits.Shares.new(7.0); info.add_child(bar)
+			var o := PageBits.Open.new(left); o.name = "HallMore"; o.pressed.connect(_about); row.add_child(o); give = Give.new(52.0, u.donate); give.custom_minimum_size.x = 112; give.gave.connect(_give); row.add_child(GuildBits.middle(give)); full = PageBits.mark(u.full, true); row.add_child(GuildBits.middle(full))
+			var aside := Kit.gap(); aside.hide(); v.add_child(aside); share = Kit.row(0); you = Kit.text(""); they = Kit.text(""); others = Kit.text(""); for c: Control in [next, share, you, they, others]: aside.add_child(c)
+			plate = Up.new(self, z); add_child(plate); w.free(); return
 		elif big: thumb = Thumb.new(pic, Vector2(z.x - 2.0, minf(pic_h, 200.0))); thumb.radius = 6.0; thumb.round_bottom = false; v.add_child(thumb); h.add_child(t); h.add_child(level); w.add_child(h); w.add_child(Kit.gap(0, 3))
 		else: thumb = Thumb.new(pic, Vector2(52, 39)); thumb.radius = 4.0; h.add_child(thumb); h.add_child(GuildBits.wide(GuildBits.pair(t, level))); w.add_child(h); w.add_child(Kit.gap(0, 4 if not low else 2))
 		v.add_child(Kit.pad(w, px, 8 if not low else 7, px, px if not low else 8)); (v.get_child(-1) as Control).size_flags_vertical = SIZE_EXPAND_FILL
@@ -91,14 +96,17 @@ class Card extends PanelContainer:
 		w.add_child(PageBits.down()); bar = GuildBits.Shares.new(20.0 if not low else 18.0); w.add_child(bar)
 		share = Kit.row(6); share.custom_minimum_size.y = 24; w.add_child(share); you = GuildBits.told(share, GuildBits.YOU); share.add_child(Kit.gap(6)); they = Kit.row(6); share.add_child(they); others = GuildBits.told(they, GuildBits.THEY); w.add_child(Kit.gap(0, 5))
 		var tall := 48.0 if Phone.tall_ else 42.0 if Phone.on else 38.0 if big else 34.0 if not low else 32.0; give = Give.new(tall, u.donate); give.gave.connect(_give); w.add_child(give); full = PageBits.mark(u.full, true); full.custom_minimum_size.y = tall; w.add_child(full); PageBits.through(v); plate = Up.new(self, z); add_child(plate)
-	func _look() -> void: var s := PageBits.lit(1, 1, Pal.CARD.lerp(Color("5e5255"), glow * 0.6), Pal.LINE.lerp(Color("ffe2a0"), glow)); add_theme_stylebox_override("panel", s)
+	func _look() -> void:
+		var s := PageBits.lit(1, 1, Pal.CARD.lerp(Color("5e5255"), glow * 0.6), Pal.LINE.lerp(Color("ffe2a0"), glow)); if Phone.on: s.bg = Color("1e1a1c").lerp(Color("5e5255"), glow * 0.6); s.frame = Color(Color("ffe2a0"), glow)
+		add_theme_stylebox_override("panel", s)
+	func _about() -> void: PageBits.about(tab.page.panels, Hall.name_(k), ["%s. %s" % [level.text, now_.text] if level.text != "" else now_.text, next.text, "%s, %s, %s" % [bar.says, you.text.to_lower(), others.text.to_lower()] if bar.visible and not tab.page.alone() else bar.says if bar.visible else "", tooltip_text])
 	func _give() -> void: if not tab.donate(k): give.held = -1.0
 	func refresh(first := false) -> void:
 		var g := hall.state(); var top := hall.full(k)
 		if version != g.version or first:
 			version = g.version; var l := hall.level(k); var u := tab.u; var n := hall.need(k); var a := hall.mine(k); var b := hall.others(k); var one := tab.page.alone() and b == 0
-			GuildBits.say(level, u.level % l if l > 0 else "" if big else str(u.nothing)); level.add_theme_color_override("font_color", GuildBits.YOU if l > 0 else Pal.FAINT); GuildBits.say(now_, hall.now_(k)); now_.visible = l > 0 or big; now_.add_theme_color_override("font_color", Pal.CREAM if l > 0 else Pal.FAINT); GuildBits.say(next, hall.then_(k)); next.visible = not top; give.visible = not top; full.visible = top; bar.visible = not top
-			bar.put(a / float(n), b / float(n), u.of % [a + b, n], first or not motion() or l != last); GuildBits.say(you, u.you_gave % a); GuildBits.say(others, u.others_gave % b); share.visible = not top and not low and not one
+			GuildBits.say(level, u.level % l if l > 0 else "" if big else str(u.nothing)); level.add_theme_color_override("font_color", Pal.MUTED if Phone.tall_ and l > 0 else GuildBits.YOU if l > 0 else Pal.FAINT); GuildBits.say(now_, hall.now_(k)); now_.visible = l > 0 or big; now_.add_theme_color_override("font_color", Pal.CREAM if l > 0 else Pal.FAINT); GuildBits.say(next, hall.then_(k)); next.visible = not top; give.visible = not top; full.visible = top; bar.visible = not top
+			bar.put(a / float(n), b / float(n), u.of % [a + b, n], first or not motion() or l != last); GuildBits.say(you, u.you_gave % a); GuildBits.say(others, u.others_gave % b); share.visible = not top and not low and not one; if Phone.tall_: next.visible = true
 			tooltip_text = u.tip_full % Hall.name_(k) if top else u.tip % [l + 1, n]; last = l
 		if not top: var p := hall.price(k); give.put(Kit.cost(p), hall.can_pay(k), hall.game.rules.bank / p)
 	func motion() -> bool: return tab.page.motion()

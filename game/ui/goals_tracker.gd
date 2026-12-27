@@ -38,6 +38,8 @@ func _press() -> void:
 
 ## Four times a second.
 func tick() -> void:
+	_look(); if Phone.on: visible = false        # the dot on the tab Goals says it, and Collect all is the first thing there
+func _look() -> void:
 	var list := goals.list(); var done := list.filter(func(g: Dictionary) -> bool: return g.done)
 	ready_ = done.size(); visible = not list.is_empty(); mouse_filter = MOUSE_FILTER_STOP if main.watching.is_empty() else MOUSE_FILTER_IGNORE
 	var kept: Collection = game.feature("collection"); log_ = done.is_empty() and kept.open() and not kept.waiting().is_empty() and main.opener != "goals"

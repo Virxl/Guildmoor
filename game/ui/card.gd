@@ -6,7 +6,14 @@ class_name StationCard
 class Plaque extends Button:
 	var title := ""; var help := ""; var v := 0.0; var done := false
 	var later := Kit.button("Hide hints" if Phone.on else Hud.words.goals.later, "soft", 14)        # for a step nobody has to do now
-	func _init() -> void: custom_minimum_size = Vector2(540, 74); focus_mode = FOCUS_NONE; mouse_default_cursor_shape = CURSOR_POINTING_HAND; size_flags_vertical = SIZE_SHRINK_CENTER; add_theme_stylebox_override("normal", Kit.panel()); add_theme_stylebox_override("hover", Kit.panel(true)); add_theme_stylebox_override("pressed", Kit.panel()); var ring := Kit.flat(Color(0, 0, 0, 0), 6, Pal.CREAM); ring.draw_center = false; add_theme_stylebox_override("focus", ring); add_child(Kit.Trim.new()); (get_child(0) as Control).set_anchors_preset(PRESET_FULL_RECT); later.visible = false; later.focus_mode = FOCUS_NONE; add_child(later); resized.connect(_fit)
+	func _init() -> void:
+		custom_minimum_size = Vector2(540, 74); focus_mode = FOCUS_NONE; mouse_default_cursor_shape = CURSOR_POINTING_HAND; size_flags_vertical = SIZE_SHRINK_CENTER; add_theme_stylebox_override("normal", Kit.panel()); add_theme_stylebox_override("hover", Kit.panel(true)); add_theme_stylebox_override("pressed", Kit.panel()); var ring := Kit.flat(Color(0, 0, 0, 0), 6, Pal.CREAM); ring.draw_center = false; add_theme_stylebox_override("focus", ring); add_child(Kit.Trim.new()); (get_child(0) as Control).set_anchors_preset(PRESET_FULL_RECT); if Phone.on: _plain()
+		later.visible = false; later.focus_mode = FOCUS_NONE; add_child(later); resized.connect(_fit)
+	func _plain() -> void:
+		(get_child(0) as Control).visible = false
+		for n in ["normal", "hover", "pressed"]: add_theme_stylebox_override(n, Kit.flat(Color(Pal.PAGE, 0.86), 12))
+	## The shortcut is as wide as its words.
+	func slim() -> Vector2: return Vector2(46.0 + Kit.sans(true).get_string_size(title.trim_prefix("Next   "), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 44.0)
 	func _fit() -> void:
 		later.size = Vector2(100, 46) if Phone.on else Vector2(70, 34)
 		later.position = Vector2(size.x - later.size.x - 8.0, (size.y - later.size.y) / 2.0)
@@ -26,9 +33,8 @@ class Plaque extends Button:
 	## On a phone it is only as wide as the town beside the upgrades, so the help has two lines.
 	func _narrow() -> void:
 		if help == "" and title.begins_with("Next   "):
-			draw_string(Kit.sans(true), Vector2(16, 30), "Next", HORIZONTAL_ALIGNMENT_LEFT, 50, 16, Pal.GOLD_L)
-			draw_string(Kit.sans(true), Vector2(68, 30), Kit.cut(title.substr(7), size.x - 106, 16, true), HORIZONTAL_ALIGNMENT_LEFT, size.x - 106, 16, Pal.CREAM)
-			var tip := Vector2(size.x - 17, 24)
+			draw_string(Kit.sans(true), Vector2(14, 28), Kit.cut(title.substr(7), size.x - 44, 16, true), HORIZONTAL_ALIGNMENT_LEFT, size.x - 44, 16, Pal.CREAM)
+			var tip := Vector2(size.x - 14, 22)
 			draw_polyline(PackedVector2Array([tip + Vector2(-5, -6), tip, tip + Vector2(-5, 6)]), Pal.GOLD_L, 2.0, true)
 			return
 		var m := Vector2(26, 27); var x := 50.0; var w := size.x - x - (116.0 if later.visible else 14.0); draw_circle(m, 14.0, Pal.DEEP, true, -1, true); draw_arc(m, 14.0, 0, TAU, 40, Pal.GOOD if done else Pal.LINE, 2.4, true)

@@ -132,7 +132,7 @@ func refresh(first := false) -> void:
 	if not body is GuildForm: body.call("refresh", first)
 	if not had: (words.find as GuildBits.Tab).put(tab != "find" and not (guild.invitations().is_empty() and guild.waiting.is_empty())); return
 	head.refresh(first); if purse: GuildBits.say(purse, Kit.num(guild.coins()))
-	var on := {clan = guild.chests() > 0 or not guild.waiting.is_empty() or guild.patrol_full() or not guild.wanting().is_empty(), hall = not hall.fresh().is_empty(), members = guild.state().officer(me()) and not guild.asking().is_empty(), chat = guild.unread() > 0}; for k: String in on: (words[k] as GuildBits.Tab).put(tab != k and on[k])
+	var on := {clan = guild.chests() > 0 or not guild.waiting.is_empty() or guild.patrol_full() or not guild.wanting().is_empty(), hall = not Phone.on and not hall.fresh().is_empty(), members = guild.state().officer(me()) and not guild.asking().is_empty(), chat = guild.unread() > 0}; for k: String in on: (words[k] as GuildBits.Tab).put(tab != k and on[k])
 	var l := guild.state().level(); if l != guild.log_seen: var was := guild.log_seen; guild.log_seen = l; if was > 0 and l > was: head.rise(l, was)
 
 
@@ -186,20 +186,20 @@ class Head extends PanelContainer:
 		if p.panels.fixed == Vector2.ZERO: page._close(h)
 		add_child(string); up = Up.new(); add_child(up)
 	func _upright(p: GuildPage) -> void:
-		page = p; var s := PageBits.lit(12, 8); s.frame = Pal.GOLD_D; add_theme_stylebox_override("panel", s)
-		var v := Kit.col(4); add_child(v); var h := Kit.row(10); v.add_child(h)
-		banner = GuildCrest.new(Vector2(42, 60)); h.add_child(banner)
+		page = p; add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var v := Kit.col(8); var h := Kit.row(12)        # v unfolds under the banner with a tap
+		banner = GuildCrest.new(Vector2(36, 52)); h.add_child(banner)
 		var info := Kit.col(3); h.add_child(GuildBits.middle(GuildBits.wide(info)))
 		name_ = RaidBits.short(Kit.text("", 21, Pal.CREAM, "serif")); var title := GuildMarks.Name.new(name_); marks = title.marks; info.add_child(title)
 		var row := Kit.row(8); info.add_child(row); level = Kit.text("", 15, GuildBits.YOU, "bold"); row.add_child(level)
-		bar = PageBits.Meter.new(11.0, GuildBits.YOU); bar.motion = p.motion(); row.add_child(GuildBits.wide(bar))
-		renown = Kit.text("", 14, Pal.MUTED); row.add_child(GuildBits.middle(renown))
+		bar = PageBits.Meter.new(7.0, GuildBits.YOU); bar.motion = p.motion(); row.add_child(GuildBits.wide(bar))
+		renown = Kit.text("", 14, Pal.MUTED); v.add_child(renown)
 		info.tooltip_text = p.u.level_tip % roundi((float(GuildState.num.level_times) - 1.0) * 100.0)
-		edit = Kit.button(p.u.edit, "soft", 15); edit.custom_minimum_size = Vector2(66, 46); h.add_child(GuildBits.middle(edit)); edit.pressed.connect(func() -> void: page.editing = true; page._build())
+		edit = Kit.button(p.u.edit_title, "soft", 15); edit.custom_minimum_size = Vector2(0, 48); edit.pressed.connect(func() -> void: page.editing = true; page._build())
 		row = Kit.row(8); v.add_child(row); gives = Kit.text("", 15, Pal.GOOD, "bold"); row.add_child(gives); for_ = Kit.wrap("", 14, Pal.MUTED); row.add_child(for_)
 		many = Kit.text("", 14, Pal.CREAM, "bold"); many.tooltip_text = p.u.count_word; many.mouse_filter = MOUSE_FILTER_PASS; row.add_child(many)
 		row = Kit.row(8); v.add_child(row); pic_box = Kit.gap(); row.add_child(pic_box); boss = Kit.text("", 14, Pal.CREAM, "bold"); opens = Kit.text("", 14, Pal.MUTED); row.add_child(boss); row.add_child(opens)
-		add_child(string); up = Up.new(); add_child(up)
+		v.add_child(edit); add_child(PageBits.Fold.new("guild", h, v)); add_child(string); up = Up.new(); add_child(up)
 	func _line() -> ColorRect: var r := ColorRect.new(); r.color = Color(Pal.LINE, 0.8); r.custom_minimum_size = Vector2(1, 44); r.mouse_filter = MOUSE_FILTER_IGNORE; r.size_flags_vertical = SIZE_SHRINK_CENTER; return r
 	func refresh(first := false) -> void:
 		var g := page.guild.state(); var more := g.bonus_income(page.guild.now()); var left := g.income_until - page.guild.now(); GuildBits.say(for_, page.u.level_more % [roundi(more * 100.0), Game.span(ceilf(left / 60.0) * 60.0)] if more > 0.0 else page.u.level_for if g.level() > 1 else page.u.level_first); for_.add_theme_color_override("font_color", Pal.GOOD if more > 0.0 else Pal.MUTED); if g.version == version and not first: return

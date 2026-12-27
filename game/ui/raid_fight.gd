@@ -28,35 +28,22 @@ func _upright(room: Vector2, n: int, fresh: bool) -> void:
 	size_flags_vertical = SIZE_EXPAND_FILL
 	var host: Container = self
 	var wide := not Phone.tall_
-	if wide: host = Kit.row(12); host.size_flags_vertical = SIZE_EXPAND_FILL; add_child(host)
+	if wide: host = Kit.row(12); host.size_flags_vertical = SIZE_EXPAND_FILL; host.custom_minimum_size.y = room.y - 4.0; add_child(host)        # without a height of its own the lists beside the fight would not show
 	var mid := Kit.col(5); var list := Kit.col(8); var scroll := panels._scroll(list, 0)
-	var high := clampf(room.y - (284 if wide else 594 if raid.gathering() else 486), 84 if wide else 132, 520 if room.x > 640 and not wide else 272)
+	var high := 84.0 if wide else 132.0
 	hero = RaidBits.Hero.new(raid, n, Vector2(0, high), 0, 0, RaidBits.people(raid))
 	hero.words.hide(); hero.pic.steady = not raid.game.settings.shake; hero.pic.put(1)
-	if wide: hero.size_flags_vertical = SIZE_EXPAND_FILL
-	else: mid.size_flags_vertical = SIZE_EXPAND_FILL; scroll.size_flags_vertical = SIZE_EXPAND_FILL; mid.add_child(scroll)
+	hero.size_flags_vertical = SIZE_EXPAND_FILL
+	if not wide: scroll.queue_free(); list = mid
 	if raid.levels() and raid.gathering(): stock = Stock.new(raid, panels, 2, false); list.add_child(stock)
 	if raid.role() != int(raid.game.me.role): list.add_child(Kit.wrap(u.role_kept, 15, Pal.MUTED))
 	opened = Kit.wrap("", 14, Pal.EMBER, "bold"); var bonus := Kit.row(0); bonus.add_child(opened); list.add_child(bonus)
-	var details := Kit.col(6)
-	if raid.state().members.size() > 1:
-		var team := Kit.col(0); list.add_child(team); _ranks(team, 162)
-		var more := Kit.button(raid.words.fight.details, "soft", 15); more.custom_minimum_size.y = 46; list.add_child(more)
-		details.hide()
-		more.pressed.connect(func() -> void:
-			details.visible = not details.visible; team.visible = not details.visible
-			more.text = raid.words.fight.team if details.visible else raid.words.fight.details
-			scroll.ensure_control_visible.call_deferred(more))
-	list.add_child(details); _damage(details, n)
-	var q := RaidBits.board(4, true); details.add_child(q[0]); q[1].add_child(Kit.text(u.rewards, 16, Pal.CREAM, "bold"))
-	for i in 4:
-		var line := Kit.row(6); q[1].add_child(line)
-		line.add_child(RaidBits.grow(Kit.text(u.at % (75 - 25 * i) if i < 3 else u.at_end, 14, Pal.MUTED)))
-		var amount := Kit.text("", 14, Pal.EMBER, "bold"); line.add_child(amount); rewards.append(amount)
-	for b in links: b.custom_minimum_size.y = 46
-	go_on = PageBits.centred(Kit.wrap("", 14, Pal.MUTED)); mid.add_child(go_on)
+	if wide: _beside(list, scroll, n)
+	else: more_ = PageBits.way(u.damage, "", _sheet.bind(n)); more_.name = "FightMore"; mid.add_child(more_)
 	var row := Kit.row(8); mid.add_child(row); left = Kit.text("", 15, Pal.CREAM, "bold"); row.add_child(left)
-	pips = RaidBits.Pips.new(14); row.add_child(pips); next = Kit.text("", 14, Pal.MUTED); row.add_child(next)
+	if wide: go_on = PageBits.centred(Kit.wrap("", 14, Pal.MUTED)); mid.add_child(go_on); mid.move_child(go_on, 0); pips = RaidBits.Pips.new(14); row.add_child(pips)
+	else: row.add_child(Kit.push())
+	next = Kit.text("", 14, Pal.MUTED); row.add_child(next)
 	var title: String = raid.game.week_info(n).tower
 	if raid.state().raid_level() > 1: title += "  ·  " + raid.words.fight.level % raid.state().raid_level()
 	view = FightView.new()
@@ -68,6 +55,37 @@ func _upright(room: Vector2, n: int, fresh: bool) -> void:
 	_live(true); panels.live.append(_live)
 	if fresh and raid.game.settings.motion: hero.ready.connect(func() -> void: hero.pic.arrive(); panels.wants.emit("sound", "roar"), CONNECT_ONE_SHOT)
 	if raid.state().spot(raid.guild().link.me): hero.ready.connect(func() -> void: await get_tree().process_frame; await get_tree().process_frame; if is_inside_tree() and raid.phase() == "fight": _mark(), CONNECT_ONE_SHOT)
+
+var more_: PageBits.Open        # upright: the way to who did how much, what your damage is made of, and what the fight pays
+## Upright the lists are in a sheet, so that the page is the boss and your moves.
+func _sheet(n: int) -> void:
+	panels.sheet(raid.words.fight.details, "", func(v: VBoxContainer, pop: Panels) -> void:
+		_forget(); var page_ := panels.page; page_.y = pop.page.y - 60.0; var list := Kit.col(10); list.size_flags_horizontal = SIZE_EXPAND_FILL
+		if raid.state().members.size() > 1: _ranks(list, 162)
+		_damage(list, n); _pays(list); if raid.skills(): var tip := Kit.wrap(raid.words.fight.tip % roundi(100 * (1.0 - Fight.GUARD)), 14, Pal.MUTED); tip.size.x = pop.page.x; list.add_child(tip)
+		for b in links: b.custom_minimum_size.y = 46; b.pressed.connect(pop.shut)
+		v.add_child(pop._scroll(list, minf(page_.y, 560.0))); list.tree_exiting.connect(_forget); _live(true)
+		pop.live.append(func() -> void: if is_instance_valid(self) and is_inside_tree(): _live()))
+func _forget() -> void: sum = null; most_ = null; none = null; parts = []; links = []; ranks = []; rewards = []
+func _pays(on: Control) -> void:
+	var q := RaidBits.board(4, true); on.add_child(q[0]); q[1].add_child(Kit.text(u.rewards, 16, Pal.CREAM, "bold"))
+	for i in 4:
+		var line := Kit.row(6); q[1].add_child(line)
+		line.add_child(RaidBits.grow(Kit.text(u.at % (75 - 25 * i) if i < 3 else u.at_end, 14, Pal.MUTED)))
+		var amount := Kit.text("", 14, Pal.EMBER, "bold"); line.add_child(amount); rewards.append(amount)
+## On its side the lists stand beside the fight.
+func _beside(list: Control, scroll: ScrollContainer, n: int) -> void:
+	var details := Kit.col(6)
+	if raid.state().members.size() > 1:
+		var team := Kit.col(0); list.add_child(team); _ranks(team, 162)
+		var more := Kit.button(raid.words.fight.details, "soft", 15); more.custom_minimum_size.y = 46; list.add_child(more)
+		details.hide()
+		more.pressed.connect(func() -> void:
+			details.visible = not details.visible; team.visible = not details.visible
+			more.text = raid.words.fight.team if details.visible else raid.words.fight.details
+			scroll.ensure_control_visible.call_deferred(more))
+	list.add_child(details); _damage(details, n); _pays(details)
+	for b in links: b.custom_minimum_size.y = 46
 
 func _turn(what: String) -> void:
 	if view.busy or settling or raid.phase() != "fight" or (what != "guard" and not raid.ready()): return
@@ -176,7 +194,8 @@ func _clock() -> void:
 	var open := raid.state().opened(); opened.get_parent().visible = open > 0; if open > 0: RaidBits.say(opened, u.open_one % int(GuildState.num.open_more) if open == 1 else u.open % [open, int(GuildState.num.open_more)])
 	if view:
 		if not settling: view.refresh()
-		pips.put(n, most, share); RaidBits.say(left, u.hits % [n, most]); RaidBits.say(next, "" if n >= most else u.hits_next % Game.span(ceilf(wait_)))
+		if pips: pips.put(n, most, share)
+		RaidBits.say(left, u.hits % [n, most]); RaidBits.say(next, "" if n >= most else u.hits_next % Game.span(ceilf(wait_)))
 		return
 	var can_hit := raid.ready(); hit.put(can_hit, u.hit_for % Kit.num(raid.damage_now()) if can_hit else GuildState.data.why.no_connection if n > 0 else u.hits_none % Game.span(ceilf(wait_)), share if n < 1 else 0.0, raid.game.settings.motion); pips.put(n, most, share)
 	RaidBits.say(left, u.hits % [n, most]); RaidBits.say(next, "" if n >= most or n < 1 else u.hits_next % Game.span(ceilf(wait_))); for b in links: var kind := "soft" if n > 0 else "go"; if b.get_meta("kind", "") != kind: b.set_meta("kind", kind); Kit.paint(b, kind)        # without attacks left, a better one is what you can work on
@@ -190,12 +209,13 @@ func _live(first := false) -> void:
 	if health:
 		var pays: Array[String] = []; for i in 4: pays.append(Kit.num(raid.pay(n) * (float(GuildState.num.quarter) if i < 3 else 1.0)))
 		health.put(g.raid.hp / g.raid.most, u.health % [Kit.num(g.raid.hp), Kit.num(g.raid.most)], pays, int(g.raid.quarters), first)
-	hero.pic.weaken(1.0 - g.raid.hp / g.raid.most); var more := RaidBits.attacks(raid, n, g.raid.hp); RaidBits.say(go_on, u.to_go_one if more == 1 else u.to_go_many % Kit.num(more) if more > 200 else u.to_go % more)
+	hero.pic.weaken(1.0 - g.raid.hp / g.raid.most); var more := RaidBits.attacks(raid, n, g.raid.hp); RaidBits.say(more_.find_child("Fact", true, false) if more_ else go_on, u.to_go_one if more == 1 else u.to_go_many % Kit.num(more) if more > 200 else u.to_go % more)
+	if stock: stock.live(first)
+	_clock(); if sum == null: return
 	var have := raid.strengths(); var all := raid.damage_now(); var w := RaidBits.weak(n); var bare := maxf(1e-9, GuildState.damage_of(have, n)); RaidBits.say(sum, Kit.num(all))
 	for b in Raid.BARS: var x := GuildState.gear_worth(have[b]) * float(w[b]) / bare; RaidBits.say(parts[b][0], str(have[b])); parts[b][1].put(x * 0.998, first or not raid.game.settings.motion); RaidBits.say(parts[b][2], Kit.num(x * all))
-	most_.visible = raid.levels() and raid.at_most(); if stock: stock.live(first)
+	most_.visible = raid.levels() and raid.at_most()
 	if none: _live_ranks(g, first)
-	_clock()
 
 
 ## The three supplies, brought while the fight is on: how much there is, what that does for every attack, and a button for each. When all of it is there this is gone.

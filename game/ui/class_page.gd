@@ -24,3 +24,4 @@ static func _build_tall(game: Game, panels: Panels, w: Dictionary) -> void:
 		var top := Kit.row(8); top.add_child(Kit.text(c.name, 20, Pal.CREAM, "serif")); top.add_child(Kit.push()); top.add_child(PageBits.mark(w.on, true) if on else PageBits.mark(w.pick)); v.add_child(top)
 		for s: String in [c.raid, c.daily]: v.add_child(Kit.wrap(s, 14, Pal.CREAM.darkened(0.06)))
 		PageBits.fill(b, h, 14, 12); b.pressed.connect(func() -> void: panels.wants.emit("role", i); panels.shut()); col.add_child(b)
+	if game.prestige_shown(): var r := PageBits.way("Your rank", PrestigePage.rank_name(game, game.rules.rank), func() -> void: panels.open("rebuild")); r.name = "Rank"; col.add_child(r)

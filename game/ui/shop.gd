@@ -79,6 +79,7 @@ func tall(h: float) -> void:
 ## On a phone the choice of how many stands beside the button at the foot, and the sections where the title was.
 func _low() -> void:
 	var w := many.size.x + 10.0 if many.visible else 0.0; many.position = Vector2(0, room.y - FOOT + 4.0); pill.position = Vector2(w, room.y - FOOT + 6.0); pill.size = Vector2(room.x - w, 44)
+	pill.visible = _foot() and roll.size.y < 60.0; if not pill.visible: many.position.x = roundf((room.x - many.size.x) / 2.0)        # with the cards in sight the best one is the first of them
 func _foot() -> bool: return pill != null and (game.rules.best >= 1 or game.rules.begun_again() or game.rules.lv[0] >= 5)
 func need() -> float: return HEAD + _jumps() + full + (FOOT if _foot() else 0.0)
 func _jumps() -> float: return 38.0 if jump and not Phone.on and bands.size() > 1 and _foot() else 0.0

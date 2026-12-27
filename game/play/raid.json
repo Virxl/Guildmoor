@@ -23,7 +23,8 @@
 		"soon": "In %d turns", "one": "In 1 turn", "charge": "Skill %d/%d", "venom": "Venom %d", "shield": "Shield up",
 		"next": "Next", "hit": "Blow, %s", "heavy": "Heavy blow, %s", "poison": "Venom, %s", "raise": "Raises its shield", "rage": "Powers up", "mend": "Heals %s",
 		"won": "Victory", "lost": "Knocked out", "rest": "Fight again in %s", "resting": "Resting", "offline": "Offline",
-		"turn": "Turn %d", "bonus": "+%d%%, %d hits", "details": "Damage and rewards", "team": "Team damage", "in_one": "In 1 attack", "in_many": "In %d attacks", "level": "Lv %d"
+		"turn": "Turn %d", "bonus": "+%d%%, %d hits", "details": "Damage and rewards", "team": "Team damage", "in_one": "In 1 attack", "in_many": "In %d attacks", "level": "Lv %d",
+		"tip": "Guarding is free and blocks %d%% of the next blow. Your skill charges with every attack."
 	},
 	"bars": [
 		{

@@ -61,9 +61,9 @@ func setup(f: Fight, member: Dictionary, options: Dictionary, motion_ := true) -
 			spark.draw_line(Vector2(-32, 0), Vector2.ZERO, c, 4, true)
 			spark.draw_circle(Vector2.ZERO, 5, Pal.CREAM, true, -1, true))
 	var strip := Kit.row(5); column.add_child(strip)
-	var tell := Kit.row(5); strip.add_child(RaidBits.grow(PageBits.box(tell, 6, 3)))
+	var tell := Kit.row(8 if Phone.on else 5); strip.add_child(RaidBits.grow(tell if Phone.on else PageBits.box(tell, 6, 3)))
 	sign_ = RaidBits.Sign.new("sword", 23, Pal.EMBER); tell.add_child(sign_)
-	var lines := Kit.col(0); tell.add_child(lines)
+	var lines := Kit.col(0); lines.alignment = BoxContainer.ALIGNMENT_CENTER; tell.add_child(lines)
 	next = Kit.text("", 14, Pal.MUTED); lines.add_child(next)
 	action = Kit.text("", 16, Pal.CREAM, "bold"); lines.add_child(action)
 	toggle = Kit.button(u.auto, "soft", 15); toggle.name = "Auto"; toggle.custom_minimum_size = Vector2(66, 48); toggle.pressed.connect(func() -> void: auto = not auto); strip.add_child(toggle)
@@ -72,10 +72,11 @@ func setup(f: Fight, member: Dictionary, options: Dictionary, motion_ := true) -
 	_speed(options.get("speed", 1))
 	pace.pressed.connect(func() -> void: _speed(speed % 3 + 1); speed_changed.emit(speed))
 	var choices: Array = options.get("moves", Fight.MOVES)
+	if Phone.on and choices.size() > 3: choices = ["attack", "magic", "skill", "guard", "potion"]        # what does damage above, what keeps you alive below
 	var row: HBoxContainer
 	for i in choices.size():
 		if i % 3 == 0: row = Kit.row(7); column.add_child(row)
-		var key: String = choices[i]; var b := Choice.new(60 if raid else 73)
+		var key: String = choices[i]; var b := Choice.new(60 if raid else 73 if not Phone.on else 62 if i < 3 else 50)
 		b.name = key.capitalize(); b.pressed.connect(_press.bind(key)); row.add_child(b); buttons[key] = b
 	refresh()
 	custom_minimum_size.y = column.get_combined_minimum_size().y
@@ -131,9 +132,10 @@ func refresh() -> void:
 	var a := fight.you; var b := fight.it; var p := fight.plan()
 	var limit := int(GuildState.num.skill_every) if raid else Fight.CHARGE
 	var info: String = u.charge % [a.charge, limit] if buttons.has("skill") else u.turn % (fight.turn + 1)
-	if a.venom > 0: info += " · " + u.venom % a.venom
+	if Phone.on: info = u.venom % a.venom if a.venom > 0 else ""        # the buttons and the sheet say the rest
+	elif a.venom > 0: info += " · " + u.venom % a.venom
 	bars[0].put(a.hp, a.most, info, a.venom > 0)
-	bars[1].put(b.hp, b.most, RaidBits.u.weak % words.bars[b.weak].name)
+	bars[1].put(b.hp, b.most, "" if Phone.on else RaidBits.u.weak % words.bars[b.weak].name)
 	var resting := raid != null and raid.knocked_out()
 	if pic and resting != down:
 		down = resting; pic.set_process(not down)
@@ -152,6 +154,7 @@ func refresh() -> void:
 	RaidBits.say(action, u.rest % Game.span(ceilf(raid.rest_left())) if resting else u.won if fight.won() else u.lost if over else line)
 	toggle.disabled = over or (raid != null and not raid.ready())
 	if auto and toggle.disabled: auto = false
+	var strong := "" if raid else "magic" if buttons.has("magic") and fight.damage("magic") > fight.damage("attack") else "attack"        # the plain attack that does more to this one
 	for key: String in buttons:
 		var title: String = {attack = words.bars[0].name, magic = words.bars[1].name, guard = u.guard, skill = RaidBits.u.skills[a.role].name, potion = u.potion % a.potions}[key]
 		var hint := ""
@@ -166,7 +169,8 @@ func refresh() -> void:
 		else:
 			var amount := (raid.skill_damage() if key == "skill" else raid.damage_now()) if raid else fight.damage(key)
 			hint = u.about % Kit.num(roundf(amount))
-		buttons[key].put(title, hint, _can(key), raid != null and key == "attack")
+		if Phone.on and _can(key) and key in ["guard", "potion"]: hint = ""
+		buttons[key].put(title, hint, _can(key), key == "attack" if raid else Phone.on and key == strong)
 	if beast:
 		beast.weak = 1.0 - b.hp / b.most
 		if fight.won() and not beast.fallen: beast.do("fall"); beast.step(1.3)
@@ -177,12 +181,13 @@ func refresh() -> void:
 class Meter extends Control:
 	var title := ""; var own := false; var hp := 0.0; var most := 1.0; var note := ""; var venom := false
 	func _init(s: String, ours: bool) -> void:
-		title = s; own = ours; custom_minimum_size.y = 72; size_flags_horizontal = SIZE_EXPAND_FILL; mouse_filter = MOUSE_FILTER_IGNORE
+		title = s; own = ours; custom_minimum_size.y = 72 if not Phone.on else 46; size_flags_horizontal = SIZE_EXPAND_FILL; mouse_filter = MOUSE_FILTER_IGNORE
 	func put(value: float, top: float, info: String, ill := false) -> void:
 		if hp == value and top == most and note == info and venom == ill: return
 		hp = value; most = top; note = info; venom = ill; queue_redraw()
 	func _draw() -> void:
 		var w := size.x; var font := Kit.sans(true); var align := HORIZONTAL_ALIGNMENT_CENTER
+		if Phone.on: _calm(); return
 		var z := 18
 		while z > 14 and font.get_string_size(title, align, -1, z).x > w: z -= 1
 		var heading := title.replace("  ·  ", " ") if font.get_string_size(title, align, -1, z).x > w else title
@@ -199,6 +204,16 @@ class Meter extends Control:
 		draw_string(font, Vector2(0, 42), counts, align, w, 15, Pal.CREAM)
 		draw_string(font, Vector2(0, 66), note, align, w, 14, Color("c1e581") if venom else Pal.MUTED if own else Pal.BEST)
 
+	## On a phone: the name and a flat bar. What ails you stands at its right.
+	func _calm() -> void:
+		var bold := Kit.sans(true); var left_ := HORIZONTAL_ALIGNMENT_LEFT; var side := bold.get_string_size(note, left_, -1, 14).x; var z := 16; var name_ := title.replace("  ·  ", " ")
+		while z > 14 and bold.get_string_size(name_, left_, -1, z).x > size.x - side - 6: z -= 1
+		draw_string(bold, Vector2(0, 15), Kit.cut(name_, size.x - side - 6, z, true), left_, -1, z, Pal.CREAM)
+		if note != "": draw_string(bold, Vector2(size.x - side, 15), note, left_, -1, 14, Color("c1e581") if venom else Pal.MUTED)
+		draw_style_box(Kit.flat(Color("0f0d0e"), 6), Rect2(0, 22, size.x, 22)); var x := size.x * clampf(hp / most, 0, 1)
+		if x > 0: draw_style_box(Kit.flat(Color("be4851") if not own else Color("38916e") if hp >= 0.35 * most else Color("bc642f"), 6), Rect2(0, 22, maxf(x, 6.0), 22))
+		draw_string(bold, Vector2(0, 38), Kit.num(hp) + " / " + Kit.num(most), HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Pal.CREAM)
+
 class Choice extends Button:
 	var title := ""; var hint := ""; var gold := false
 	func _init(h: float) -> void:
@@ -212,8 +227,8 @@ class Choice extends Button:
 		var c := Pal.MUTED if disabled else Pal.ON if gold else Pal.CREAM
 		var f := Kit.sans(true); var z := 18
 		while z > 14 and f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x > size.x - 6: z -= 1
-		draw_string(f, Vector2(0, size.y / 2 - 3), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, z, c)
-		draw_string(Kit.sans(false), Vector2(0, size.y / 2 + 17), hint, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Pal.MUTED if disabled else Pal.ON if gold else RaidBits.MINE)
+		draw_string(f, Vector2(0, size.y / 2 - 3 if hint != "" else size.y / 2 + 6), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, z, c)
+		draw_string(Kit.sans(false), Vector2(0, size.y / 2 + 17), hint, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Pal.MUTED if disabled else Pal.ON if gold else Pal.MUTED if Phone.on else RaidBits.MINE)
 
 # ---- showing a settled turn
 

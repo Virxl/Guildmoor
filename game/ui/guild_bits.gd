@@ -79,11 +79,12 @@ class Shares extends Control:
 		var f := 1.0 - exp(-d * 9.0); a = lerpf(a, a_to, f); b = lerpf(b, b_to, f); flash = maxf(0.0, flash - d * 2.4); queue_redraw()
 		if absf(a - a_to) + absf(b - b_to) < 0.002 and flash <= 0.0: a = a_to; b = b_to; set_process(false)
 	func _draw() -> void:
-		var r := int(size.y / 2.0); draw_style_box(Kit.flat(Pal.DEEP, r, Pal.LINE), Rect2(Vector2.ZERO, size)); var w := size.x - 4.0; var h := size.y - 4.0; var both := minf(1.0, a + b)
+		var r := int(size.y / 2.0); draw_style_box(Kit.flat(Pal.DEEP, r, Color.TRANSPARENT if Phone.on else Pal.LINE), Rect2(Vector2.ZERO, size)); var w := size.x - 4.0; var h := size.y - 4.0; var both := minf(1.0, a + b)
 		if both > 0.0: draw_style_box(Kit.flat(GuildBits.THEY, r - 2), Rect2(2, 2, maxf(h, w * both), h))
 		if a > 0.0:
 			var s := Kit.flat(Color("b9862e").lerp(Color.WHITE, flash), r - 2); if b > 0.0 and w * a < w * both - h: s.corner_radius_top_right = 0; s.corner_radius_bottom_right = 0
 			draw_style_box(s, Rect2(2, 2, maxf(h if b <= 0.0 else 6.0, w * a), h))
+		if size.y < 14.0: return        # a thin one: the number stands beside it
 		var f := Kit.sans(true); var y := size.y / 2.0 + 5.0
 		draw_string_outline(f, Vector2(0, y), says, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, 6, Pal.DEEP)
 		draw_string(f, Vector2(0, y), says, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Pal.CREAM)
@@ -100,7 +101,7 @@ class Tab extends Button:
 	func _draw() -> void:
 		if on: draw_rect(Rect2(0, size.y - (2 if not Phone.on else 5), size.x, 2), Pal.GOLD)
 		elif has_focus(true): draw_rect(Rect2(0, size.y - 2, size.x, 2), Pal.CREAM)
-		if mark: draw_circle(Vector2(size.x + 8, 10), 4, Color("e8383f"), true, -1, true)
+		if mark: draw_circle(Vector2(size.x + (5 if Phone.on else 8), 12 if Phone.on else 10), 3 if Phone.on else 4, Color("e8383f"), true, -1, true)
 
 
 ## On a phone an action in the member sheet is easy to brush by mistake.
