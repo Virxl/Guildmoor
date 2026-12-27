@@ -25,5 +25,5 @@ func _ready() -> void:
 				await wait(1.5); print("DONE ended ", raid.ended, " ", main.tale)
 			"class":
 				var t: Talents = g.feature("talents"); t.xp = 3000; t.picks.assign([0, 0, 1, -1, -1, -1]); for r in 3: g.me.role = r; main.panels.open("class"); await wait(0.6); await snap("class%d" % r); main.pop.shut(false); await wait(0.3)
-			"town": main.sheet_to(0); await wait(6.0); await snap("town"); Deck.Yard.keep(main.world, Deck.ALONE); main.world.wear(4095, 0, 0); main.world.day.on = true; await wait(1.0); await snap("town_all")
+			"town": main.sheet_to(0); await wait(6.0); await snap("town"); Deck.Yard.keep(main.world, Deck.ALONE | Deck.TROPHY); main.world.wear(4095, 0, 0); main.world.day.on = true; await wait(1.0); await snap("town_all")
 	get_tree().quit()

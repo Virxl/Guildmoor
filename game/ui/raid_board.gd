@@ -58,7 +58,7 @@ func _preview() -> void:
 	var h := Kit.row(7); facts.add_child(h); h.add_child(Kit.Coin.new(18)); cash = Kit.text("", 15, RaidBits.GOLD, "bold"); h.add_child(cash)
 	var won := RaidBits.won(raid, n); var many := g.recent(raid.guild().now()); var takes := RaidBits.takes(raid, n)
 	if unlocked:
-		if not raid.beaten(n): facts.add_child(Kit.text(u.trophy % roundi(Rules.TOOL_BONUS * 100.0), 14, RaidBits.GOLD))
+		if not raid.beaten(n): h.add_child(Kit.push()); h.add_child(RaidBits.Cup.new(18.0)); h.add_child(Kit.text(u.trophy_short % roundi(Rules.TOOL_BONUS * 100.0), 14, RaidBits.GOLD))
 		elif won > 0: h.add_child(Kit.push()); h.add_child(tick()); h.add_child(Kit.text(u.beaten_one if won == 1 else u.beaten % won, 14, Pal.GOOD))
 		var tries := RaidBits.each(raid, n, takes[0])
 		var own := RaidBits.trait_says(raid, n); if own != "": facts.add_child(Kit.wrap(own, 15))

@@ -6,7 +6,7 @@ class_name Deck
 const LANTERNS := 1; const GARLANDS := 2; const FLAGS := 4; const ROOFS := 8; const FLOWERS := 16; const LAMPS := 32; const BANNERS := 64; const FIREFLIES := 128; const FOUNTAIN := 256; const SKY := 512; const MARKET := 1024; const STATUE := 2048
 const ALL := 4095
 const TROPHY := 4096        # the skull of the Black Dragon. Nobody can buy it: it is there once the ending has been told
-const ALONE := FOUNTAIN | SKY | MARKET | STATUE | TROPHY        # these are not on a house
+const ALONE := FOUNTAIN | SKY | MARKET | STATUE        # these are not on a house
 const PAPER: Array[Color] = [Color("e8502f"), Color("f6a72c"), Color("d8437a"), Color("f0d24a")]
 const LEAF := Color("3f8a3e")
 
@@ -170,7 +170,7 @@ class Yard extends Node2D:
 	var bits := 0; var v: Vista
 	## Puts there what is worn, and takes away what is not. It has its place with the banner of the guild: before the houses, behind everybody who walks there. It is gone while a raid goes on.
 	static func keep(vista: Vista, now: int) -> void:
-		now &= ALONE; var signs := vista.banner.get_parent(); var y := signs.get_node_or_null("Yard") as Yard; if y == null and now == 0: return
+		now &= ALONE | TROPHY; var signs := vista.banner.get_parent(); var y := signs.get_node_or_null("Yard") as Yard; if y == null and now == 0: return
 		if y == null: y = Yard.new(); y.name = "Yard"; y.v = vista; signs.add_child(y); signs.move_child(y, 0)
 		if now != y.bits: y._put(now)
 	func _put(now: int) -> void:
