@@ -1,18 +1,24 @@
 extends Node2D
 ## The three classes in all eight tiers, large, as in the town, and as black shapes; and with moves every step of a walk and of each weapon: pics shot_folk [moves]
-func one(role: int, tier: int, at: Vector2, z: float, held := true) -> Person:
-	var look := {skin = [1, 4, 0][role], hair = [1, 3, 2][role], tint = [3, 5, 0][role], hat = [1, 1, 1][role], beard = [0, 0, 1][role], role = role}; if tier > 0: look.gear = {weapon = tier, armor = tier, helmet = tier, boots = tier, amulet = tier, ring = tier}
+func one(role: int, tier: int, at: Vector2, z: float, held := true, more := 0) -> Person:
+	var look := {skin = [1, 4, 0][role], hair = [1, 3, 2][role], tint = [3, 5, 0][role], hat = [1, 1, 1][role], beard = [0, 0, 1][role], role = role}; if tier > 0: look.gear = {weapon = tier, armor = tier, helmet = tier, boots = tier, amulet = tier, ring = tier, plus = {weapon = more, armor = more}}
 	var p := Person.new().setup("", Pal.CLOAKS[[0, 1, 2][role]], Pal.FLAMES[role], role, look); p.scale = Vector2.ONE * z; p.position = at; add_child(p); if held: p.armed()
 	return p
 func snap(n: String) -> void: await get_tree().create_timer(0.5).timeout; await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://shots/folk_%s.png" % n)
 func _ready() -> void:
 	get_window().size = Vector2i(1800, 1000); get_window().position = Vector2i(20000, 0); DirAccess.make_dir_recursive_absolute("res://shots"); var a := OS.get_cmdline_user_args(); var any := false
-	for k: String in ["tiers", "moves", "bosses", "cost"]:
+	for k: String in ["tiers", "row", "close", "moves", "bosses", "cost"]:
 		if not k in a: continue
 		any = true; for c in get_children(): c.queue_free()
 		var bg := ColorRect.new(); bg.size = Vector2(1800, 1000); bg.color = Color("8fb27a"); add_child(bg); await call("_" + k); if k != "cost": await snap(k)
-	if not any: print("which one? tiers moves bosses cost")
+	if not any: print("which one? tiers row close moves bosses cost")
 	print("DONE"); get_tree().quit()
+## Large: before any equipment and in three tiers, and below every mood.
+func _close() -> void:
+	for r in 3: for i in 4: one(r, [0, 3, 4, 6][i], Vector2(95 + r * 600 + (i % 2) * 290, 330 + (i / 2) * 350), 10.5, true, [0, 0, 4, 8][i]).fine()
+	for r in 3: for i in 6: var p := one(r, 0, Vector2(70 + r * 600 + i * 95, 960), 7.0, false).fine(); p.head.mood = ["", "fight", "happy", "fear", "", ""][i]; p.head.shut = i == 4; p.head.gaze = -1.6 if i == 5 else 0.0
+## Three classes before any equipment and in three tiers, for a comparison of two versions.
+func _row() -> void: for r in 3: for i in 4: one(r, [0, 1, 4, 7][i], Vector2(190 + i * 420, 300 + r * 325), 8.6).fine()
 func _tiers() -> void:
 	for r in 3:
 		for t in 9:

@@ -258,6 +258,13 @@ func start() -> void:
 func depths() -> void:
 	# The late screenshot character still has the guided promotion prompt.
 	main.game.rules.rank = Game.GUIDED
+	var deep: Variant = main.game.feature("depths"); var before: int = deep.runs; var was: int = deep.record; await wait(0.6); deep.runs = 0; deep.record = 0
+	await wait(0.6)
+	ok(main.next_action != "depths", "with no descent left the town does not send you there: %s, %d left" % [main.next_action, deep.runs])
+	deep.runs = 1; deep.record = 5
+	await wait(0.6)
+	if main.goal_shown == "" and main.game.can_prestige(): ok(main.next_action == "rebuild", "a rank that is ready comes before another descent: " + main.next_action)
+	deep.record = 0
 	await wait(0.6)
 	ok(main.next_action == "depths" and main.plaque.visible, "town suggests the unlocked descent after guidance: %s / %s" % [main.goal_shown, main.next_action])
 	if main.next_action == "depths":
@@ -266,6 +273,12 @@ func depths() -> void:
 		await press(main.plaque); await wait(0.5)
 		ok(main.pop.kind == "depths", "the town shortcut opens the same camp")
 		main.pop.shut(); await wait(0.3)
+	deep.runs = before; deep.record = was
+	var road: Array = main.game.road.duplicate(true); main.game.road.assign(road.slice(0, 1).map(func(e: Dictionary) -> Dictionary: var x := e.duplicate(); x.n = 0; return x))
+	await press(main.icons.raid); await wait(0.6)
+	var shut: Label = main.panels.find_child("DepthsShut", true, false); ok(shut != null and shut.text.contains("Cave Spider") and main.panels.find_child("Depths", true, false) == null, "before that boss it says what opens The Depths")
+	if shut: ok(shut.get_theme_font("font").get_string_size(shut.text, 0, -1, 14).x <= shut.size.x + 1.0, "and the line fits")
+	await look("Depths shut", main.panels); await depth_shot("shut"); main.game.road.assign(road); main._go("yard"); await wait(0.4)
 	await press(main.icons.raid); await wait(0.6)
 	var door: Button = main.panels.find_child("Depths", true, false)
 	ok(door != null, "the raid page opens The Depths")

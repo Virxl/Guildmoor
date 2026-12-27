@@ -52,12 +52,15 @@ static func paint(on: CanvasItem, id_: String, m: Vector2, z: float, dark := fal
 
 
 class Pen:
+	var thin := 1.0       # how wide its outlines are: on a figure they are as thin as those of the figure
 	var big := 1.0        # smooth edges are one unit wide: with small units, lines and dots are drawn this much larger in a picture this much smaller
 	var part := ""        # of an armor on a figure: only its "right" shoulder, or no shoulders at all ("body")
 	var on: CanvasItem; var at: Transform2D; var dark := false; var hush := 0.0; var a := Color.WHITE; var b := Color.WHITE; var d := Color.BLACK; var x := Color.WHITE
 	func _init(c: CanvasItem, m: Vector2, k: float, dim_: bool) -> void: on = c; at = Transform2D(0.0, Vector2(k, k), 0.0, m); dark = dim_; turn()
 	func metal(n: int) -> void: var q: Array = METALS[n]; a = Color(str(q[0])); b = Color(str(q[1])); d = Color(str(q[2])); x = Color(str(q[3]))
-	func turn(r := 0.0, mx := 0.0, my := 0.0, flip := false, z := 1.0) -> void: on.draw_set_transform_matrix(at * Transform2D(r, Vector2(-z if flip else z, z), 0.0, Vector2(mx, my)))
+	var now := Transform2D.IDENTITY
+	func turn(r := 0.0, mx := 0.0, my := 0.0, flip := false, z := 1.0) -> void: now = Transform2D(r, Vector2(-z if flip else z, z), 0.0, Vector2(mx, my)); _back()
+	func _back() -> void: on.draw_set_transform_matrix(at * now)
 	func done() -> void: on.draw_set_transform(Vector2.ZERO)
 	var edge := Color.TRANSPARENT        # everything in this one color
 	func c(col: Color) -> Color: return Color(edge, col.a) if edge.a > 0.0 else Color(col.lerp(DIM, 0.74), col.a * (1.0 - hush)) if dark else col
@@ -69,20 +72,20 @@ class Pen:
 		var out := p.duplicate(); for i in range(p.size() - 2, -1, -2): if absf(p[i]) > 0.01: out.append(-float(p[i])); out.append(p[i + 1])
 		return out
 	func fill(p: Array, col: Color) -> void: on.draw_colored_polygon(pts(p), c(col))
-	func shape(p: Array, col: Color, w := 2.4) -> void: var v := pts(p); on.draw_colored_polygon(v, c(col)); v.append(v[0]); v.append(v[1]); path(v, INK, w)
+	func shape(p: Array, col: Color, w := 2.4) -> void: var v := pts(p); on.draw_colored_polygon(v, c(col)); v.append(v[0]); v.append(v[1]); path(v, INK, w * thin)
 	func line(p: Array, col: Color, w := 2.0) -> void: path(pts(p), col, w)
 	func dot(px: float, py: float, r: float, col: Color, edge := 0.0) -> void:
 		if big != 1.0: _enlarge()
 		if edge > 0.0: on.draw_circle(Vector2(px, py) * big, (r + edge) * big, c(INK), true, -1, true)
-		on.draw_circle(Vector2(px, py) * big, r * big, c(col), true, -1, true); if big != 1.0: turn()
+		on.draw_circle(Vector2(px, py) * big, r * big, c(col), true, -1, true); if big != 1.0: _back()
 	func arc(px: float, py: float, r: float, from: float, to: float, col: Color, w := 2.0) -> void: on.draw_arc(Vector2(px, py), r, from, to, 40, c(col), w, true)
 	func gem(px: float, py: float, r: float, col: Color, sides := 6, spin := 0.0) -> void:
 		var v := []; var i_ := []; for i in sides: var q := Vector2.from_angle(spin - PI / 2 + i * TAU / sides); v.append_array([px + q.x * r, py + q.y * r]); i_.append_array([px + q.x * r * 0.52, py + q.y * r * 0.52])
 		shape(v, col, 2.0); fill(i_, col.lightened(0.32)); fill([px - r * 0.42, py - r * 0.42, px - r * 0.02, py - r * 0.52, px - r * 0.22, py - r * 0.06], Color(1, 1, 1, 0.85))
 	func path(v: PackedVector2Array, col: Color, w: float) -> void:
 		if big != 1.0: v = Transform2D(0.0, Vector2.ONE * big, 0.0, Vector2.ZERO) * v; _enlarge()
-		on.draw_polyline(v, c(col), w * big, true); if big != 1.0: turn()
-	func _enlarge() -> void: on.draw_set_transform_matrix(at * Transform2D(0.0, Vector2.ONE / big, 0.0, Vector2.ZERO))
+		on.draw_polyline(v, c(col), w * big, true); if big != 1.0: _back()
+	func _enlarge() -> void: on.draw_set_transform_matrix(at * now * Transform2D(0.0, Vector2.ONE / big, 0.0, Vector2.ZERO))
 	func glow(px: float, py: float, r: float, col: Color, much: float) -> void: if not dark and edge.a == 0.0: on.draw_texture_rect(Pal.glow_tex(), Rect2(px - r, py - r, r * 2.0, r * 2.0), false, Color(col, much))
 	func glint(px: float, py: float, r: float) -> void:
 		if dark or edge.a > 0.0: return

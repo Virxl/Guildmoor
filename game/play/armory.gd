@@ -128,9 +128,10 @@ func is_best(kind: String) -> bool: return best(kind) == worn
 func wear_best(kind := RAID) -> bool:
 	if is_best(kind): return false
 	worn = best(kind); _add_up(); game.boosts(); Outfit.tell(gear()); return true
-## What your own figure wears: {place: tier}, 0 for nothing. A helmet you do not want to see is left out. This is only for drawing and is never sent to the clan.
+## What your own figure wears: {place: tier}, 0 for nothing, and plus: {place: how often it was improved} for what shows it. A helmet you do not want to see is left out. This is only for drawing and is never sent to the clan.
 func gear() -> Dictionary:
 	suit(clampi(int(game.me.role), 0, 2)); var out := {}; for s: String in places: out[s] = int(by_id[worn[s]].tier) if worn[s] != "" else 0
+	out.plus = {}; for s: String in ["weapon", "armor"]: out.plus[s] = level(worn[s]) if worn[s] != "" else 0
 	if not helmet: out.helmet = 0
 	return out
 func show_helmet(on: bool) -> void: helmet = on; Outfit.tell(gear())
@@ -210,7 +211,9 @@ func can_improve(id_: String) -> bool: return improving() and own.has(id_) and n
 func improve(id_: String) -> bool:
 	if not can_improve(id_): return false
 	game.rules.bank -= step_price(id_); var n := step_needs(id_); for m: String in n: have[m] -= int(n[m])
-	plus[id_] = level(id_) + 1; _add_up(); game.boosts(); improved.emit(id_); return true
+	plus[id_] = level(id_) + 1; _add_up(); game.boosts()
+	if level(id_) in GearIcon.EDGE_AT and worn[by_id[id_].slot] == id_: Outfit.tell(gear())
+	improved.emit(id_); return true
 
 
 # ---- melting

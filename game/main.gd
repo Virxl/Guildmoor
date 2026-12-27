@@ -522,12 +522,13 @@ func _goals() -> void:
 			var trips: Trips = game.feature("trips"); var raid: Raid = game.feature("raid")
 			if not depth.run.is_empty(): _next("depths", "Continue on floor %d" % depth.run.at)
 			elif trips.open() and range(trips.out.size()).any(trips.ready): _next("trips", "Collect your pet's finds")
+			elif depth.runs > 0 and depth.record == 0: _next("depths", "New: The Depths")
+			elif g.is_empty() and game.can_prestige(): _next("rebuild", "Claim your next rank")
+			elif g.is_empty() and raid.ready(): _next("raid", "Use your raid attacks")
+			elif g.is_empty() and raid.due() and raid.may_start(): _next("raid", "Choose a raid boss")
 			elif depth.runs > 0: _next("depths", "Explore The Depths")
 			elif g.is_empty():
-				if game.can_prestige(): _next("rebuild", "Claim your next rank")
-				elif raid.ready(): _next("raid", "Use your raid attacks")
-				elif raid.due() and raid.may_start(): _next("raid", "Choose a raid boss")
-				elif game.quests_open() and game.rules.charges >= 1: _next("shift", "Take a quest")
+				if game.quests_open() and game.rules.charges >= 1: _next("shift", "Take a quest")
 				elif raid.phase() == "fight" and raid.next_hit() > 0: _next("raid", "Raid attack in " + Game.span(raid.next_hit()))
 				else: _next("gear", "Check your equipment")
 			if next_action != "": return

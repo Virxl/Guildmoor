@@ -1,7 +1,7 @@
 class_name Outfit extends RefCounted
 ## What somebody wears, drawn on the small figure of world/folk.gd: eight tiers for each of the three classes.
 ## Armor, boots and weapons are the pictures of ui/gear_icon.gd themselves, so that an item looks on you as it does in the list. Helmets leave the face free and keep the shape of the class: a helm, a pointed hat or a hood.
-## What is worn is in look.gear: {place: tier}, 0 for nothing. Only your own figure has it. It is never sent to the clan.
+## What is worn is in look.gear: {place: tier}, 0 for nothing, and plus says how often it was improved: {place: 0 to 10}. Only your own figure has it. It is never sent to the clan.
 
 const GROUP := "wears"        # every figure of you there is
 const EDGE := Color("1a1c2c")
@@ -12,13 +12,24 @@ static var _colors := {}
 
 
 static func tier(look: Dictionary, slot: String) -> int: var g: Variant = look.get("gear"); return clampi(int(g.get(slot, 0)), 0, 8) if g is Dictionary else 0
+## Whether it has been improved so far that it shows: 1 from +4 on, 2 from +8 on, with the same edges as in its picture.
+static func shine(look: Dictionary, slot: String) -> int:
+	var g: Variant = look.get("gear"); var plus: Variant = g.get("plus") if g is Dictionary else null; var n := int(plus.get(slot, 0)) if plus is Dictionary else 0
+	return 2 if n >= GearIcon.EDGE_AT[1] else 1 if n >= GearIcon.EDGE_AT[0] else 0
+## The same thing in the color of its edge, a little to each side. make draws it with the pen it is given.
+static func edged(q: GearIcon.Pen, n: int, make: Callable) -> void:
+	if n == 0: return
+	var home := q.at; q.edge = GearIcon.EDGES[n - 1]; for i in 8: q.at = Transform2D(0.0, Vector2.from_angle(i * TAU / 8) * (0.32 + 0.09 * n)) * home; q.turn(); make.call(q)
+	q.at = home; q.edge = Color.TRANSPARENT; q.turn()
 ## All pictures of you change at once.
 static func tell(gear: Dictionary) -> void: var l := Engine.get_main_loop(); if l is SceneTree: (l as SceneTree).call_group(GROUP, "dress", gear)
 ## Metal, its light and its dark side, and the color of its details. The helmets and boots of the last three tiers come from other bosses than the rest.
 static func metal(t: int, other := false) -> Array:
 	var n := t + 10 if other and t > 5 else t; if not _colors.has(n): _colors[n] = GearIcon.METALS[n].map(func(s: String) -> Color: return Color(s))
 	return _colors[n]
-static func pen(p: Person.Part, x: float, y: float, kx: float, ky: float, t: int, turned := 0.0, other := false) -> GearIcon.Pen: var q := GearIcon.Pen.new(p, Vector2.ZERO, 1.0, false); q.metal(t + 10 if other and t > 5 else t); q.at = Transform2D(turned, Vector2(kx, ky), 0.0, Vector2(x, y)); q.turn(); return q
+static func pen(p: Person.Part, x: float, y: float, kx: float, ky: float, t: int, turned := 0.0, other := false) -> GearIcon.Pen:
+	var q := GearIcon.Pen.new(p, Vector2.ZERO, 1.0, false); q.metal(t + 10 if other and t > 5 else t); q.at = Transform2D(turned, Vector2(kx, ky), 0.0, Vector2(x, y)); if kx < 0.9: q.big = 4.0; q.thin = 0.64
+	q.turn(); return q
 static func glow(p: Person.Part, x: float, y: float, r: float, c: Color, a := 0.3) -> void: p.draw_texture_rect(Pal.glow_tex(), Rect2(x - r, y - r, r * 2.0, r * 2.0), false, Color(c, a))
 static func shape(p: Person.Part, a: Array, c: Color, w := 0.8) -> void: var v := Limb.pts(a); v.append(v[0]); v.append(v[1]); p.draw_polyline(v, EDGE, w * 2.0); p.poly(a, c)
 static func flip(a: Array, s: float) -> Array:
@@ -53,7 +64,7 @@ static func torso(p: Person.Part, t: int) -> void:
 	if t == 8: glow(p, 0.6, -12.0, 8.0, m[3], 0.16)
 static func _plate(p: Person.Part, t: int, kx: float, ky: float) -> void: var q := pen(p, 0.5, -19.2 + 22.0 * ky, kx, ky, t); q.part = "body"; q.at = _build(p) * q.at; GearIcon._armor(q, t); q.done(); p.own(); if p.role() != 0: _pad(p, t, -1.0)
 ## One shoulder by itself. The right one lies over the arm.
-static func _pad(p: Person.Part, t: int, side: float) -> void: var k: float = [0.215, 0.225, 0.262, 0.235][p.role()] + 0.004 * t; var q := pen(p, 0.3 if side < 0.0 else -0.1, -12.1 + 18.0 * (k - 0.235), k, k, t); q.part = "right"; q.at = _build(p) * q.at * Transform2D(0.0, Vector2(side, 1.0), 0.0, Vector2.ZERO); GearIcon._armor(q, t); q.done(); if side < 0.0: p.own()
+static func _pad(p: Person.Part, t: int, side: float) -> void: var k: float = [0.215, 0.225, 0.262, 0.235][p.role()] + 0.004 * t; var q := pen(p, 0.3 if side < 0.0 else -0.1, -12.1 + 18.0 * (k - 0.235), k, k, t); q.part = "right"; q.at = _build(p) * q.at * Transform2D(0.0, Vector2(side, 1.0), 0.0, Vector2.ZERO); edged(q, shine(p.look, "armor"), GearIcon._armor.bind(t)); GearIcon._armor(q, t); q.done(); if side < 0.0: p.own()
 static func pad(p: Person.Part) -> void: var t := tier(p.look, "armor"); if t > 1: _pad(p, t, 1.0)
 
 
@@ -85,8 +96,8 @@ static func sleeve(p: Person.Part, t: int) -> void:
 	var m := metal(t); var c := p.c
 	match p.role():
 		1: p.poly([-1.5, -0.4, 1.5, -0.4, 2.5, 6.6, -2.4, 6.6], c.darkened(0.14)); p.poly([-1.5, -0.4, -0.5, -0.4, -0.9, 6.6, -2.4, 6.6], c.lightened(0.04)); p.poly([-2.2, 4.7, 2.2, 4.7, 2.5, 6.7, -2.4, 6.7], m[0]); p.line(-2.2, 4.8, 2.2, 4.8, m[3], 0.6)
-		2: p.poly([-1.5, -0.4, 1.5, -0.4, 1.35, 6.6, -1.35, 6.6], m[0].darkened(0.10)); p.poly([-1.5, -0.4, -0.4, -0.4, -0.4, 6.6, -1.35, 6.6], m[1].lerp(m[0], 0.3)); p.line(-1.4, 3.3, 1.4, 3.3, m[2].darkened(0.2), 0.6); p.line(-1.4, 6.0, 1.4, 6.0, m[3], 0.7)
-		_: var u: Color = p._tunic(); p.poly([-1.5, -0.4, 1.5, -0.4, 1.35, 6.4, -1.35, 6.4], u.darkened(0.18)); p.poly([-1.5, -0.4, -0.5, -0.4, -0.5, 6.4, -1.35, 6.4], u); p.box(-1.6, 3.2, 3.2, 3.3, m[0]); p.box(-1.6, 3.2, 1.1, 3.3, m[1]); p.line(-1.6, 3.4, 1.6, 3.4, m[3], 0.6)
+		2: p.poly(Person.Part.ARM, m[0].darkened(0.10)); p.poly(Person.Part.ARM_LIT, m[1].lerp(m[0], 0.3)); p.oval(-0.45, 3.4, 1.75, 1.15, m[2].darkened(0.25)); p.oval(-0.5, 3.3, 1.35, 0.8, m[1].lerp(m[0], 0.4)); p.line(-1.4, 6.0, 1.4, 6.0, m[3], 0.7)
+		_: var u: Color = p._tunic(); p.poly(Person.Part.ARM, u.darkened(0.18)); p.poly(Person.Part.ARM_LIT, u); p.poly([-2.0, 3.5, 1.05, 3.4, 1.4, 6.5, -1.35, 6.5], m[0]); p.poly([-2.0, 3.5, -0.9, 3.5, -0.4, 6.5, -1.35, 6.5], m[1]); p.line(-1.95, 3.7, 1.05, 3.6, m[3], 0.6)
 
 
 ## A chain round the neck, and a stone on a finger.
@@ -187,9 +198,10 @@ static func _skull(p: Person.Part, c: Color, y: float) -> void:
 
 static func sword(p: Person.Part, t: int) -> void:
 	var k := 0.285 + 0.009 * t; if t > 5: glow(p, 11.0, 7.5, 7.0, metal(t)[3 if t != 7 else 1], 0.22)
-	var q := pen(p, 2.2 + 14.0 * k, 7.5, k * 1.12, k, t, PI / 2.0); q.at = q.at * Transform2D(-PI / 4.0, Vector2.ZERO); GearIcon._sword(q, t); q.done()
-static func bow(p: Person.Part, t: int, pull := 0.0, at := Transform2D.IDENTITY) -> void: var q := pen(p, 0, 0, 1, 1, t); q.at = at; q.big = 10.0; q.turn(); GearIcon._bow(q, t, pull); q.done()
-static func staff(p: Person.Part, t: int, pull := 0.0, at := Transform2D.IDENTITY) -> void: var q := pen(p, 0, 0, 1, 1, t); q.at = at; q.big = 10.0; q.turn(); GearIcon._staff(q, t, -14.6, pull); q.done()
+	var n := shine(p.look, "weapon"); if n == 2: glow(p, 9.0, 7.5, 9.0, GearIcon.EDGES[1], 0.34)
+	var q := pen(p, 2.2 + 14.0 * k, 7.5, k * 1.06, k, t, PI / 2.0); q.at = q.at * Transform2D(-PI / 4.0, Vector2.ZERO); edged(q, n, GearIcon._sword.bind(t)); GearIcon._sword(q, t); q.done()
+static func bow(p: Person.Part, t: int, pull := 0.0, at := Transform2D.IDENTITY) -> void: var q := pen(p, 0, 0, 1, 1, t); q.at = at; q.big = 10.0; q.turn(); edged(q, shine(p.look, "weapon"), GearIcon._bow.bind(t, pull)); GearIcon._bow(q, t, pull); q.done()
+static func staff(p: Person.Part, t: int, pull := 0.0, at := Transform2D.IDENTITY) -> void: var q := pen(p, 0, 0, 1, 1, t); q.at = at; q.big = 10.0; q.turn(); edged(q, shine(p.look, "weapon"), GearIcon._staff.bind(t, -14.6)); GearIcon._staff(q, t, -14.6, pull); q.done()
 
 
 ## The weapon when both hands are needed for something else: a sword at the belt, a bow or a staff on the back.
