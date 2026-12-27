@@ -61,7 +61,7 @@ func worth() -> void:
 	# the words say what is so
 	c.levels.crowbar = 2; ok(c.now_("crowbar") == "%s a click" % Kit.cash(g.click_worth()), "now: " + c.now_("crowbar")); var then := c.then_("crowbar", 3); g.rules.bank = 1e9; c.buy("crowbar", 3); ok(then == c.now_("crowbar"), "then: %s, and it is %s" % [then, c.now_("crowbar")])
 	c.levels.crowbar = 2; ok(c.bonus_("crowbar") == "×1.5 at level 5" and c.bonus_("luck") == "Opens at Lockpick level 3", "what comes next: %s, %s" % [c.bonus_("crowbar"), c.bonus_("luck")])
-	c.levels.crowbar = 5; c.levels.luck = 2; ok(c.now_("luck") == "4% chance of 15x" and c.then_("luck") == "6% chance of 25x" and c.then_("luck", 4) == "12% chance of 40x" and c.bonus_("luck") == "Pays 25x at level 3", "luck in words: %s, %s, %s" % [c.now_("luck"), c.then_("luck", 3), c.bonus_("luck")])
+	c.levels.crowbar = 5; c.levels.luck = 2; ok(c.now_("luck") == "4% chance of ×15" and c.then_("luck") == "6% chance of ×25" and c.then_("luck", 4) == "12% chance of ×40" and c.bonus_("luck") == "Pays ×25 at level 3", "luck in words: %s, %s, %s" % [c.now_("luck"), c.then_("luck", 3), c.bonus_("luck")])
 	# a richer hideout pays more for a click, but never as fast as it grows itself
 	c.levels.crowbar = 10; var a := g.click_worth(); var ra := g.rules.rate(); g.rules.lv[2] = 60; ok(g.click_worth() > a and g.click_worth() / a < g.rules.rate() / ra, "clicks follow the income")
 

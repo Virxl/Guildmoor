@@ -14,7 +14,7 @@ func _init() -> void:
 		ok(g.me.role == i and not g.has_method("set_role"), "only the maker chooses")
 		var c: Dictionary = g.first.maker.classes[i]; var raid: Raid = g.feature("raid")
 		ok(c.raid == "+%d%% %s" % [roundi(100 * Raid.CLASS_BONUS), ["Attack", "Magic", "Defense"][i]], c.raid)
-		var daily := ["Clicks pay %sx gold" % str(Game.RANGER_CLICKS), "Raids pay %d%% more gold" % roundi(Raid.RAID_PAY * 100), "Quests come %d%% faster" % roundi(100 * (Game.KNIGHT_SPEED - 1.0))]
+		var daily := ["Clicks pay %s× gold" % str(Game.RANGER_CLICKS), "Raids pay %d%% more gold" % roundi(Raid.RAID_PAY * 100), "Quests come %d%% faster" % roundi(100 * (Game.KNIGHT_SPEED - 1.0))]
 		ok(c.daily == daily[i], c.daily)
 		raid.lv.assign([100, 100, 100])
 		for b in 3: ok(raid.have(b) == 100 + (roundi(100 * Raid.CLASS_BONUS) if i == b else 0), "only one strength")
