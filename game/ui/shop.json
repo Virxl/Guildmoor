@@ -1,7 +1,7 @@
 {
 	"about": "The words on the page Upgrades. perks: what a perk gives, in as few words as possible; the first number is now, the full sentence is in perks.json and shows as a tooltip.",
 	"title": "Upgrades",
-	"heads": {"clicks": "Clicks", "gear": "Raid training", "business": "Businesses", "perks": "Perks"},
+	"heads": {"clicks": "Clicks", "gear": "Training", "business": "Businesses", "perks": "Perks"},
 	"buy": "Buy",
 	"modes": [
 		{"id": "one", "name": "×1", "tip": "Buys 1 level at a time"},

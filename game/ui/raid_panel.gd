@@ -39,15 +39,10 @@ func _check() -> void:
 ## Your class for this raid is the one you had when you first helped. After a change it is said that the bonuses stay.
 static func kept(raid: Raid, hero: RaidBits.Hero) -> void: if raid.role() != int(raid.game.me.role): hero.line(null, RaidBits.u.role_kept, Pal.MUTED, 15)
 var note: Label; var steps: Steps        # why something does not work stands in the place of the steps
-func _depths(row: HBoxContainer) -> void:
-	var d: Variant = raid.game.feature("depths")
-	if not Phone.on or d == null or raid.game.road.is_empty() or d.open(): return
-	var why := Kit.text("Depths: beat the %s" % Armory.boss_name(1), 14, Pal.MUTED); why.name = "DepthsShut"; why.size_flags_vertical = SIZE_SHRINK_CENTER; row.add_child(why)
-
 func _top(title: String, sub := "") -> void:
 	if Phone.tall_:
 		var row := Kit.row(10); row.custom_minimum_size.y = 44; add_child(row)
-		var label := Kit.text(title, 23, Pal.CREAM, "serif"); label.size_flags_vertical = SIZE_SHRINK_CENTER; label.clip_text = true; label.size_flags_horizontal = SIZE_EXPAND_FILL; row.add_child(label); _depths(row)
+		var label := Kit.text(title, 23, Pal.CREAM, "serif"); label.size_flags_vertical = SIZE_SHRINK_CENTER; label.clip_text = true; label.size_flags_horizontal = SIZE_EXPAND_FILL; row.add_child(label)
 		note = Kit.wrap("", 14, Pal.EMBER); note.hide(); add_child(note)
 		if raid.phase() in ["prepare", "fight"]:
 			if not raid.levels(): steps = Steps.new(0 if raid.phase() == "prepare" else 1); row.add_child(steps)
@@ -56,7 +51,6 @@ func _top(title: String, sub := "") -> void:
 	var h := Kit.row(16); h.custom_minimum_size.y = HEAD; add_child(h); var t := Kit.text(title, 26, Pal.CREAM, "serif"); t.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(t)
 	if sub != "" and not Phone.on: var s := RaidBits.grow(RaidBits.short(Kit.text(sub, 15, Pal.MUTED))); s.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(s)
 	else: h.add_child(Kit.push())
-	_depths(h)
 	note = Kit.text("", 15, Pal.EMBER, "bold"); note.size_flags_vertical = SIZE_SHRINK_CENTER; note.visible = false; h.add_child(note)
 	if raid.phase() in ["prepare", "fight"] and not raid.levels(): steps = Steps.new(0 if raid.phase() == "prepare" else 1); h.add_child(steps); h.add_child(Kit.gap(6))
 	if raid.phase() in ["prepare", "fight"] and raid.state().officer(raid.guild().link.me): h.add_child(Off.new(raid, func() -> void: panels.wants.emit("guild", ["stop", {}]); panels.refresh()))

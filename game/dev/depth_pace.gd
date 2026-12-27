@@ -4,10 +4,10 @@ extends SceneTree
 ## With points=4,8 it shows instead how Auto and a good player do with that many Delver points spent, health first: -- 24 6 points=0,4,8 [hard=1.05]
 ## Each column uses the same days and roles. One loot run a day, no lanterns, pass gifts or pauses.
 const Depths = preload("res://play/depths.gd")
-const GEAR := [[150,135,132], [152,137,137], [188,165,168], [222,204,202], [270,243,243], [300,270,270], [324,289,293], [350,310,315]]
+const GEAR := [[39,31,32], [56,48,48], [88,78,79], [115,104,102], [152,137,137], [188,165,168], [222,204,202], [270,243,243], [300,270,270], [324,289,293], [350,310,315]]
 class Trial extends Depths:
 	var gear := []
-	func _gear() -> Array: return gear
+	func _gear() -> Array: return gear.map(lift)
 	func _save() -> void: pass
 	func team() -> String: return "sim"
 
@@ -22,7 +22,7 @@ func _init() -> void:
 	d.game = game
 	for x in args: if x.begins_with("points="): _points(args, x.trim_prefix("points=").split(",")); return
 	print("Rank   Start   Auto   Smart  Win%  Turns   +2 Win%  Gold min   Mats")
-	for rank in range(4, 11):
+	for rank in range(0, 11):
 		if args.size() > 1 and rank != int(args[1]): continue
 		var early := sample(rank, true, false, false); var auto := sample(rank, false, false, false)
 		var smart := sample(rank, false, true, false); var later := sample(rank, false, true, true)
@@ -47,7 +47,7 @@ func week() -> void:
 	var bank := game.rules.bank; var before := _materials()
 	for i in 7:
 		game.skip = (20003.5 + i) * GuildState.DAY - Time.get_unix_time_from_system()
-		d.gear = GEAR[2] if i < 2 else GEAR[3]
+		d.gear = GEAR[5] if i < 2 else GEAR[6]
 		d.refresh(); d.begin(mini(d.runs, 3)); play(true)
 		for m: Dictionary in d.milestones(): d.collect_milestone(m.floor)
 		for c: Dictionary in d.challenges(): d.collect_challenge(c.id)
@@ -63,7 +63,7 @@ func sample(rank: int, early: bool, smart: bool, later: bool) -> Dictionary:
 		game.skip = 20000 * GuildState.DAY - Time.get_unix_time_from_system() + (i + 0.5) * GuildState.DAY
 		game.me.role = i % 3; game.rules.rank = mini(rank, 8); d.reset(); d.extra = maxi(0, rank - 8)
 		d.record = 100 if rank > 4 else 0 if early else 40
-		d.gear = GEAR[rank - 3 - int(early)]
+		d.gear = GEAR[rank - int(early)] if rank or not early else [2, 0, 0]
 		if later: d.learned = {health = 2}
 		if not spent.is_empty(): d.learned = spent.duplicate();
 		d.begin(1)

@@ -263,9 +263,9 @@ func page_open(k: String) -> bool:
 		"gear": return feature("armory") != null and (road.size() > 0 or not (feature("armory") as Armory).own.is_empty())
 		"goals": return feature("goals").open()
 	return true
-## Training is for raids: it waits for the first one.
+## Training is for raids and The Depths: it waits for the first of either.
 func training_open() -> bool:
-	var raid: Raid = feature("raid"); return road.size() > 0 or "grown" in met or rules.begun_again() or raid.lv.any(func(x: int) -> bool: return x > 0) or raid.phase() in ["prepare", "fight"] or (raid.phase() == "pick" and not raid.due())
+	var raid: Raid = feature("raid"); var deep: Variant = feature("depths"); return road.size() > 0 or (deep != null and deep.sum.trips > 0) or "grown" in met or rules.begun_again() or raid.lv.any(func(x: int) -> bool: return x > 0) or raid.phase() in ["prepare", "fight"] or (raid.phase() == "pick" and not raid.due())
 ## Alone in a new clan with the first raid on: its tasks can wait until the boss is beaten. One new thing at a time.
 func first_raid_alone() -> bool: return road.is_empty() and "grown" not in met and not rules.begun_again() and (feature("guild") as Guild).has() and (feature("guild") as Guild).state().members.size() == 1
 ## The next rank is shown once there is something to compare it with.

@@ -273,11 +273,7 @@ func depths() -> void:
 		await press(main.plaque); await wait(0.5)
 		ok(main.panels.kind == "depths", "the town shortcut opens the same page")
 	deep.runs = before; deep.record = was
-	var road: Array = main.game.road.duplicate(true); main.game.road.assign(road.slice(0, 1).map(func(e: Dictionary) -> Dictionary: var x := e.duplicate(); x.n = 0; return x))
-	await press(main.icons.raid); await wait(0.6)
-	var shut: Label = main.panels.find_child("DepthsShut", true, false); ok(shut != null and shut.text.contains("Cave Spider") and main.panels.find_child("Depths", true, false) == null, "before that boss it says what opens The Depths")
-	if shut: ok(shut.get_theme_font("font").get_string_size(shut.text, 0, -1, 14).x <= shut.size.x + 1.0, "and the line fits")
-	await look("Depths shut", main.panels); await depth_shot("shut"); main.game.road.assign(road); main._go("yard"); await wait(0.4)
+	var road: Array = main.game.road.duplicate(true); main.game.road.clear(); await wait(0.4); ok(main.icons.depths.visible, "there without a raid won"); main.game.road.assign(road); main._go("yard"); await wait(0.4)
 	await press(main.icons.depths); await wait(0.6); ok(main.panels.kind == "depths", "The Depths have their own tab")
 	var pop: Panels = main.panels; var d: Variant = main.game.feature("depths"); var page: GDScript = load("res://ui/depths_page.gd")
 	await look("Depths new", pop); await depth_shot("new")

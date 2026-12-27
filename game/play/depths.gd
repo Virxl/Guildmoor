@@ -37,7 +37,8 @@ func id() -> String: return "depths"
 func guild() -> Guild: return game.feature("guild")
 func arm() -> Armory: return game.feature("armory")
 func raid() -> Raid: return game.feature("raid")
-func open() -> bool: return raid().beaten(1)
+## Together with guilds, and nothing to do with raids.
+func open() -> bool: return guild().open()
 func level() -> int: return game.rules.rank + extra
 func reset() -> void:
 	day = -1; runs = 0; record = 0; own = 0; picks = 0; run = {}; last = {}; thanks = ""
@@ -66,8 +67,6 @@ func refresh() -> void:
 ## Runs and relics from elsewhere, the Town pass for one. They may go over the room for the daily ones.
 func gift(n: int) -> void: refresh(); runs = mini(MOST_RUNS, runs + maxi(0, n))
 func extra_pick(n: int) -> void: picks = mini(9, picks + maxi(0, n))
-func raided(e: Dictionary) -> void:
-	if int(e.n) == 1: refresh()
 func team() -> String: return guild().state().id if guild().has() else "solo"
 func begin(times := 0) -> bool:
 	refresh()
@@ -137,12 +136,16 @@ func choose(i: int) -> bool:
 
 # ---- health and combat
 
-func _gear() -> Array: return raid().strengths()
-## Adjacent ranks meet at the same strength. Rank 4 has only a short stretch after unlocking.
+## Your strengths. A beginner has a little to fight with, which runs out at 50, where training has long done more.
+static func lift(x: int) -> int: return x + maxi(0, 10 - x / 5)
+func _gear() -> Array: return raid().strengths().map(lift)
+## Somebody is through the first four ranks on the first day, so a floor pays less of it there.
+func _young() -> float: var all: Array = num.young; return all[mini(level(), all.size() - 1)]
+## Adjacent ranks meet at the same strength.
 ## All three bars help. Below the starting mark the penalty tapers off, and training above the target still helps.
 func _scale(total: int) -> float:
 	var i := level(); var end := int(num.targets[mini(i, num.targets.size() - 1)]) + maxi(0, i - num.targets.size() + 1) * int(num.step)
-	var start := int(num.opening) if i == 4 else int(num.targets[i - 1]) if i > 0 and i < num.targets.size() else end - int(num.step)
+	var start := int(num.opening) if i == 0 else int(num.targets[i - 1]) if i < num.targets.size() else end - int(num.step)
 	if total < start: return lerpf(num.weak, num.early, float(total) / start)
 	if total > end: return 1.0 + float(total - end) / end
 	return lerpf(num.early, 1.0, float(total - start) / (end - start))
@@ -352,7 +355,7 @@ func _loot(f: int, vault: bool) -> Dictionary:
 		run.mats += 1; out.mat = pool[_roll(f, 4) % pool.size()]; out.n = times * (2 if has("satchel") and run.mats % int(num.relic.satchel) == 0 else 1)
 		arm().give(out.mat, out.n); run.bag[out.mat] = int(run.bag.get(out.mat, 0)) + out.n
 	else:
-		out.gold = guild().goal_gold(num.gold[band] * times * (1.0 + _perk("loot") * num.perk.loot + (num.relic.purse if has("purse") else 0.0)))
+		out.gold = guild().goal_gold(_young() * num.gold[band] * times * (1.0 + _perk("loot") * num.perk.loot + (num.relic.purse if has("purse") else 0.0)))
 		game.rules._credit(out.gold); run.gold = Rules._add(run.gold, out.gold)
 	return out
 func _clear(kind: String) -> Dictionary:
@@ -472,6 +475,7 @@ func _reward(items: Dictionary, give := false) -> Array:
 		var n := int(items[k])
 		match k:
 			"gold":
+				n = maxi(1, roundi(n * _young()))
 				out.append(words.gold % n)
 				if give: game.rules._credit(guild().goal_gold(n))
 			"xp":

@@ -15,8 +15,12 @@ func _init() -> void:
 	game.path = "user://depths_test.json"; game.met.append("grown")
 	game.rules.lv[0] = 50; game.rules.rank = 4; game.boosts()
 	var d: Depths = game.feature("depths")
+	game.met.erase("grown"); game.rules.rank = 0; var had := game.rules.lv.duplicate(); game.rules.lv.fill(0); game.rules.lv[0] = 5; game.rules.best = 0
+	ok(not game.feature("guild").open() and not d.open() and not d.begin(), "shut before guilds open"); game.rules.lv[0] = 45
+	ok(game.feature("guild").open() and d.open() and game.page_open("depths") and game.road.is_empty(), "opens with guilds, without any raid")
+	d.refresh(); ok(not game.training_open() and d.begin() and game.training_open(), "the first run opens training"); ok(d.fight().you.most >= 20 and d.fight().damage("attack") >= 5, "a beginner has something to fight with"); while not d.run.is_empty() and d.run.stage == "fight": d.act(d.fight().think())
+	ok(d.record >= 4 or not d.run.is_empty(), "and gets past the first floors: %d" % d.record); d.reset(); game.rules.lv = had; game.rules.rank = 4; game.met.append("grown")
 	for i in 2:
-		ok(not d.open() and not d.begin(), "locked before the second boss")
 		game.road.append({n = i, star = 1, cash = 50, bags = 0, at = game.now(), first = true, part = 1.0, drops = []})
 	d.refresh(); ok(d.open() and d.runs == 1, "one loot run on unlocking")
 	game.skip += 12 * GuildState.DAY; d.refresh()

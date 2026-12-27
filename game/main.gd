@@ -525,8 +525,8 @@ func _goals() -> void:
 			elif g.is_empty() and game.can_prestige(): _next("rebuild", "Claim your next rank")
 			elif g.is_empty() and raid.ready(): _next("raid", "Use your raid attacks")
 			elif g.is_empty() and raid.due() and raid.may_start(): _next("raid", "Choose a raid boss")
-			elif not depth.run.is_empty(): _next("depths", "Continue on floor %d" % depth.run.at)
-			elif depth.runs > 0: _next("depths", "Explore The Depths")
+			elif not depth.run.is_empty() and (g.is_empty() or not game.road.is_empty()): _next("depths", "Continue on floor %d" % depth.run.at)
+			elif depth.runs > 0 and (g.is_empty() or not game.road.is_empty()): _next("depths", "Explore The Depths")
 			elif g.is_empty():
 				if game.quests_open() and game.rules.charges >= 1: _next("shift", "Take a quest")
 				elif raid.phase() == "fight" and raid.next_hit() > 0: _next("raid", "Raid attack in " + Game.span(raid.next_hit()))
