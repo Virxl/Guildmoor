@@ -1,7 +1,7 @@
 class_name Outfit extends RefCounted
 ## What somebody wears, drawn on the small figure of world/folk.gd: eight tiers for each of the three classes.
 ## Armor, boots and weapons are the pictures of ui/gear_icon.gd themselves, so that an item looks on you as it does in the list. Helmets leave the face free and keep the shape of the class: a helm, a pointed hat or a hood.
-## What is worn is in look.gear: {place: tier}, 0 for nothing, and plus says how often it was improved: {place: 0 to 10}. Only your own figure has it. It is never sent to the clan.
+## What is worn is in look.gear: {place: tier}, 0 for nothing, and plus says how often it was improved: {place: 0 to 10}. The others in your guild send it as one number, see packed().
 
 const GROUP := "wears"        # every figure of you there is
 const EDGE := Color("1a1c2c")
@@ -12,6 +12,17 @@ static var _colors := {}
 
 
 static func tier(look: Dictionary, slot: String) -> int: var g: Variant = look.get("gear"); return clampi(int(g.get(slot, 0)), 0, 8) if g is Dictionary else 0
+const SLOTS: Array[String] = ["weapon", "helmet", "armor", "boots", "ring", "amulet"]
+## The tiers and the two edges as one whole number, for the guild. 0 is nothing worn.
+static func packed(gear: Dictionary) -> int:
+	var out := 0; for s in ["armor", "weapon"]: out = out * 3 + shine({gear = gear}, s)
+	for s in SLOTS: out = out * 9 + tier({gear = gear}, s)
+	return out
+## And back. It comes from another player's game, so any number has to do. {} if there is nothing to draw.
+static func unpacked(n: int) -> Dictionary:
+	if n <= 0 or n > GuildState.WEAR: return {}
+	var out := {mate = true}; for i in range(5, -1, -1): out[SLOTS[i]] = n % 9; n /= 9
+	out.plus = {weapon = [0, GearIcon.EDGE_AT[0], GearIcon.EDGE_AT[1]][n % 3], armor = [0, GearIcon.EDGE_AT[0], GearIcon.EDGE_AT[1]][n / 3 % 3]}; return out
 ## Whether it has been improved so far that it shows: 1 from +4 on, 2 from +8 on, with the same edges as in its picture.
 static func shine(look: Dictionary, slot: String) -> int:
 	var g: Variant = look.get("gear"); var plus: Variant = g.get("plus") if g is Dictionary else null; var n := int(plus.get(slot, 0)) if plus is Dictionary else 0

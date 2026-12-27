@@ -19,6 +19,8 @@ func _init(e: Dictionary, panels: Panels) -> void:
 	var extra: Label = null; if int(e.bags) > 0: extra = _mid(u.bag % Kit.cash(bags) if int(e.bags) == 1 else u.bags % [int(e.bags), Kit.cash(bags)], 14, Pal.MUTED)
 	add_child(Kit.gap(0, 10))
 	if e.get("first", false): steps.append(_line(RaidBits.Cup.new(26.0), u.trophy_won % roundi(Rules.TOOL_BONUS * 100.0), RaidBits.GOLD, 18))
+	if e.get("first", false):
+		for t in range(3, Armory.data.tiers.size() + 1): for side in 2: if Armory.half_boss(t, side) == n: Armory.suit(game.me.role); steps.append(_line(Kit.Mark.new("gear", Armory.tier_color(t), 20.0), Armory.ui.unlocked % Armory.half_name(t, side), Pal.CREAM, 16 if Kit.sans(true).get_string_size(Armory.ui.unlocked % Armory.half_name(t, side), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x < 330.0 else 14))
 	steps.append(_line(Kit.Mark.new("shield", Pal.BEST, 20.0), u.renown_won % int(e.get("renown", GuildState.boss(n).renown)), Pal.CREAM, 16))
 	if float(e.get("part", 1.0)) < 0.995: steps.append(_line(Kit.Mark.new("sword", Pal.MUTED, 20.0), u.your_part % roundi(float(e.part) * 100.0), Pal.CREAM, 16))
 	if e.get("drops", []) is Array and not e.get("drops", []).is_empty(): add_child(Kit.gap(0, 10)); steps.append(_found(e.drops, game))

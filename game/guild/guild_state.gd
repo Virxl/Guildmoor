@@ -21,7 +21,8 @@ const DAY := 86400.0
 const MONDAY := 345600.0                                     # the first Monday there was, in seconds since 1970
 const SAY := "say"
 const CLAN := "clan"                                         # who brought it, when it was a bonus of a clan task
-const LOOK: Array[String] = ["skin", "hair", "tint", "hat", "beard", "cloak", "flame", "trim", "paint", "tag"]
+const LOOK: Array[String] = ["skin", "hair", "tint", "hat", "beard", "cloak", "flame", "trim", "paint", "tag", "wear"]
+const WEAR := 4782968                                        # what somebody wears is one number: Outfit.packed(), at most 9^6 * 9 - 1
 const OWN := {trim = 13, paint = 5, tag = 5}                 # those of them that are bought or earned, and how many there are of each. 0 is none, and so is what this game does not know. A server asks what the player owns: clan_server.gd, _own_looks
 const RULES := 2                                             # what this file knows, see `rules`
 const IN_CHAT: Array[String] = ["joined", "leads", "officer", "level", "start", "won", "chest"]        # what also stands in the chat
@@ -148,7 +149,7 @@ func room() -> int: return int(num.members)
 func _profile(a: Dictionary) -> Dictionary: return {name = clean(str(a.get("name", ""))), role = clampi(int(_n(a.get("role"))), 0, 2), look = _look(a.get("look"))}
 ## Only what is known about a look, as whole numbers: it comes from another player's game.
 static func _look(v: Variant) -> Dictionary:
-	var out := {}; if v is Dictionary: for k in LOOK: if v.has(k): out[k] = _whole(v[k], 100) if not OWN.has(k) else own_look(k, v[k])
+	var out := {}; if v is Dictionary: for k in LOOK: if v.has(k): out[k] = _whole(v[k], WEAR if k == "wear" else 100) if not OWN.has(k) else own_look(k, v[k])
 	return out
 static func own_look(k: String, v: Variant) -> int: var x := _whole(v); return x if x <= int(OWN[k]) else 0
 static func _three(v: Variant) -> Array: return range(3).map(func(i: int) -> int: return _whole(v[i], 1000000) if v is Array and i < v.size() else 0)

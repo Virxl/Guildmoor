@@ -26,7 +26,7 @@ func _ready() -> void:
 			arm._add_up(); g.boosts()
 		g.save(); (load("res://main.gd") as GDScript).set("inside", true); var main: Node = load("res://main.tscn").instantiate(); add_child(main); await wait(1.2)
 		for s: String in str(a.get("slots", "weapon,ring")).split(","):
-			GearPage.slot = s
+			GearPage.by_set = s == "sets"; if s != "sets": GearPage.slot = s
 			if a.has("--strip"): main._toggle("gear")
 			else: main._go("gear")
 			await wait(0.7); if a.has("over"): (main.panels.find_children("*", "GearPage", true, false)[0] as GearPage).cards[int(a.over)].mouse_entered.emit(); await wait(0.4)

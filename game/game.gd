@@ -173,7 +173,9 @@ func members() -> Array:
 ## How a member of the clan looks here, whatever the server says.
 func person(id: String, m: Dictionary) -> Dictionary:
 	var role_ := clampi(int(GuildState._n(m.get("role"))), 0, 2); var l: Dictionary = m.look if m.get("look") is Dictionary else {}; var of := func(k: String, most: int) -> int: return clampi(int(GuildState._n(l.get(k))), 0, most)
-	return {name = str(m.name), id = id, trade = role_name(role_), role = role_, cloak = Pal.CLOAKS[of.call("cloak", 11)], flame = Pal.FLAMES[of.call("flame", 11)], look = {skin = of.call("skin", Pal.SKINS.size() - 1), hair = of.call("hair", 6), tint = of.call("tint", Pal.HAIRS.size() - 1), hat = of.call("hat", 4), beard = of.call("beard", 2), role = role_, trim = of.call("trim", 9), paint = of.call("paint", 3), tag = of.call("tag", 3)}}
+	var out := {name = str(m.name), id = id, trade = role_name(role_), role = role_, cloak = Pal.CLOAKS[of.call("cloak", 11)], flame = Pal.FLAMES[of.call("flame", 11)], look = {skin = of.call("skin", Pal.SKINS.size() - 1), hair = of.call("hair", 6), tint = of.call("tint", Pal.HAIRS.size() - 1), hat = of.call("hat", 4), beard = of.call("beard", 2), role = role_, trim = of.call("trim", 9), paint = of.call("paint", 3), tag = of.call("tag", 3)}}
+	var gear := Outfit.unpacked(GuildState._whole(l.get("wear"), GuildState.WEAR)); if not gear.is_empty(): out.look.gear = gear
+	return out
 
 
 ## Everything as it is on the first day. Settings stay.

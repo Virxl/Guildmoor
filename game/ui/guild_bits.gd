@@ -48,12 +48,14 @@ static func tag(rank: String) -> Tag: return Tag.new(words().ranks[rank], YOU if
 ## What Person and Kit.Face need to draw a member. A look comes from another player's game, so nothing in it is taken for granted.
 static func person(m: Dictionary) -> Dictionary:
 	var l: Dictionary = m.look if m.get("look") is Dictionary else {}; var n := func(k: String, other: int, most: int) -> int: return clampi(int(GuildState._n(l.get(k), other)), 0, most)
-	return {name = m.name, cloak = Pal.CLOAKS[n.call("cloak", 0, 11)], flame = Pal.FLAMES[n.call("flame", 0, 11)], i = 0, look = {skin = n.call("skin", 1, Pal.SKINS.size() - 1), hair = n.call("hair", 1, 6), tint = n.call("tint", 1, Pal.HAIRS.size() - 1), hat = n.call("hat", 0, 4), beard = n.call("beard", 0, 2), role = clampi(int(m.get("role", 0)), 0, 2), trim = n.call("trim", 0, 9), paint = n.call("paint", 0, 3), tag = n.call("tag", 0, 3)}}
+	var out := {name = m.name, cloak = Pal.CLOAKS[n.call("cloak", 0, 11)], flame = Pal.FLAMES[n.call("flame", 0, 11)], i = 0, look = {skin = n.call("skin", 1, Pal.SKINS.size() - 1), hair = n.call("hair", 1, 6), tint = n.call("tint", 1, Pal.HAIRS.size() - 1), hat = n.call("hat", 0, 4), beard = n.call("beard", 0, 2), role = clampi(int(m.get("role", 0)), 0, 2), trim = n.call("trim", 0, 9), paint = n.call("paint", 0, 3), tag = n.call("tag", 0, 3)}}
+	var gear := Outfit.unpacked(GuildState._whole(l.get("wear"), GuildState.WEAR)); if not gear.is_empty(): out.look.gear = gear
+	return out
 ## The face of a member, or only a shape when they are no longer here.
 static func face(m: Dictionary, z: float) -> Control:
 	if m.is_empty(): var c := PageBits.Medal.new("gang", z, Pal.FAINT); return c
 	return Kit.Face.new(person(m), z)
-## The same by id. Your own wears your equipment; what others wear is not known here.
+## The same by id. Your own is drawn from your game, so it changes at once.
 static func face_of(guild: Guild, id: String, z: float) -> Control: return Kit.Face.new(guild.game.members()[0], z) if id == guild.link.me else face(guild.state().members.get(id, {}), z)
 
 

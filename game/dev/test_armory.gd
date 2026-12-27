@@ -12,7 +12,7 @@ func fill(a: Armory, x: Dictionary) -> void: for m: String in x.needs: a._add(m,
 func boost_of(a: Armory) -> float: return a.rate_factor(3) * a.shift_factor() * a.click_factor()
 func _init() -> void:
 	if "pace" in OS.get_cmdline_user_args(): pace(); quit(); return
-	_list(); _craft(); _quests(); _bosses(); _wear(); _improve(); _melt(); _saves(); _figure(); _whole(); print("RESULT %d checks, %d failed" % [n, bad]); quit()
+	_list(); _craft(); _quests(); _bosses(); _wear(); _improve(); _melt(); _sets(); _saves(); _figure(); _whole(); print("RESULT %d checks, %d failed" % [n, bad]); quit()
 
 
 func _list() -> void:
@@ -123,6 +123,31 @@ func _improve() -> void:
 	c._add_up(); ok(c.rate_factor(0) > 1.12 and c.change("ring_town4").income > 0, "income rises too")
 
 
+func _sets() -> void:
+	# a boss opens its half and the metal for it, without the business
+	var g := fresh(0); var a := arm(g); ok(a.next_unlock() == {boss = 0, tier = 3, side = 0} and Armory.half_name(3, 0).begins_with("Steel ") and Armory.half_name(3, 0).ends_with(", armor and ring"), "the first boss opens steel: %s" % Armory.half_name(3, 0))
+	ok(a.unlocked("weapon1") and not a.unlocked("weapon2") and not a.unlocked("weapon3") and not a.opened("iron") and not a.opened("steel") and a.source("steel", true).begins_with("Beat "), "leather is there, the rest is not"); beat(g, [0])
+	ok(a.unlocked("weapon3") and a.unlocked("armor3") and a.unlocked("ring_town3") and not a.unlocked("helmet3") and not a.unlocked("weapon4"), "half a set, whatever the kind of ring"); ok(a.opened("iron") and a.opened("steel") and not a.opened("silver") and a.common() == ["steel", "iron", "leather"], "and quests bring its metal: %s" % [a.common()])
+	var seen := {}; for b in 12: var x := a.next_unlock() if b > 0 else {boss = 0, tier = 3, side = 0}; ok(x.boss == b and not seen.has([x.tier, x.side]), "boss %d opens a half of its own" % b); seen[[x.tier, x.side]] = true; beat(g, [b])
+	ok(seen.size() == 12 and a.next_unlock().is_empty() and Armory.all.all(func(x: Dictionary) -> bool: return a.unlocked(x.id)), "all twelve, and then everything is open")
+	var old := arm(fresh(0)); old._add("boss5", 3); ok(old.unlocked("weapon5") and not old.unlocked("ring_raid6"), "a material you have can be used, whatever the rule says")
+	# what the sets add
+	var b := arm(fresh(5)); var last := {income = 0, points = 0}; ok(b.set_bonus() == last, "nothing for nothing")
+	for t in range(1, 9):
+		var n := 0; for s: String in Armory.places:
+			var before := b.raid_points(0) + b.raid_points(1) + b.raid_points(2) + roundi(b.rate_factor(0) * 100.0); b._gain((s if s not in ["ring", "amulet"] else s + "_raid") + str(t)); n += 1; var now_ := b.set_bonus(); ok(b.pieces(t) == n and now_.income >= last.income and now_.points >= last.points, "putting on something better never costs a bonus, tier %d" % t); last = now_
+			ok(b.raid_points(0) + b.raid_points(1) + b.raid_points(2) + roundi(b.rate_factor(0) * 100.0) > before, "and it is always worth it")
+			ok(now_.income == int(Armory.data.tiers[t - 1].four) if n >= 4 else true, "four of them")
+		ok(last.points == int(Armory.data.tiers[t - 1].six) and is_equal_approx(b.rate_factor(0), 1.0 + last.income / 100.0), "a full set")
+	# what the guild gets to see
+	for i in 300:
+		var x := {}; for s: String in Armory.places: x[s] = randi() % 9
+		x.plus = {weapon = randi() % 11, armor = randi() % 11}; var y := Outfit.unpacked(Outfit.packed(x)); if Outfit.packed(x) == 0: continue
+		ok(Armory.places.all(func(s: String) -> bool: return y[s] == x[s]) and ["weapon", "armor"].all(func(s: String) -> bool: return Outfit.shine({gear = y}, s) == Outfit.shine({gear = x}, s)) and Outfit.packed(x) <= GuildState.WEAR, "the same on the other side")
+	for v: int in [0, -4, GuildState.WEAR + 1, 9999999999]: ok(Outfit.unpacked(v).is_empty(), "nothing from nonsense")
+	ok(GuildState._look({wear = 1e30, skin = 3}).wear == GuildState.WEAR and GuildState._look({wear = "x"}).wear == 0 and GuildState._look({wear = 12345}).wear == 12345, "the guild keeps one whole number")
+
+
 func _melt() -> void:
 	var g := fresh(14); var a := arm(g); var log_: Collection = g.feature("collection"); beat(g, [0, 1]); for id: String in ["weapon1", "weapon2", "weapon3", "ring_town2", "ring_raid3", "amulet_raid5", "amulet_raid6", "helmet2"]: a._gain(id)
 	ok(a.old_items().is_empty() == log_.have.is_empty(), "nothing before it is in the log"); log_.have.clear(); ok(a.old_items().is_empty(), "nothing the log does not know"); log_.look(); a.wear("weapon1"); var old := a.old_items(); old.sort(); ok(old == ["amulet_raid5", "weapon2"], "never what is worn, the best, or the only one of its kind: %s" % [old])
@@ -170,7 +195,7 @@ func _whole() -> void:
 	var g := fresh(14); var a := arm(g); var raids := 0; var quests := 0; g.rules.bank = 1e250
 	while a.own.size() < Armory.all.size() and raids < 1500:
 		a.shifts(20); quests += 20; a.raided({n = raids % 12, roll = raids * 31, drops = []}); raids += 1; for x: Dictionary in Armory.all: a.craft(x.id)
-	ok(a.own.size() == 64, "all 64 after %d raids and %d quests" % [raids, quests]); print("all 64 items after %d raids and %d quests" % [raids, quests]); ok(a.raid_points(0) == 52 or a.worn_id("ring") != "ring_raid8" or a.worn_id("amulet") != "amulet_raid8", "the full set")
+	ok(a.own.size() == 64, "all 64 after %d raids and %d quests" % [raids, quests]); print("all 64 items after %d raids and %d quests" % [raids, quests]); ok(a.raid_points(0) == 52 + int(Armory.data.tiers[7].six) or a.worn_id("ring") != "ring_raid8" or a.worn_id("amulet") != "amulet_raid8", "the full set")
 
 
 # ---- how long it takes. The guild and its raids are real; strength without equipment and the businesses follow the days as BALANCE.md measured them

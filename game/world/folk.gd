@@ -313,7 +313,7 @@ func setup(name_: String, col: Color, fire_col: Color, i: int, look := {}) -> Pe
 	body = Part.new("body", col); (body as Part).look = look; (body as Part).clasp = fire_col; add_child(body); head = Part.new("head", col); head.look = look; head.clasp = fire_col; head.position = Vector2(0, -18.5); body.add_child(head)
 	arm = Part.new("arm", col); (arm as Part).look = look; (arm as Part).clasp = fire_col; arm.position = Vector2(SHOULDER[r], -15.5); add_child(arm)
 	pad = Part.new("pad", col); pad.look = look; add_child(pad); slung = Part.new("belt" if role_of(look) == 2 else "slung", col); slung.look = look; slung.show_behind_parent = role_of(look) != 2; body.add_child(slung); _sling()
-	if look.has("gear"): add_to_group(Outfit.GROUP)
+	if look.has("gear") and not look.gear.has("mate"): add_to_group(Outfit.GROUP)        # what a guild mate wears does not change with yours
 	load_ = Part.new("crate"); load_.position = Vector2(7.4, -7.4); load_.visible = false; add_child(load_)
 	lamp = Part.new("lantern", Color("ffc46b")); lamp.position = Vector2(-6.2, -13); lamp.scale = Vector2.ONE * 1.25; lamp.visible = false; add_child(lamp)
 	lamp.add_child(Pal.glow(Vector2(0, 4), 15, Color("ffb454"), 0.42))

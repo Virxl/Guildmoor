@@ -1,5 +1,7 @@
 class_name Armory extends Feature
 ## What you wear: six places, eight tiers. You craft it from materials and gold; the best rings and amulets drop whole from bosses.
+## A tier is a set: one of each place. From steel on each boss you beat opens half a set, and its metal: weapon, armor and ring, or helmet, boots and amulet.
+## Four pieces of a set give income and all six strength for raids. Better pieces count for a lower set too, so putting on something better never costs you anything.
 ## Quests bring common materials, and each boss has a material of its own. Every item exists once, and nothing you own is ever lost, not even by a prestige.
 ## What you own can be improved from +1 to +10 with materials and gold. That never fails. The next item of the same kind starts with a part of it. Old items can be melted.
 ## All numbers and words are in armory.json. The page is ui/gear_page.gd, the pictures are ui/gear_icon.gd.
@@ -102,12 +104,41 @@ func raid_points(bar: int) -> int: return _points[bar] if bar >= 0 and bar < 3 e
 func rate_factor(_k: int) -> float: return _bonus.income
 func shift_factor() -> float: return _bonus.quests
 func click_factor() -> float: return _bonus.clicks
+
+
+# ---- sets
+
+## How many of the places hold something of this tier or better.
+func pieces(tier: int) -> int: return places.filter(func(s: String) -> bool: return worn[s] != "" and int(by_id[worn[s]].tier) >= tier).size()
+## The best set of which you wear n pieces, 0 for none.
+func set_of(n: int) -> int:
+	for t in range(data.tiers.size(), 0, -1): if pieces(t) >= n: return t
+	return 0
+## What the sets add now: {income: percent, points: for each of the three}.
+func set_bonus() -> Dictionary: var a := set_of(4); var b := set_of(6); return {income = int(data.tiers[a - 1].four) if a > 0 else 0, points = int(data.tiers[b - 1].six) if b > 0 else 0}
+## The boss that opens half a set, -1 for leather and iron. side is 0 for weapon, armor and ring, 1 for the rest.
+static func half_boss(tier: int, side: int) -> int: return int(data.tiers[tier - 1].boss[side]) if data.tiers[tier - 1].has("boss") else -1
+static func side_of(slot: String) -> int: return int(data.lines.filter(func(l: Dictionary) -> bool: return l.slot == slot)[0].side)
+static func set_places(side: int) -> Array: return ["weapon", "armor", "ring"] if side == 0 else ["helmet", "boots", "amulet"]
+func beaten(boss: int) -> bool: return boss < 0 or wins[boss] > 0 or game.road.any(func(e: Dictionary) -> bool: return int(e.n) % bosses() == boss)
+## Whether you can get it at all by now. What you own or have the material for stays yours, whatever the rule says.
+func unlocked(id_: String) -> bool:
+	var x: Dictionary = by_id[id_]; if own.has(id_): return true
+	if int(x.tier) < 3: return opened(data.tiers[int(x.tier) - 1].main)
+	var b := half_boss(x.tier, side_of(x.slot)); return beaten(b) or (int(x.boss) < 0 and found.has("boss%d" % b))
+## The next boss that opens something: {boss, tier, side}, or {} once all are beaten.
+func next_unlock() -> Dictionary:
+	for b in bosses(): if not beaten(b): for t in range(3, data.tiers.size() + 1): for s in 2: if half_boss(t, s) == b: return {boss = b, tier = t, side = s}
+	return {}
+## "Silver sword, armor and ring"
+static func half_name(tier: int, side: int) -> String: return ui.halves[side] % by_id[set_places(side)[0] + str(tier)].name
 func _add_up() -> void:
 	_points = [0, 0, 0]; for b in BONUS: _bonus[b] = 1.0
 	for s: String in places:
 		if worn[s] == "": continue
 		var x := as_worn(worn[s]); for i in 3: _points[i] += int(x.points[i])
 		for b in BONUS: _bonus[b] += int(x[b]) / 100.0
+	var more := set_bonus(); _bonus.income += more.income / 100.0; for i in 3: _points[i] += more.points
 
 
 # ---- wearing
@@ -128,7 +159,7 @@ func is_best(kind: String) -> bool: return best(kind) == worn
 func wear_best(kind := RAID) -> bool:
 	if is_best(kind): return false
 	worn = best(kind); _add_up(); game.boosts(); Outfit.tell(gear()); return true
-## What your own figure wears: {place: tier}, 0 for nothing, and plus: {place: how often it was improved} for what shows it. A helmet you do not want to see is left out. This is only for drawing and is never sent to the clan.
+## What your own figure wears: {place: tier}, 0 for nothing, and plus: {place: how often it was improved} for what shows it. A helmet you do not want to see is left out. This is only for drawing. Your guild gets the short form of it: Outfit.packed().
 func gear() -> Dictionary:
 	suit(clampi(int(game.me.role), 0, 2)); var out := {}; for s: String in places: out[s] = int(by_id[worn[s]].tier) if worn[s] != "" else 0
 	out.plus = {}; for s: String in ["weapon", "armor"]: out.plus[s] = level(worn[s]) if worn[s] != "" else 0
@@ -240,7 +271,15 @@ func melt() -> Dictionary:
 
 func _reach() -> void: far = maxi(far, maxi(game.rules.best, game.yard_high))
 func bought(_k: int, _n: int) -> void: _reach()
-func opened(m: String) -> bool: return not mats[m].has("opens") or far >= int(mats[m].opens)
+func opened(m: String) -> bool: return not mats[m].has("opens") or far >= int(mats[m].opens) or _won_for(m)
+## A boss that opens a set brings its metal along, and those before it.
+func _won_for(m: String) -> bool:
+	var from := 0; while from < data.tiers.size() and data.tiers[from].main != m: from += 1
+	for t in range(maxi(3, from + 1), data.tiers.size() + 1): for s in 2: if beaten(half_boss(t, s)): return true
+	return false
+static func metal_boss(m: String) -> int:
+	for t: Dictionary in data.tiers: if t.main == m and t.has("boss"): return int(t.boss.min())
+	return -1
 ## The metals and leather quests bring now, the newest first.
 func common() -> Array:
 	var out := []; for m: Dictionary in data.materials: if m.has("opens") and m.id != "gem" and opened(m.id): out.push_front(m.id)
@@ -284,7 +323,9 @@ static func _towers() -> Array:
 ## Where a material comes from.
 func source(m: String, short := false) -> String:
 	var x: Dictionary = mats[m]; if x.has("boss"): return ui.from % boss_name(int(x.boss), not short)
-	var s: String = str(game.content.stations[int(x.opens)].name); return ui.quest_from if opened(m) else (ui.opens if short else ui.quest_opens) % s
+	if opened(m): return ui.quest_from
+	var b := metal_boss(m); if b >= 0: return ui.beat % boss_name(b) if short else ui.quest_boss % boss_name(b, true)
+	return (ui.opens if short else ui.quest_opens) % str(game.content.stations[int(x.opens)].name)
 static func signed(n: int) -> String: return "+%d" % n if n >= 0 else "−%d" % -n
 ## Points and bonuses in words, the good ones first: [[words, 1 or -1]]. d is an item or what change() gives.
 static func lines(d: Dictionary) -> Array:

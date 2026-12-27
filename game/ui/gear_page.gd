@@ -9,6 +9,7 @@ const RIGHT: Array[String] = ["weapon", "ring", "amulet"]
 const STOCK := 62.0
 const GAP := 10.0
 static var slot := "weapon"          # the place you looked at last
+static var by_set := true            # upright: the sets, or the list of one place
 
 var arm: Armory
 var game: Game
@@ -31,6 +32,9 @@ var ask: Ask                         # "Melt 12 old items?"
 const SAYS := 34.0
 var place: Label                     # upright: what the list below shows
 var least_y := 0.0                   # upright: where the list begins without the sentence
+var next: GearSets.Next              # upright: which boss opens something next
+var sets: Array[GearSets.Set] = []
+var to_sets: Button
 
 
 func setup(a: Armory, p: Panels) -> void:
@@ -52,18 +56,33 @@ func setup(a: Armory, p: Panels) -> void:
 func _setup_tall(p: Panels) -> void:
 	room = p.page; custom_minimum_size = room; var top := Control.new(); top.custom_minimum_size = room; top.mouse_filter = MOUSE_FILTER_IGNORE; add_child(top); wide = room.x - 2.0
 	doll = Doll.new(self, Vector2(room.x, 316.0 if room.y > 680.0 else 286.0)); top.add_child(doll); var y := doll.size.y + 8.0
-	place = Kit.text("", 21, Pal.CREAM, "serif"); place.position = Vector2(2, y); place.size = Vector2(room.x - 230.0, 44); place.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; top.add_child(place)
+	place = Kit.text("", 21, Pal.CREAM, "serif"); place.position = Vector2(2, y); place.size = Vector2(room.x - 290.0, 44); place.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; top.add_child(place)
 	var have := Kit.button(ui.materials, "soft", 14); have.pressed.connect(_materials); melt = Kit.button(ui.melt_short, "soft", 14); melt.name = "melt"; melt.pressed.connect(ask_melt); melt.visible = false; var x := room.x
-	for b: Button in [have, melt]: top.add_child(b); b.size = Vector2(b.get_minimum_size().x + 6.0, 44); x -= b.size.x; b.position = Vector2(x, y).round(); x -= 8.0
-	least_y = y + 52.0; says = Kit.wrap(Phone.word(ui.improve_new), 14, Pal.GOLD_L, "bold"); says.position = Vector2(2, least_y - 2.0); says.size = Vector2(room.x - 4.0, 38); top.add_child(says); says.visible = false
+	to_sets = Kit.button(ui.sets, "soft", 14); to_sets.name = "Sets"; to_sets.pressed.connect(func() -> void: panels.wants.emit("sound", "tick"); show_sets())
+	for b: Button in [have, melt, to_sets]: top.add_child(b); b.size = Vector2(b.get_minimum_size().x + 6.0, 44); x -= b.size.x; b.position = Vector2(x, y).round(); x -= 8.0
+	least_y = y + 52.0; says = Kit.wrap(Phone.word(ui.improve_new), 14, Pal.GOLD_L, "bold"); says.position = Vector2(2, least_y - 2.0); says.size = Vector2(room.x - 4.0, 38); top.add_child(says); says.visible = false; next = GearSets.Next.new(self); top.add_child(next); next.position = Vector2(0, least_y - 2.0); next.size = Vector2(room.x, 62)
 	roll.position = Vector2(-6.0, least_y - 6.0); roll.size = Vector2(room.x + 18.0, room.y - least_y + 6.0); sheet.mouse_filter = MOUSE_FILTER_PASS; roll.add_child(sheet); p._thin_bar(roll.get_v_scroll_bar()); top.add_child(roll); roll.motion = game.settings.motion
-	sky.size = room; top.add_child(sky); look_at_place(slot); refresh(); p.live.append(refresh)
+	sky.size = room; top.add_child(sky); if by_set: show_sets()
+	else: look_at_place(slot)
+	refresh(); p.live.append(refresh)
+## All sets, one below the other. It begins at the one you are working on.
+func show_sets() -> void:
+	by_set = true; doll.try_on({}); for c in cards: sheet.remove_child(c); c.queue_free()
+	cards.clear(); place.text = ui.sets; for t in range(1, Armory.data.tiers.size() + 1): var c := GearSets.Set.new(self, t); sheet.add_child(c); sets.append(c)
+	refresh(); _to_next.call_deferred()
+## The list of its place, with this item in view.
+func show_piece(x: Dictionary) -> void: panels.wants.emit("sound", "tick"); game.touch(); _at = x.id; look_at_place(x.slot)
+var _at := ""
 func _fit_tall() -> void:
-	var on := arm.improving() and arm.plus.is_empty(); var y := least_y - 6.0 + (44.0 if on else 0.0); melt.visible = not arm.old_items().is_empty()
+	var on := arm.improving() and arm.plus.is_empty() and not by_set; to_sets.visible = not by_set; melt.visible = not arm.old_items().is_empty(); next.refresh(); next.visible = by_set and not next.x.is_empty(); var y := least_y - 6.0 + (44.0 if on else 70.0 if next.visible else 0.0)
+	to_sets.position.x = (melt.position.x if melt.visible else melt.position.x + melt.size.x + 8.0) - to_sets.size.x - 8.0
 	if says.visible != on or roll.position.y != y: says.visible = on; roll.position.y = y; roll.size.y = room.y - y
 ## One under the other, or two beside each other on a tablet. A line is taller while it asks for much.
 func _lay() -> void:
 	var cols := 2 if wide >= 640.0 else 1; var w := floorf((wide - GAP * (cols - 1)) / cols); var y := 6.0
+	if by_set:
+		for c in sets: c.size = Vector2(wide, c.high()); c.position = Vector2(6, y); c.lay(); y += c.high() + 8.0
+		sheet.custom_minimum_size = Vector2(wide + 12.0, y); return
 	for i in range(0, cards.size(), cols):
 		var tall := 0.0; for c in cards.slice(i, i + cols): c.size.x = w; tall = maxf(tall, (c as Line).high())
 		for k in mini(cols, cards.size() - i): var c := cards[i + k]; c.size = Vector2(w, tall); if c.no <= 0.0: c.position = Vector2(6.0 + k * (w + GAP), y).round()
@@ -106,8 +125,9 @@ func ask_melt() -> void:
 ## Show what there is for one place.
 func look_at_place(s: String, clicked := false) -> void:
 	if clicked: panels.wants.emit("sound", "tick")
-	if clicked and s == slot: return
-	_fit(); slot = s; doll.try_on({}); for c in cards: sheet.remove_child(c); c.queue_free()
+	if clicked and s == slot and not (Phone.tall_ and by_set): return
+	if Phone.tall_: by_set = false; for c in sets: sheet.remove_child(c); c.queue_free()
+	sets.clear(); _fit(); slot = s; doll.try_on({}); for c in cards: sheet.remove_child(c); c.queue_free()
 	cards.clear(); var list := Armory.in_place(s); list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.tier < b.tier if a.tier != b.tier else a.kind < b.kind)
 	var cols := 4 if not Phone.on or wide > 700.0 else 3; var rows := ceili(list.size() / float(cols)); var h := roll.size.y - 6.0; var tall := floorf((h - GAP) / 2.0) if rows <= 2 else floorf((h - GAP - 16.0) / 2.0) if h < 640.0 else floorf((h - GAP * 2.0) / 3.0); tall = clampf(tall, 190.0, 420.0); var w := (wide - GAP * (cols - 1)) / cols
 	if Phone.tall_:
@@ -126,6 +146,10 @@ func _to_next() -> void:
 	if not is_inside_tree(): return        # the page is gone again already
 	for i in 2: if is_inside_tree(): await get_tree().process_frame        # the bar has to know the new length first
 	if not is_instance_valid(roll) or not roll.is_inside_tree(): return
+	if by_set and Phone.tall_:
+		var top := 0.0; for c in sets: if not c.small: top = c.position.y - 6.0; break
+		roll.go(maxf(0.0, top - 54.0 if top > 60.0 else top), false); return
+	if _at != "": for c in cards: if c.item.id == _at: roll.go(c.position.y - 6.0, false); _at = ""; return
 	var y := 0.0; for c in cards: if c.item.id == arm.worn_id(slot) or (arm.can_craft(c.item.id) and arm.better(c.item.id)): y = c.position.y - 6.0
 	roll.go(y, false)
 
@@ -133,6 +157,7 @@ func _to_next() -> void:
 func refresh() -> void:
 	_fit(); doll.refresh(); for t in tabs: t.refresh()
 	for c in cards: c.refresh()
+	for c in sets: c.refresh()
 	for c in cells: c.refresh()
 	if Phone.tall_: _lay()
 
@@ -179,6 +204,7 @@ static func tip(a: Armory, x: Dictionary) -> String:
 	if x.boss >= 0: var s := a.sure(x.boss); out.append(u.sure_tip % [Armory.boss_name(x.boss, true), roundi(s.chance * 100.0), s.of, s.now])
 	else: for m: String in x.needs: out.append(_needed(a, m, int(x.needs[m])))
 	if x.boss < 0: out.append(u.price % Kit.cash(a.price(x.id)))
+	if not a.unlocked(x.id) and Armory.half_boss(x.tier, Armory.side_of(x.slot)) >= 0: out.append(u.beat % Armory.boss_name(Armory.half_boss(x.tier, Armory.side_of(x.slot)), true))
 	return "\n".join(out)
 static func _needed(a: Armory, m: String, n: int) -> String: return Armory.ui.need % [Armory.name_of(m), a.count(m), n] + "  (" + str(a.source(m)).to_lower().left(1) + str(a.source(m)).substr(1) + ")"
 ## The item a new one gets its steps from.
@@ -250,6 +276,7 @@ class Doll extends Control:
 		_dress(); tick.refresh()
 		var a := page.arm; for q: Array in [[raid, Armory.RAID], [gold, Armory.TOWN]]: var off := a.is_best(q[1]); if q[0].disabled != off: q[0].disabled = off; q[0].mouse_default_cursor_shape = CURSOR_ARROW if off else CURSOR_POINTING_HAND
 		var b := []; var all := {income = 0, quests = 0, clicks = 0}; for s: String in Armory.places: if a.worn[s] != "": for k in Armory.BONUS: all[k] += int(a.as_worn(a.worn[s])[k])
+		all.income += int(a.set_bonus().income)
 		for k in Armory.BONUS: if all[k] > 0: b.append(page.ui[k] % ("+%d%%" % all[k]))
 		var now_: Array[int] = [a.raid_points(0), a.raid_points(1), a.raid_points(2)]; var t := "  ·  ".join(b); if now_ == sums and t == bonus: return
 		sums = now_; bonus = t; queue_redraw()
@@ -291,7 +318,7 @@ class Spot extends Button:
 		page = p; slot_ = s; mouse_default_cursor_shape = CURSOR_POINTING_HAND; set_process(false); for n in ["normal", "hover", "pressed", "focus"]: add_theme_stylebox_override(n, StyleBoxEmpty.new())
 		for q: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]: q.connect(queue_redraw)
 	func refresh() -> void:
-		var id := page.arm.worn_id(slot_); var k := [id, page.arm.upgrade_in(slot_), GearPage.slot == slot_, page.arm.level(id)]; if k == key: return
+		var id := page.arm.worn_id(slot_); var k := [id, page.arm.upgrade_in(slot_), GearPage.slot == slot_ and not (Phone.tall_ and GearPage.by_set), page.arm.level(id)]; if k == key: return
 		key = k; var x: Dictionary = Armory.by_id.get(id, {}); tooltip_text = page.ui.empty % Armory.data.slots[Armory.places.find(slot_)].name if id == "" else "%s  ·  %s\n%s" % [GearPage.called(page.arm, x), page.ui.tier % x.tier, "\n".join(GearPage.full(page.arm.as_worn(id)))]; queue_redraw()
 	func _process(d: float) -> void: lit = maxf(0.0, lit - d / 0.8); queue_redraw(); if lit <= 0.0: set_process(false)
 	func _draw() -> void:
@@ -436,13 +463,15 @@ class Card extends Button:
 			"wear": draw_style_box(Kit.plate("go" if up else "soft", "hover" if over else "normal"), r); draw_string(Kit.sans(true), Vector2(r.position.x, mid), u.wear, c, r.size.x, 14, Pal.ON if up else Pal.CREAM)
 			"craft", "wait": _buy(r, u.craft, a.price(item.id), state == "craft", over, up)
 			_:
-				var s: String = u.from % Armory.boss_name(item.boss) if state == "drop" else ""
+				var s: String = _shut(a) if not a.unlocked(item.id) else u.from % Armory.boss_name(item.boss) if state == "drop" else ""
 				if s == "": var l := a.step_missing(item.id) if imp == "need" else a.missing(item.id); l.sort_custom(func(m: String, n: String) -> bool: return _rank(a, m) > _rank(a, n)); s = a.source(l[0], true)
 				var f := 14; draw_style_box(Kit.flat(Color(0.75, 0.84, 1.0, 0.07 if known else 0.035), 7), r); draw_string(Kit.sans(), Vector2(r.position.x + 2, mid), s, c, r.size.x - 4, f, Pal.CREAM if known else Pal.MUTED)
 	func _buy(r: Rect2, word: String, price: float, can: bool, over: bool, gold: bool) -> void:
 		var mid := r.get_center().y + 5.0; draw_style_box(Kit.plate(("go" if gold else "soft") if can else "wait", "hover" if over else "normal"), r); var col := (Pal.ON if gold else Pal.CREAM) if can else Pal.MUTED
 		if not can: draw_rect(Rect2(r.position.x + 6, r.end.y - 4, (r.size.x - 12) * clampf(page.game.rules.bank / price, 0.0, 1.0), 2), Pal.GOLD)
 		draw_string(Kit.sans(true), Vector2(r.position.x + 10, mid), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col); Kit.priced(self, Vector2(r.end.x - 10, mid), Kit.cost(price), 14, col)
+	## What opens it.
+	func _shut(a: Armory) -> String: var b := Armory.half_boss(item.tier, Armory.side_of(item.slot)); return Armory.ui.beat % Armory.boss_name(b) if b >= 0 else a.source(Armory.data.tiers[int(item.tier) - 1].main, true)
 	## A boss is the first thing to say, then a business that is not there yet.
 	static func _rank(a: Armory, m: String) -> int: return 2 if Armory.mats[m].has("boss") else 1 if not a.opened(m) else 0
 	static func _split(s: String, z: int, w: float) -> Array:
@@ -501,7 +530,7 @@ class Line extends Card:
 			"worn": var tw := bold.get_string_size(u.worn, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x; var x := r.get_center().x - tw / 2.0; draw_polyline(PackedVector2Array([Vector2(x - 11, mid - 5), Vector2(x - 7, mid - 1), Vector2(x + 1, mid - 10)]), Pal.GOLD_L, 2.0, true); draw_string(bold, Vector2(x + 9, mid), u.worn, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Pal.GOLD_L)
 			"gone": draw_string(Kit.sans(), Vector2(r.position.x, mid), u.melted, c, r.size.x, 14, Pal.MUTED)
 			_:
-				var s: String = u.from % Armory.boss_name(item.boss) if state == "drop" else ""; if s == "": var l := a.step_missing(item.id) if imp == "need" else a.missing(item.id); l.sort_custom(func(m: String, n: String) -> bool: return _rank(a, m) > _rank(a, n)); s = a.source(l[0], true)
+				var s: String = _shut(a) if not a.unlocked(item.id) else u.from % Armory.boss_name(item.boss) if state == "drop" else ""; if s == "": var l := a.step_missing(item.id) if imp == "need" else a.missing(item.id); l.sort_custom(func(m: String, n: String) -> bool: return _rank(a, m) > _rank(a, n)); s = a.source(l[0], true)
 				draw_style_box(Kit.flat(Color(0.75, 0.84, 1.0, 0.07 if known else 0.035), 7), r); var rows: Array = Card._split(s, 14, r.size.x - 10.0); for i in rows.size(): draw_string(Kit.sans(), Vector2(r.position.x + 4, mid + (i - (rows.size() - 1) / 2.0) * 17.0), Kit.cut(rows[i], r.size.x - 8, 14), c, r.size.x - 8, 14, Pal.CREAM if known else Pal.MUTED)
 
 
