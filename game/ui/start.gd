@@ -39,12 +39,15 @@ func setup(g: Game, all: Array) -> void:
 func _fit() -> void:
 	low = Phone.on and size.y < 700.0; var z := Vector2(1280, 720); var e := Phone.edge; if low: z = Vector2(size.x - maxf(16.0, e.x) - maxf(16.0, e.z), size.y - e.y - e.w)
 	if Phone.tall_: low = true; z = Vector2(minf(size.x - 32.0, 560.0), size.y - e.y - e.w - 20.0)
-	var other := z != stage.size; stage.size = z; card = Vector2(300, 420); high = 196.0; if low: card = Vector2(minf(300.0, floorf((z.x - 32.0) / 3.0)), z.y - 168.0); high = z.y - 372.0
+	var other := z != stage.size; stage.size = z
+	if other and page in ["opening", "ending"] and telling and telling.is_valid(): telling.kill(); busy = false
+	if other and page in ["opening", "ending"]: line_n = maxi(-1, line_n - 1)
+	card = Vector2(300, 420); high = 196.0; if low: card = Vector2(minf(300.0, floorf((z.x - 32.0) / 3.0)), z.y - 168.0); high = z.y - 372.0
 	stage.position = (((size - z) / 2) if not low else Vector2(maxf(16.0, e.x), e.y) if not Phone.tall_ else Vector2((size.x - z.x) / 2, e.y + 10.0)).round(); stage.queue_redraw(); if other and not busy and page in ["title", "maker", "opening", "ending", "account", "form", "spare", "bring"]: _build()
 
 
 func open(p: String) -> void:
-	page = p; busy = true
+	page = p; busy = true; line_n = -1
 	if stage.get_child_count() > 0: var t := create_tween(); t.tween_property(stage, "modulate:a", 0.0, 0.22); await t.finished
 	page = ""; _fit(); page = p; busy = false; _build()
 	create_tween().tween_property(veil, "color:a", {title = 0.30, maker = 0.50, opening = 0.62, ending = 0.96}.get(p, 0.55), 0.5); create_tween().tween_property(stage, "modulate:a", 1.0, 0.35)
@@ -383,7 +386,7 @@ func _set_out() -> void:
 # ---- why you came
 
 func _opening() -> void:
-	line_n = -1; told = Kit.wrap("", 27, Color("fff3d6"), "serif"); told.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; told.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.8)); told.add_theme_constant_override("shadow_outline_size", 8); told.modulate.a = 0; var s := stage.size; _at(told, 120 if not low else 30, 250 if not low else s.y / 2 - 80.0, s.x - (240 if not low else 60), 120)
+	told = Kit.wrap("", 27, Color("fff3d6"), "serif"); told.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; told.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.8)); told.add_theme_constant_override("shadow_outline_size", 8); told.modulate.a = 0; var s := stage.size; _at(told, 120 if not low else 30, 250 if not low else s.y / 2 - 80.0, s.x - (240 if not low else 60), 120)
 	var next := Kit.text(words.ui.next, 14, Pal.MUTED); next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _at(next, s.x / 2 - 200, 640 if not low else s.y - 34, 400, 22); var skip := Kit.button(words.ui.skip, "quiet", 14); skip.pressed.connect(_leave); _at(skip, 1130 if not low else s.x - 110.0, 632 if not low else s.y - 52.0, 0.0 if not low else 100.0, 44.0); _say_next()
 
 

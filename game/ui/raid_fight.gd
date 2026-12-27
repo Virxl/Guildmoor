@@ -168,7 +168,7 @@ func _damage(h: Control, n: int) -> void:
 	for b in Raid.BARS:
 		var r := Kit.row(5 if Phone.on else 9); r.size_flags_vertical = SIZE_EXPAND_FILL; v.add_child(r); var c := Pal.BEST if b == best else Pal.CREAM; r.add_child(RaidBits.Sign.new(RaidBits.ICONS[b], 24.0 if not small else 20.0, c)); var a := Kit.text(raid.words.bars[b].name, 16, c, "bold"); a.custom_minimum_size.x = 66; var num := Kit.text("", 16, c, "bold"); num.custom_minimum_size.x = 44
 		var m := Kit.text(u.counts % RaidBits.times(w[b]), 14, c if b == best else Pal.MUTED); m.custom_minimum_size.x = 40; var line := RaidBits.Track.new(9.0); line.mine = 1.0; var d := Kit.text("", 15, c, "bold"); d.custom_minimum_size.x = 52; d.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; for x: Control in [a, num, m, line, d]: x.size_flags_vertical = SIZE_SHRINK_CENTER; r.add_child(x)
-		parts.append([num, line, d]); r.mouse_filter = MOUSE_FILTER_PASS
+		parts.append([num, line, d, m, a, r.get_child(0)]); r.mouse_filter = MOUSE_FILTER_PASS
 	most_ = Kit.wrap(u.most, 14, Pal.MUTED) if Phone.on else RaidBits.short(Kit.text(u.most, 14, Pal.MUTED)); most_.visible = false; v.add_child(most_)
 	var f := Kit.row(8); v.add_child(f)
 	for i in 2:
@@ -224,7 +224,11 @@ func _live(first := false) -> void:
 	if stock: stock.live(first)
 	_turning(g, n); _clock(); if sum == null: return
 	var have := raid.strengths(); var all := raid.damage_now(); var w := RaidBits.weak_now(raid, n); var bare := maxf(1e-9, GuildState.damage_of(have, n, raid.weak(n))); RaidBits.say(sum, Kit.num(all))
-	for b in Raid.BARS: var x := GuildState.gear_worth(have[b]) * float(w[b]) / bare; RaidBits.say(parts[b][0], str(have[b])); parts[b][1].put(x * 0.998, first or not raid.game.settings.motion); RaidBits.say(parts[b][2], Kit.num(x * all))
+	var best := w.find(w.max())
+	for b in Raid.BARS:
+		var c := Pal.BEST if b == best else Pal.CREAM; RaidBits.say(parts[b][3], u.counts % RaidBits.times(w[b])); for i in [0, 2, 4]: parts[b][i].add_theme_color_override("font_color", c)
+		parts[b][3].add_theme_color_override("font_color", c if b == best else Pal.MUTED); parts[b][5].tint(c)
+		var x := GuildState.gear_worth(have[b]) * float(w[b]) / bare; RaidBits.say(parts[b][0], str(have[b])); parts[b][1].put(x * 0.998, first or not raid.game.settings.motion); RaidBits.say(parts[b][2], Kit.num(x * all))
 	most_.visible = raid.levels() and raid.at_most()
 	if none: _live_ranks(g, first)
 

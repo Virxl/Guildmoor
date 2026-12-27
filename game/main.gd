@@ -1077,7 +1077,7 @@ func _cheer(k: int, s: String) -> void:
 
 ## The first million, the first billion and so on: words over the town, a shower of coins, and a gift.
 func _banner_room() -> bool:
-	return big and not front and not crown and watching.is_empty() and not over().visible and opener == "yard" and not (Phone.tall_ and (stop == 2 or pulling or sheet_h > stop_tall(1) + 1.0))
+	return big and not front and not crown and not tale and watching.is_empty() and not over().visible and opener == "yard" and not (Phone.tall_ and (stop == 2 or pulling or sheet_h > stop_tall(1) + 1.0))
 
 func _height() -> void:
 	if is_instance_valid(milestone) or not _banner_room(): return        # it waits until you see the town
@@ -1146,6 +1146,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		match e.keycode:
 			KEY_ESCAPE:
 				if crown: crown.finish()
+				elif tale: tale._leave()
 				elif not watching.is_empty() and not over().visible: world.hurry()
 				elif big and pop.visible: pop.shut()
 				elif big and visits.offer.visible: visits.offer.shut()
@@ -1301,9 +1302,10 @@ var milestone: Hud.Height
 ## All twelve bosses are beaten: the story ends, once, as it began. If the game is closed in the middle it is told again.
 var tale: Start
 func _ending() -> void:
-	var raid: Raid = game.feature("raid"); if tale or not raid.ending_due() or game.unseen >= 0 or not big or not inside or front or away_ or _shuts() or _low(get_window()): return
+	var raid: Raid = game.feature("raid"); if tale or not raid.ending_due() or game.unseen >= 0 or not big or not inside or front or away_ or _shuts() or is_instance_valid(milestone) or _low(get_window()): return
 	tale = Start.new(); add_child(tale); tale.z_index = 20; tale.size = size; tale.setup(game, []); tale.tells = raid.story.ending; tale.who = {name = game.me.name}; tale.open("ending"); sound.title(true); await tale.chosen
 	raid.ended = true; _save(); sound.title(false); var t := create_tween(); t.tween_property(tale, "modulate:a", 0.0, 0.6); await t.finished; tale.queue_free(); tale = null
+	if game.unseen < 0 and not pending.is_empty(): var rep := pending; pending = {}; _returned(rep)
 
 var crown: PrestigePage.Moment
 func _crown(give: Dictionary) -> void:
@@ -1323,7 +1325,7 @@ func _folded() -> bool: return not big and game.settings.folded
 var pending := {}
 func _returned(a: Dictionary) -> void:
 	if a.get("hours", 0.0) > 0.25 and not pending.is_empty(): a = a.merged({hours = a.hours + pending.hours, supplies = a.supplies + pending.supplies}, true); pending = {}
-	if not watching.is_empty():
+	if not watching.is_empty() or tale:
 		if a.get("hours", 0.0) > 0.25: pending = a.duplicate(true)        # away during a raid: you hear of it afterwards
 		return
 	if game.unseen >= 0 and a.get("hours", 0.0) > 0.25: pending = a.duplicate(true)        # what you came back to can wait until the job is done
@@ -1381,7 +1383,7 @@ func _account(what: String, with: Dictionary) -> void:
 		"hand": game.save(); a.leave(1.0); _held(w.elsewhere, w.elsewhere_line, [[w.here, _here]])
 		"taken": game.save(); _held(w.elsewhere, w.elsewhere_line, [[w.here, _here]])
 		"unsent": game.save(); if toasts: toasts.add("jobs", w.unsent, "", "", 12.0)
-		"newer": away_ = Control.new(); add_child(away_); _here()
+		"newer": away_ = Control.new(); add_child(away_); away_.z_index = 30; _here()
 		"choose": game.save(); _held(w.two, w.two_line, [[w.keep_here % Start.short(game), _pick.bind(with, true)], [w.keep_there % Start.short_of(with, game.content), _pick.bind(with, false)]])
 		"out": game.save(); _held(w.out, w.out_line, [[w.title, _to_title]])
 		_: game.save(); _held(w.why.get(what, w.why.unknown), "", [[w.title, _to_title]])
@@ -1393,7 +1395,7 @@ func _pick(with: Dictionary, here: bool) -> void:
 	_here()
 func _held(title: String, line: String, ways: Array) -> void:
 	if away_: away_.queue_free()
-	away_ = Start.ask_over(title, line, ways); add_child(away_)
+	away_ = Start.ask_over(title, line, ways); add_child(away_); away_.z_index = 30
 
 
 

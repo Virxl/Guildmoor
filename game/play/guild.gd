@@ -207,7 +207,7 @@ func _tell() -> void:
 	if game.page_open("gear") and Armory.all.any(func(x: Dictionary) -> bool: return a.crafted(x.id) and not a.owned(x.id) and x.needs.keys().all(func(m: String) -> bool: return a.count(m) >= int(x.needs[m]) or (Armory.mats[m].has("opens") and a.opened(m) and a.count(m) * 3 >= int(x.needs[m])))): _can.append("craft")
 	if absf(now() - _pace_at) >= 300.0: _pace_at = now(); _measure()
 	if int(_pace.get("goal", 0)) > 0: _can.append("goal")
-	var p := profile(); var key := str(p); if key != _sent: _sent = key; link.send("profile", p, now())
+	var p := profile(); var key := state().id + str(p); if key != _sent: _sent = key; link.send("profile", p, now())
 
 
 const PLAYING := 1.75                # quests pay three minutes of income every four, so whoever plays earns this much more than the town

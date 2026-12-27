@@ -36,7 +36,9 @@ func can(what: String) -> bool: return what in knows if remote or what == "repor
 func now(t: float) -> float: return t + offset if remote else t
 func can_move() -> bool: return there and has() and not remote
 ## Not without the server, or tasks would change here and not there.
-func tick(t: float) -> void: if not remote: super(t)
+func tick(t: float) -> void:
+	if not remote: super(t)
+	elif guild: guild.clock = t
 
 
 # ---- in the save
