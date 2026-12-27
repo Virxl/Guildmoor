@@ -1,6 +1,6 @@
 class_name Shop extends Control
 ## The page Upgrades: everything you can buy, as a grid of cards. What a card says is worked out in ShopGoods, how it looks is in ShopCard, the words are in shop.json.
-## Buying never builds the page again. Cards are only added or moved when a section opens, and then they slide to their new places.
+## Cards keep their place through repeated presses. The best business moves up after a pause.
 
 const GAP := 10.0
 const LEAST := 170.0             # a card is at least this wide
@@ -40,6 +40,14 @@ var key_: Label
 var full := 0.0                  # how tall everything together would be
 var jump: ShopBits.Jump          # beside the town: the sections, to go straight to one
 var line_ := HEAD                # where the grid begins
+var first_ := ""                 # the business of the best value: it stands before the others
+var first_at := -9999
+var candidate := ""
+var since := 0
+var rank := 0
+var waiting := false             # hold the price until release or the first repeat
+var offer := ""                  # the card shown on the button at the foot
+var see_later := ""
 
 
 func setup(g: Game, p: Panels) -> void:
@@ -52,7 +60,11 @@ func setup(g: Game, p: Panels) -> void:
 	if (p.fixed == Vector2.ZERO or beside) and not Phone.tall_: var x := Kit.Icon.new("close", "Close"); x.name = "Close"; x.pressed.connect(func() -> void: if beside: p.wants.emit("shop", false) else: p.shut()); add_child(x); x.size = x.custom_minimum_size; x.position = Vector2(room.x - 34.0, 0); right -= 46.0; if Phone.on: x.size = Vector2(48, 44); x.position = Vector2(room.x - 42.0, 0)
 	many.reset_size(); many.position = Vector2(right - many.size.x, 1.0); many.minimum_size_changed.connect(func() -> void: many.reset_size(); if Phone.on and beside: _low() else: many.position.x = right - many.size.x)
 	if beside: jump = ShopBits.Jump.new(); jump.position = Vector2(0, 1.0 if Phone.on else HEAD + 5.0); jump.chosen.connect(_jump); add_child(jump)
-	if beside: pill = Kit.Pill.new(); pill.name = "Best"; pill.custom_minimum_size = Vector2(0, 38); pill.size_flags_vertical = SIZE_SHRINK_BEGIN; pill.fs = 15; pill.tooltip_text = Hud.words.next_buy.tip; pill.focus_mode = FOCUS_NONE; pill.pressed.connect(buy_next); add_child(pill); key_ = Kit.text(Hud.words.next_buy.key, 14, Pal.MUTED); add_child(key_); many.get_child(0).visible = room.x >= 580.0; if Phone.on: many.get_child(0).visible = false; key_.text = ""; pill.fs = 14; pill.button_down.connect(func() -> void: pill.held = 0.0); pill.button_up.connect(func() -> void: pill.held = -1.0)        # held down it goes on buying, like Space
+	if beside: pill = Kit.Pill.new(); pill.name = "Best"; pill.custom_minimum_size = Vector2(0, 38); pill.size_flags_vertical = SIZE_SHRINK_BEGIN; pill.fs = 15; pill.tooltip_text = Hud.words.next_buy.tip; pill.focus_mode = FOCUS_NONE; pill.pressed.connect(buy_next); add_child(pill)
+	if pill:
+		pill.button_down.connect(func() -> void: waiting = true)
+		pill.button_up.connect(func() -> void: waiting = false)
+		key_ = Kit.text(Hud.words.next_buy.key, 14, Pal.MUTED); add_child(key_); many.get_child(0).visible = room.x >= 580.0; if Phone.on: many.get_child(0).visible = false; key_.text = ""; pill.fs = 14; pill.button_down.connect(func() -> void: pill.held = 0.0); pill.button_up.connect(func() -> void: pill.held = -1.0)        # held down it goes on buying, like Space
 	roll.get_v_scroll_bar().value_changed.connect(_rolled); _build(); tall(room.y); refresh()
 	if left_at > 0.0: _back.call_deferred()
 	p.live.append(refresh)
@@ -66,7 +78,7 @@ func tall(h: float) -> void:
 	if Phone.on and pill: _low()
 ## On a phone the choice of how many stands beside the button at the foot, and the sections where the title was.
 func _low() -> void:
-	var w := many.size.x + 10.0 if many.visible else 0.0; many.position = Vector2(0, room.y - FOOT + 6.0); pill.position = Vector2(w, room.y - FOOT + 7.0); pill.size = Vector2(room.x - w, 42)
+	var w := many.size.x + 10.0 if many.visible else 0.0; many.position = Vector2(0, room.y - FOOT + 4.0); pill.position = Vector2(w, room.y - FOOT + 6.0); pill.size = Vector2(room.x - w, 44)
 func _foot() -> bool: return pill != null and (game.rules.best >= 1 or game.rules.begun_again() or game.rules.lv[0] >= 5)
 func need() -> float: return HEAD + _jumps() + full + (FOOT if _foot() else 0.0)
 func _jumps() -> float: return 38.0 if jump and not Phone.on and bands.size() > 1 and _foot() else 0.0
@@ -75,12 +87,18 @@ func _jump(kind: String) -> void:
 
 
 ## What the button at the foot and the space bar buy, on its own card if that is here.
-func best_id() -> String: return goods.next(wanted)
-func buy_next() -> void: var c: ShopCard = cards.get(best_id()); if c: _buy(c)
+func best_id() -> String: return wanted if wanted != "" else first_ if first_ != "" else "s0"
+func buy_next() -> void:
+	waiting = false
+	var c: ShopCard = cards.get(offer if pill and pill.visible else best_id()); if c == null: return
+	if not pill or not pill.visible: goods.fill(c)
+	_buy(c)
 func _pill() -> void:
-	if pill == null or not pill.visible: return
-	var c: ShopCard = cards.get(best_id()); if c == null: return
-	goods.fill(c); var w: Dictionary = Hud.words.next_buy; pill.put((w.open if c.state == ShopCard.NEXT else w.up if not Phone.on else "%s") % c.title, "" if c.state == ShopCard.NEXT else c.many, c.cost, c.fill, c.can)
+	if pill == null or not pill.visible or waiting: return
+	offer = best_id(); var c: ShopCard = cards.get(offer); if c == null: return
+	if c.stamp != tick: _fill(c)
+	var w: Dictionary = Hud.words.next_buy; var opening := c.state == ShopCard.NEXT
+	pill.put((w.open if opening else w.up if not Phone.on else "%s") % c.title, "" if opening and c.n == 1 else words.more % c.n if opening else c.many, c.cost, c.fill, c.can)
 
 
 func _back() -> void:
@@ -90,19 +108,21 @@ func _back() -> void:
 
 # ---- the grid
 
-func _now() -> Array: return [0 if not game.prestige_shown() else 2 if game.can_prestige() else 1 if game.prestige_need() > 0.0 else 0, (game.feature("raid") as Raid).open(), goods.businesses(cols, jump != null), game.rules.begun_again(), game.training_open()]
+func _now() -> Array: return [0 if not game.prestige_shown() else 2 if game.can_prestige() else 1 if game.prestige_need() > 0.0 else 0, (game.feature("raid") as Raid).open(), goods.businesses(cols, jump != null), game.rules.begun_again(), game.training_open(), first_]
 
 
 ## Puts every card in its place. Sections that fit beside each other share a row.
 func _build() -> void:
-	var first := shape.is_empty(); shape = _now(); var y := TOP; var at := 0; var all := {}; bands = []; var slide: bool = not first and game.settings.motion; var from := roll.scroll_vertical; var stay := 0.0
+	var first := shape.is_empty(); if first: first_ = goods.top(); rank = game.rules.rank
+	var sorting: bool = not first and first_ != shape[-1]; var follow: bool = sorting and cards.has(wanted) and _shown(cards[wanted])
+	shape = _now(); var y := TOP; var at := 0; var all := {}; bands = []; var slide: bool = not first and not sorting and game.settings.motion; var from := roll.scroll_vertical; var stay := 0.0
 	var was := move.size.y + GAP if move else 0.0
 	if shape[0] > 0 and move == null: move = ShopBits.Move.new(); sheet.add_child(move); move.position = Vector2(SIDE, TOP); move.pressed.connect(func() -> void: panels.open("rebuild"))
 	elif shape[0] == 0 and move: move.queue_free(); move = null
 	if move: move.motion = game.settings.motion; move.fit(shape[0] == 2, room.x); move.put(game); y += move.size.y + GAP
 	stay = (move.size.y + GAP if move else 0.0) - was
 	var order: Array[ShopCard] = []
-	for s: Array in goods.list(cols, jump != null):
+	for s: Array in goods.list(cols, jump != null, first_):
 		var kind: String = s[0]; var ids: Array = s[1]; var joins := at > 0 and at + ids.size() <= cols
 		if not joins:
 			if at > 0: y += ShopCard.TALL
@@ -124,7 +144,9 @@ func _build() -> void:
 	for id: String in cards: if not all.has(id): cards[id].queue_free()
 	cards = all; y += ShopCard.TALL + 14.0; full = y; sheet.custom_minimum_size = Vector2(room.x + SIDE * 2.0, y); sheet.size = sheet.custom_minimum_size; _neighbours(order); sheet.queue_redraw(); head.queue_redraw(); _notes(); if jump: jump.show_these(bands.map(func(b: Dictionary) -> String: return b.heads[0].kind)); jump.at(_top()); if not first: tall(room.y)
 	many.visible = game.rules.best >= 2 or game.rules.begun_again() or (game.feature("raid") as Raid).open(); if Phone.on and pill: many.visible = many.visible and _foot(); _low()
-	if not first and from > 4 and stay != 0.0: _stay.call_deferred(from + stay)        # what you were looking at does not move away
+	if not cards.has(wanted): wanted = ""
+	if follow and wanted != "": _see(cards[wanted], false)
+	elif not first and from > 4 and stay != 0.0: _stay.call_deferred(from + stay)        # what you were looking at does not move away
 
 
 func _stay(y: float) -> void:
@@ -152,16 +174,41 @@ func _shown(c: ShopCard) -> bool: return c.home.y + ShopCard.TALL > roll.scroll_
 
 func refresh() -> void:
 	if not is_inside_tree(): return
-	if _now() != shape and held == null and Time.get_ticks_msec() - last_press > 900: _build()        # nothing moves away from under a quick mouse
+	var t := Time.get_ticks_msec()
+	if not _down_now():
+		if rank != game.rules.rank or (game.rules.best < 1 and first_ != ""):
+			# Prestige may leave a few businesses open, with new levels and prices.
+			rank = game.rules.rank; first_ = goods.top(); candidate = first_; first_at = -9999; last_press = -9999
+			want(""); roll.go(0.0, false)
+			for c: ShopCard in cards.values(): c.key = []
+		if t - last_press > 900:
+			_first(t)
+			if _now() != shape: _build()
+		if see_later != "":
+			if cards.has(see_later): _see(cards[see_later])
+			see_later = ""
 	var was := ShopCard.brief; tick += 1; for c: ShopCard in cards.values(): if _shown(c): _fill(c)
 	if ShopCard.brief != was: for c: ShopCard in cards.values(): c.queue_redraw()
 	if move: move.put(game)
-	_pill(); var b := int(game.rules.best_buy().k); var id := "s%d" % b if b >= 0 and game.rules.best >= 1 else ""; if wanted != "" and wanted != id: id = ""
+	_pill(); var id := first_ if wanted == "" or wanted == first_ else ""
 	for c: ShopCard in cards.values(): if c.best != (c.id == id): c.mark(c.id == id)
 	_notes()
 
 
-func _fill(c: ShopCard) -> void: c.motion = game.settings.motion; goods.fill(c); c.stamp = tick
+func _down_now() -> bool:
+	if held or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): return true
+	return Phone.on and is_instance_valid(Fingers.one) and (Fingers.one.state != "" or not Fingers.one.others.is_empty())
+
+
+## Wait for one choice to stay ahead. Keep the mark and the button with the card.
+func _first(t: int) -> void:
+	if roll.scroll_vertical > 4 or roll.is_processing() or t - first_at < 2000: return
+	var to := goods.top()
+	if candidate != to: candidate = to; since = t
+	if to != first_ and t - since >= 400: first_ = to; first_at = t
+func _fill(c: ShopCard) -> void:
+	if (Phone.on and c.button_pressed and _down_now()) or (c.id == offer and waiting): return
+	c.motion = game.settings.motion; goods.fill(c); c.stamp = tick
 func _rolled(_v: float) -> void:
 	for c: ShopCard in cards.values(): if c.stamp != tick and _shown(c): _fill(c)
 	sky.position.y = 0.0; left_at = roll.scroll_vertical; over.queue_redraw(); var y: float = _top().get("y", -1.0); if y != top_y: top_y = y; if jump: jump.at(_top())
@@ -190,6 +237,7 @@ func _press(c: ShopCard) -> void: _buy(c)
 func _buy(c: ShopCard, again := false) -> void:
 	last_press = Time.get_ticks_msec(); var got := goods.buy(c, panels.wants)
 	if got.is_empty():
+		refresh()
 		if not again and c.state in [ShopCard.OPEN, ShopCard.NEXT]: c.shake()
 		return
 	refresh(); c.press_in(); if not game.settings.motion: return
@@ -205,17 +253,18 @@ func _buy(c: ShopCard, again := false) -> void:
 func want(id: String) -> void:
 	if id == wanted: return
 	var first := wanted == "" and tick < 3; if cards.has(wanted): cards[wanted].ask_for(false)
-	wanted = id if cards.has(id) else ""; if wanted == "": return
+	see_later = ""; wanted = id if cards.has(id) else ""; if wanted == "": return
 	cards[id].motion = game.settings.motion; cards[id].ask_for(true); _see(cards[id], not first)
 
 
 ## Bring a card into view and let it light up once.
 func point(id: String) -> void:
 	if not cards.has(id): return
-	var c: ShopCard = cards[id]; c.motion = game.settings.motion; _see(c); c.call_out()
+	var c: ShopCard = cards[id]; c.motion = game.settings.motion; last_press = Time.get_ticks_msec() + 4000; _see(c); c.call_out()        # it stays where it is long enough to be tapped
 
 
 func _see(c: Control, soft := true) -> void:
+	if Phone.on and c is ShopCard and _down_now(): see_later = c.id; return
 	var y: float = c.home.y if c is ShopCard else c.position.y; var from := roll.to if roll.is_processing() else float(roll.scroll_vertical); var least := y + ShopCard.TALL + 16.0 - roll.size.y; var most := y - (SECTION if y > 100.0 else TOP) - 4.0
 	if from < least or from > most: roll.go(clampf(from, minf(least, most), most), soft)
 

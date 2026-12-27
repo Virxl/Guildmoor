@@ -228,7 +228,7 @@ func says(t: Dictionary, g: float) -> String: return t.one if g == 1.0 and t.has
 func progress(g: Dictionary) -> String: return "%d%%" % int(g.share * 100.0) if g.t.has("cash") else ui.count % [number(g.t, g.now), number(g.t, g.goal)]
 
 
-## "12 K gold", "+1% income for good" or "12 K gold, +1% income"
+## "12 K gold", "+1% permanent income" or "12 K gold, +1% income"
 func reward_text(p: Dictionary) -> String:
 	var out: Array[String] = []; var bars: Array = (game.feature("raid") as Raid).words.bars; var tr: Array = p.train
 	var same: bool = tr[0] == tr[1] and tr[1] == tr[2]; var one := int(p.cash > 0.0) + int(p.income > 0) + (int(tr[0] > 0) if same else tr.filter(func(x: int) -> bool: return x > 0).size()) == 1

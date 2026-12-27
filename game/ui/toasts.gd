@@ -14,7 +14,7 @@ func _init() -> void: mouse_filter = MOUSE_FILTER_IGNORE
 ## glyph is one of PageBits.glyph, or "e:sword" for an emblem. page is where a click leads, "" for nowhere.
 func add(glyph: String, title: String, line := "", page := "", stay := STAY) -> void:
 	for t in all: if t.title == title and t.line == line: t.left = stay; t.many += 1; t.queue_redraw(); return
-	var t := Toast.new(glyph, title, line, page, stay); t.motion = motion; t.pressed.connect(func() -> void: t.left = 0.0; if t.page != "": chosen.emit(t.page)); add_child(t); all.append(t)
+	var t := Toast.new(glyph, title, line, page, stay); t.motion = motion; t.pressed.connect(func() -> void: t.left = 0.0; if t.page != "": chosen.emit(t.page)); t.visible = false; add_child(t); all.append(t)        # place() shows it
 	while all.size() > MOST: var o: Toast = all.pop_front(); remove_child(o); o.queue_free()
 
 
@@ -23,7 +23,7 @@ func place(at: Vector2, one: bool) -> void:
 	var y := at.y
 	for i in all.size():
 		var t := all[i]; t.visible = not one or i == all.size() - 1; if not t.visible: continue
-		var to := Vector2(at.x, y); t.position = to if not motion or t.age < 0.02 or absf(to.x - t.position.x) > 1.0 else t.position.lerp(to, 0.25); y += t.size.y + 6.0
+		t.fit(2 if one else 9); var to := Vector2(at.x, y); t.position = to if not motion or t.age < 0.02 or absf(to.x - t.position.x) > 1.0 else t.position.lerp(to, 0.25); y += t.size.y + 6.0
 
 
 func _process(d: float) -> void:
@@ -38,6 +38,9 @@ class Toast extends Button:
 		glyph = g; title = a; line = b; page = to; left = stay; Hud._bare(self); focus_mode = FOCUS_NONE; mouse_default_cursor_shape = CURSOR_POINTING_HAND if to != "" else CURSOR_ARROW
 		for q: Array in [[title, true], [line, false]]: if q[0] != "": for s in _cut(q[0], q[1], WIDE - 56.0): rows.append(("*" if q[1] else " ") + s)
 		size = Vector2(WIDE, maxf(44.0, 14.0 + rows.size() * 18.0))
+	## In the bar on top there is room for two lines.
+	var most := 9
+	func fit(n: int) -> void: if n != most: most = n; size.y = maxf(44.0, 14.0 + mini(n, rows.size()) * 18.0); queue_redraw()
 	static func _cut(s: String, bold: bool, wide: float) -> PackedStringArray:
 		var out: PackedStringArray = []; var now := ""
 		for w in s.split(" "):
@@ -49,6 +52,6 @@ class Toast extends Button:
 		var s := Kit.tab(1 if is_hovered() and page != "" else 0); s.bg.a = 0.95; draw_style_box(s, Rect2(Vector2.ZERO, size)); var m := Vector2(25, minf(size.y / 2, 26.0)); draw_circle(m, 15.0, Pal.DEEP, true, -1, true); draw_arc(m, 15.0, 0, TAU, 36, Pal.GOLD_D, 1.4, true)
 		if glyph.begins_with("e:"): Kit.emblem(self, glyph.trim_prefix("e:"), m, 0.62, PageBits.GOLD)
 		else: PageBits.glyph(self, glyph, m, 0.62, PageBits.GOLD)
-		var y := (size.y - rows.size() * 18.0) / 2.0 + 14.0
-		for q in rows: draw_string(Kit.sans(q[0] == "*"), Vector2(48, y), q.substr(1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.CREAM if q[0] == "*" else Pal.MUTED); y += 18.0
+		var y := (size.y - mini(most, rows.size()) * 18.0) / 2.0 + 14.0
+		for q in rows.slice(0, most): draw_string(Kit.sans(q[0] == "*"), Vector2(48, y), q.substr(1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.CREAM if q[0] == "*" else Pal.MUTED); y += 18.0
 		if many > 1: draw_string(Kit.sans(true), Vector2(0, 19), "×%d" % many, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10, 14, PageBits.GOLD)

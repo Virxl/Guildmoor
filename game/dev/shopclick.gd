@@ -20,35 +20,92 @@ func tidy(what: String) -> void:
 func yard(l: Array, moves := 0) -> void:
 	r.renewals = moves; for k in 20: r.lv[k] = l[k] if k < l.size() else 0
 	r.best = l.size() - 1; r.rate(); g.boosts(); await calm()
+## Compare the quote and the actual debit without an income tick between them.
+func prices() -> void:
+	var clock := g.last_seen; g.last_seen = g.now() + 0.5        # a press calls visit(), which would also add income
+	var s := shop(); var pick := card("crowbar"); var guns := card("guns"); var house := card("s1")
+	for mode: String in ["one", "five", "ten"]:
+		ShopGoods.mode = mode; var many := int(ShopGoods.MODES[mode])
+		for c: ShopCard in [house, pick, guns]:
+			s.goods.fill(c); ok(c.many == "+%d" % many and c.n == many * (Raid.PACK if c == guns else 1), "%s shows +%d" % [c.id, many])
+	var chest := preload("res://world/chest.gd").Next.new()
+	for mode: String in ["one", "five", "ten", "max"]:
+		ShopGoods.mode = mode; r.bank = clicks.price("crowbar", 7); chest.put(g, s.cards)
+		ok(chest.many == int({one = 1, five = 5, ten = 7, max = 7}[mode]) and chest.cost == Kit.cost(clicks.price("crowbar", chest.many)), "the chest offers what can be paid in " + mode)
+	clicks.levels.crowbar += 1; ok(chest.many == 0, "a second tap cannot pay a new price"); clicks.levels.crowbar -= 1; chest.free()
+	var luck := clicks.level("luck"); var old := raid.lv[0]
+	clicks.levels.luck = int(clicks._up("luck").most) - 2; raid.lv[0] = Raid.MOST - 2 * Raid.PACK
+	for mode: String in ["five", "ten"]:
+		ShopGoods.mode = mode
+		for c: ShopCard in [card("luck"), guns]: s.goods.fill(c); ok(c.many == "+2", "%s stops at the last level in %s" % [c.id, mode])
+	clicks.levels.luck = luck; raid.lv[0] = old; ShopGoods.mode = "max"
+	for c: ShopCard in [house, pick, guns]:
+		var step := Raid.PACK if c == guns else 1
+		var cost := func(x: int) -> float: return raid.cost(0, x) if c == guns else clicks.price(c.id, x) if c == pick else r.price_n(1, x)
+		var can := func(x: int) -> bool: return raid.can_train(0, x) if c == guns else clicks.can_buy(c.id, x) if c == pick else r.can_afford(1, x)
+		for n_ in [13, 2, 7]:
+			r.bank = cost.call(n_ * step); s.goods.fill(c)
+			ok(c.n == n_ * step and c.can and can.call(c.n) and not can.call(c.n + step) and c.cost == Kit.cost(r.bank), "Max buys exactly %d on %s" % [n_, c.id])
+		var pay := r.bank; r.bank = cost.call(8 * step); var bank := r.bank
+		s._buy(c); ok(is_equal_approx(bank - r.bank, pay), "%s: quoted %s, paid %s" % [c.id, pay, bank - r.bank])
+	g.last_seen = clock
+
+
+## Keep the screen still while a different business takes the lead.
+func order() -> void:
+	main.set_process(false); var s := shop(); s.want(""); s.roll.go(0.0, false); r.bank = 1e60
+	s.last_press = -9999; s.first_at = -9999; s.refresh(); await wait(0.5); s.refresh()
+	var id := s.goods.top(); var c := card(id); var pos := c.home
+	ok(c.best and s.first_ == id and pos.x == Shop.SIDE and s.cards.values().all(func(o: ShopCard) -> bool: return o.kind != "business" or o.home.y >= pos.y), "best value leads the businesses: " + id)
+	var k := int(id.substr(1)); var was := r.lv[k]; r.lv[k] = 200; r.rate(); var to := s.goods.top()
+	ok(to != id, "a different business leads")
+	s.first_at = -9999; s.refresh(); await wait(0.5)
+	var at := mid(c); await mouse(true, at); s.last_press = -9999; s.refresh()
+	ok(c.home == pos and s.first_ == id and c.best, "no move during a press")
+	await mouse(false, Vector2(-50, -50)); await wait(0.1); s.roll.go(s.roll.most(), false); s.last_press = -9999; s.refresh()
+	ok(s.roll.scroll_vertical > 0 and c.home == pos and s.first_ == id, "no move further down")
+	s.roll.go(0.0, false); s.refresh(); await wait(0.5); s.refresh()
+	ok(s.first_ == to and card(to).home == pos and card(to).best and not c.best, "the mark and card move together after release")
+	r.lv[k] = was; r.rate(); main.set_process(true)
+
+
 func _ready() -> void:
 	for x in OS.get_cmdline_user_args(): if x.begins_with("--save="): for f in [x.trim_prefix("--save="), x.trim_prefix("--save=") + ".bak"]: if FileAccess.file_exists(f): DirAccess.remove_absolute(f)
-	(load("res://main.gd") as GDScript).set("inside", true); await get_tree().process_frame; main = load("res://main.tscn").instantiate(); get_parent().add_child(main); get_tree().current_scene = main; await wait(0.8); g = main.game; r = g.rules; raid = g.feature("raid"); clicks = g.feature("clicks"); ShopGoods.mode = "next"
+	(load("res://main.gd") as GDScript).set("inside", true); await get_tree().process_frame; main = load("res://main.tscn").instantiate(); get_parent().add_child(main); get_tree().current_scene = main; await wait(0.8); g = main.game; r = g.rules; raid = g.feature("raid"); clicks = g.feature("clicks"); ok(ShopGoods.mode == "one", "a new character buys one level")
 	g.made = true; g.me.name = "Rowan"; g.clicks = 12; g.feature("events").next = 1e9; if not main.big: main._toggle("yard")
 	else: main._layout()
 	# the first minutes
-	await wait(2.8); ok(shop() != null and shop().cards.size() == clicks.list().size() + (2 if main.big else maxi(3, shop().cols - 2)), "a few cards to begin with: %d" % shop().cards.size()); ok(not shop().many.visible, "and no choice of how many yet"); await tidy("the start")
+	await wait(2.8)
+	if Phone.tall_: main.sheet_to(2); await wait(0.6)
+	ok(shop() != null and shop().cards.size() == clicks.list().size() + (2 if main.big else maxi(3, shop().cols - 2)), "a few cards to begin with: %d" % shop().cards.size()); ok(not shop().many.visible, "and no choice of how many yet"); await tidy("the start")
 	if main.big: ok(shop().wanted != "" and card(shop().wanted).asked, "one card is marked: " + shop().wanted); ok(shop().cards.values().filter(func(c: ShopCard) -> bool: return c.asked).size() == 1, "and only one")
 	r.bank = 0.0; await wait(0.3); var c := card("s0"); ok(not c.can and c.fill < 0.2, "no cash: the price is dark"); await click(mid(c)); ok(r.lv[0] == 1, "and nothing is bought")
 	r.bank = r.price(0) * 0.5; await wait(0.3); ok(c.fill > 0.45 and c.fill < 0.6, "half the cash fills half of it: %.2f" % c.fill); r.bank = r.price(0); await wait(0.3); ok(c.can and c.n == 1, "enough cash lights it up"); var same := c.get_instance_id(); await click(mid(c)); ok(r.lv[0] == 2, "one click buys one level"); ok(card("s0").get_instance_id() == same and c.badge == "Lv 2", "on the same card: " + c.badge); ok("coin" in main.sound.played, "with a sound")
-	ok(shop().sky.words.size() == 1 and shop().sky.words[0].s.contains("a second"), "it says what it gave"); var next := 2 + r.to_next_doubling(0); r.bank = r.price_n(0, next - 2) * 1.01; await wait(0.3); await click(mid(c)); ok(r.lv[0] == next, "it buys up to the next bonus: %d" % r.lv[0]); ok(shop().sky.suns.size() == 1 and shop().sky.suns[0].word.begins_with("×"), "and that is celebrated")
-	r.bank = 20.0; await wait(0.3); await click(mid(card("crowbar"))); ok(clicks.level("crowbar") > 0, "a better crowbar for clicks: %d" % clicks.level("crowbar")); r.bank = 1e4; await wait(0.3); ok(card("s1").state == ShopCard.NEXT and (card("s2") == null if main.big else card("s2").state == ShopCard.LATER), "the next business has a price, and the one after it is not there yet or locked"); if card("s2"): await click(mid(card("s2"))); ok(r.lv[2] == 0, "a lock does nothing")
+	ok(shop().sky.words.size() == 1 and shop().sky.words[0].s.contains("a second"), "it says what it gave"); var next := 2 + r.to_next_doubling(0); r.bank = r.price_n(0, next - 2) * 1.01; await wait(0.3)
+	for i in range(2, next): await click(mid(c)); ok(r.lv[0] == i + 1, "one level per press up to the bonus")
+	ok(shop().sky.suns.size() == 1 and shop().sky.suns[0].word.begins_with("×"), "and that is celebrated")
+	r.bank = 20.0; await wait(0.3); await press("crowbar"); ok(clicks.level("crowbar") > 0, "a better crowbar for clicks: %d" % clicks.level("crowbar")); r.bank = 1e4; await wait(0.3); ok(card("s1").state == ShopCard.NEXT and (card("s2") == null if main.big else card("s2").state == ShopCard.LATER), "the next business has a price, and the one after it is not there yet or locked"); if card("s2"): await press("s2"); ok(r.lv[2] == 0, "a lock does nothing")
 	r.bank = 1e4; await wait(0.3)
-	await click(mid(card("s1"))); ok(r.lv[1] == 1 and card("s1").state == ShopCard.OPEN and not card("s1").thumb.locked and (main.big or card("s2").state == ShopCard.NEXT), "a business opens and the next one comes near"); ok("build" in main.sound.played, "with a sound of its own")
+	await press("s1"); ok(r.lv[1] == 1 and card("s1").state == ShopCard.OPEN and not card("s1").thumb.locked and (main.big or card("s2").state == ShopCard.NEXT), "a business opens and the next one comes near"); ok("build" in main.sound.played, "with a sound of its own")
 	# more of it: the grid grows, but not under a quick mouse
 	r.bank = 1e6; await calm(); await calm(); await click(mid(card("s2"))); var there := card("s2").position; await wait(0.3); ok(card("s2").position == there and shop().cards.size() < 20, "nothing moves while you click"); await wait(1.6); ok(card("s4") != null and card("s2").get_instance_id() != 0, "then there is more"); ok(shop().many.visible, "and the choice of how many"); await tidy("a few businesses")
 	ok(card("guns") == null, "no training before the first raid"); g.met.append("grown"); main._people(); await yard([24, 14, 9, 3]); ok(shop().cards.size() == clicks.list().size() + 3 + shop().goods.businesses(shop().cols, main.big) and card("guns").state == ShopCard.OPEN, "a gang of three opens the raid training"); await tidy("the raid gear")
 	r.bank = raid.cost(0) * 1.01; await wait(0.3); var had := raid.have(0); await press("guns"); ok(raid.have(0) > had, "guns are bought here too: %s" % card("guns").now_); r.bank = 1e12; await wait(0.3); had = raid.have(0); await press("guns"); ok(raid.have(0) > had and card("guns").state == ShopCard.OPEN, "and there is always more of it")
 	# how many at a time
-	var chosen := {}; for b in shop().many.list: chosen[b.get_meta("id")] = b
-	await click(mid(chosen.one)); r.bank = 1e12; await wait(0.3); var l := r.lv[1]; await press("s1"); ok(r.lv[1] == l + 1, "one at a time"); await click(mid(chosen.ten)); await press("s1"); ok(r.lv[1] == l + 11, "ten at a time"); r.bank = r.price_n(1, 9); await wait(0.3); ok(not card("s1").can and card("s1").many == "+10", "ten are ten, even when there is no cash for them")
-	await click(mid(chosen.max)); var left := r.price_n(1, 37) * 1.0001; r.bank = left; await wait(0.3); l = r.lv[1]; ok(card("s1").n >= 37, "as many as there is cash for: %d" % card("s1").n); await press("s1"); ok(r.lv[1] >= l + 37 and r.bank < r.price(1), "and all of them are bought"); if not main.big: main.panels.open("yard")
-	await wait(0.3); ok(ShopGoods.mode == "max", "the choice is remembered"); ShopGoods.mode = "one"; shop().many.show_it()
+	var chosen := {}; var prev := -999.0
+	for b in shop().many.list:
+		chosen[b.get_meta("id")] = b
+		if Phone.on: ok(b.size.y >= 44 and mid(b).x - prev >= 46, "room for " + b.text); prev = mid(b).x
+	ok(chosen.keys() == ["one", "five", "ten", "max"], "the four amounts")
+	await click(mid(chosen.one)); r.bank = 1e12; await wait(0.3); var l := r.lv[1]; await press("s1"); ok(r.lv[1] == l + 1, "one at a time"); await click(mid(chosen.five)); await press("s1"); ok(r.lv[1] == l + 6, "five at a time"); await click(mid(chosen.ten)); r.bank = 1e30; await press("s1"); ok(r.lv[1] == l + 16, "ten at a time"); r.bank = r.price_n(1, 9); await wait(0.3); ok(not card("s1").can and card("s1").many == "+10", "ten are ten, even when there is no cash for them")
+	await click(mid(chosen.max)); var left := r.price_n(1, 37) * 1.0001; r.bank = left; await wait(0.3); l = r.lv[1]; ok(card("s1").n == 37, "as many as there is cash for: %d" % card("s1").n); await press("s1"); ok(r.lv[1] == l + 37 and r.bank < r.price(1), "and all of them are bought"); if not main.big: main.panels.open("yard")
+	await wait(0.3); ok(ShopGoods.mode == "max" and (g.feature("stats") as Stats).buy == "max", "the choice is remembered"); prices(); await order(); ShopGoods.mode = "one"; shop().many.show_it()
 	# what a card promises is what you get
-	for q: Array in [["next", [24, 14, 9, 3]], ["ten", [24, 14, 9, 3]], ["one", [24, 49, 99, 3]], ["ten", [95, 45, 20, 5]]]:
+	for q: Array in [["five", [24, 14, 9, 3]], ["ten", [24, 14, 9, 3]], ["one", [24, 49, 99, 3]], ["ten", [95, 45, 20, 5]]]:
 		ShopGoods.mode = q[0]; await yard(q[1]); for k in 4:
-			r.bank = 1e40; shop().refresh(); var n_ := card("s%d" % k).n; var says := shop().goods.adds(k, n_); var rate := r.rate(); var pay := r.price_n(k, n_); var bank := r.bank; r.buy(k, n_); ok(absf(r.rate() - rate - says) < says * 0.001 + rate * 1e-14 and absf(bank - r.bank - pay) <= bank * 1e-12, "%s, business %d, +%d: %s promised, %s given" % [q[0], k, n_, says, r.rate() - rate])
+			r.bank = 1e40; shop().goods.fill(card("s%d" % k)); var n_ := card("s%d" % k).n; var says := shop().goods.adds(k, n_); var rate := r.rate(); var pay := r.price_n(k, n_); var bank := r.bank; r.buy(k, n_); ok(absf(r.rate() - rate - says) < says * 0.001 + rate * 1e-14 and absf(bank - r.bank - pay) <= bank * 1e-12, "%s, business %d, +%d: %s promised, %s given" % [q[0], k, n_, says, r.rate() - rate])
 	# holding, wheel, keys
-	ShopGoods.mode = "one"; await yard([24, 14, 9, 3]); r.bank = 1e14; await wait(0.3); shop()._see(card("s0"), false); await wait(0.1); l = r.lv[0]; var at := mid(card("s0")); await click(at); await mouse(true, at); await wait(1.3); await mouse(false, at); var got := r.lv[0] - l; ok(got >= 3, "holding the button goes on buying: %d" % got); await wait(0.4); ok(r.lv[0] == l + got, "and letting go stops it")
+	ShopGoods.mode = "one"; await yard([24, 14, 9, 3]); r.bank = 1e14; await wait(0.3); shop()._see(card("s0"), false); await wait(0.1); l = r.lv[0]; var at := mid(card("s0")); await click(at); await mouse(true, at); await wait(1.3); await mouse(false, at); var got := r.lv[0] - l; ok(got == 1 if Phone.on else got >= 3, "a hold shows a tip on phones and repeats on a mouse: %d" % got); await wait(0.4); ok(r.lv[0] == l + got, "and letting go stops it")
 	shop().roll.go(0.0, false); var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_WHEEL_DOWN; e.pressed = true; e.factor = 1.0; e.position = mid(shop().roll) * main.K; e.global_position = e.position; Input.parse_input_event(e); e = e.duplicate(); e.pressed = false; Input.parse_input_event(e); await wait(0.5); ok(shop().roll.scroll_vertical > 60, "the wheel scrolls: %d" % shop().roll.scroll_vertical)
 	shop().roll.go(0.0, false); await wait(0.1); get_viewport().gui_release_focus(); await key(KEY_RIGHT); var on := get_viewport().gui_get_focus_owner(); ok(on is ShopCard, "an arrow key steps into the grid"); await key(KEY_RIGHT); var two := get_viewport().gui_get_focus_owner(); ok(two is ShopCard and two != on and two.home.x > on.home.x, "right goes right"); await key(KEY_DOWN); two = get_viewport().gui_get_focus_owner(); ok(two is ShopCard and two.home.y > on.home.y, "down goes down")
 	for i in 5: await key(KEY_DOWN)
@@ -62,9 +119,13 @@ func _ready() -> void:
 	for big_: float in [1.0, 999.0]: r.insight = 0; r.bank = 9.99e17 * big_; ShopGoods.mode = "max"; await calm(); await tidy("large numbers")
 	# without animation, and how long it takes
 	g.settings.motion = false; ShopGoods.mode = "one"; r.bank = r.price(0) * 9.0; await wait(0.4); shop().roll.go(0.0); l = r.lv[0]; await press("s0"); ok(r.lv[0] == l + 1 and card("s0").scale == Vector2.ONE and shop().sky.words.is_empty() and not card("s0").is_processing(), "without animation it is simply bought: +%d %s %d" % [r.lv[0] - l, card("s0").scale, shop().sky.words.size()]); g.settings.motion = true
-	for m: String in ["next", "max"]:
+	for m: String in ["one", "five", "ten", "max"]:
 		ShopGoods.mode = m; shop().refresh(); var t := Time.get_ticks_usec(); for i in 100: r.bank *= 1.0001; shop().refresh()
 		var us := (Time.get_ticks_usec() - t) / 100.0; print("RESULT an update takes %d microseconds (%s)" % [us, m]); ok(us < 1500.0, "an update is quick"); if us >= 1500.0: _where()
+	# A new town can keep a few businesses. The old suggestion and scroll position go.
+	shop().roll.go(shop().roll.most(), false); r.start_open = 2; r.prestige(r.rank + 1); clicks.rebuilt(); shop().refresh()
+	var top := shop().goods.top()
+	ok(shop().roll.scroll_vertical == 0 and shop().first_ == top and card(top).home.x == Shop.SIDE and card("s0").badge == "Lv %d" % r.lv[0], "prestige starts at the new best value")
 	print("RESULT %d checks, %d failed" % [n, bad]); get_tree().quit(1 if bad else 0)
 ## Where the time of an update goes.
 func _where() -> void:

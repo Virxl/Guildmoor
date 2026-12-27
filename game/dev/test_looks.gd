@@ -28,7 +28,7 @@ func clean() -> void: for e in ["", ".bak"]: if FileAccess.file_exists(PATH + e)
 func _init() -> void:
 	Store.one = shop; clean()
 	# what there is
-	var most := {cloak = 9, pet = 4, town = 8, chest = 3, coins = 2, name = 3, title = 3, frame = 1}; var ids := {}; var places := {}
+	var most := {cloak = 13, pet = 7, town = 12, chest = 5, coins = 4, name = 5, title = 5, frame = 3}; var ids := {}; var places := {}
 	for l: Dictionary in Wardrobe.looks():
 		ok(not ids.has(l.id), "one %s" % l.id); ids[l.id] = true; ok(not places.has([l.slot, l.n]), "one %s %d" % [l.slot, l.n]); places[[l.slot, l.n]] = true
 		ok(l.n >= 1 and l.n <= most[l.slot], "%s has a drawing" % l.id); ok(Wardrobe.data.slots.has(l.slot) and Wardrobe.data.tabs.any(func(t: Dictionary) -> bool: return l.slot in t.slots), "%s has a place on the page" % l.id); var s := Wardrobe.source(l)
@@ -39,7 +39,9 @@ func _init() -> void:
 	for slot: String in most: ok(Wardrobe.of_slot(slot).size() == most[slot], "%s: all %d" % [slot, most[slot]])
 	for k: String in TownPass.data.looks: ok(ids.has(k), "the pass gives a look that exists: " + k)
 	for p: Dictionary in Store.products(): ok(p.id in ["banners", "pass_1"] or not Wardrobe.of_product(p.id).is_empty(), "something is in %s" % p.id)
-	ok(Sewn.MOST == 9 and Pet.RIGS.size() == 12, "9 trims, 12 pets")
+	ok(Sewn.MOST == most.cloak and Pet.RIGS.size() == 12, "13 trims, 12 pets"); ok(Coat.MOST == most.pet and Deck.ALL == (1 << int(most.town)) - 1 and Deck.CHEST.size() == int(most.chest) + 1 and Sewn.FRAMES == most.frame and Wardrobe.PAINTS.size() == int(most.name) + 1, "as many drawings as looks")
+	for q: Array in [["town_fountain", Deck.FOUNTAIN], ["town_skylanterns", Deck.SKY], ["town_market", Deck.MARKET], ["town_statue", Deck.STATUE]]: ok(1 << (int(Wardrobe.look(q[0]).n) - 1) == q[1] and Deck.ALONE & int(q[1]) > 0, "%s is the bit world/deck.gd has" % q[0])
+	for i in Wardrobe.PAINTS.size(): for j in i: ok(Wardrobe.PAINTS[i] != Wardrobe.PAINTS[j], "each name colour is its own")
 	# nothing owned
 	var g := town(); var x := w(g); var bare := [g.rules.rate(), g.rules.click()] if g.rules.has_method("click") else [g.rules.rate()]
 	for l: Dictionary in Wardrobe.looks(): x.wear(l.slot, l.id); ok(not x.has(l.id) and not x.wears(l.id) and x.worn(l.slot) == 0 and not x.shown(l), "%s is not there for nothing, and not shown without a shop" % l.id)
@@ -61,6 +63,15 @@ func _init() -> void:
 	# the pass
 	var t: TownPass = h.feature("pass"); shop.turn("pass_1"); h.rules.rank = 1; t.points = 1100; t._changed(); ok(w(h).has("trim_leaves") and w(h).has("trim_moon") and not w(h).has("trim_lantern"), "the pass gives what is reached"); w(h).wear("cloak", "trim_moon"); ok(w(h).worn("cloak") == 8, "worn"); shop.turn("pass_1", false); ok(w(h).worn("cloak") == 0, "and not without the pass")
 	ok(not w(h).has("name_blue"), "the free step has to be collected"); t.took[10] = true; t.serial += 1; ok(w(h).has("name_blue"), "then it is yours for nothing"); w(h).wear("name", "name_blue"); ok(w(h).mine().paint == 2, "and others see it")
+	# the later steps: four are for everybody, the rest is the paid side
+	t.points = 6000; t._changed(); var gifts := ["name_blue", "title_delver", "coins_snow", "town_market"]
+	for l: Dictionary in Wardrobe.looks():
+		var from := Wardrobe.source(l); if from[0] != "pass_1": continue
+		var free: bool = l.id in gifts; ok((TownPass.data.free[int(from[1]) - 1] as Dictionary).get("look", "") == (l.id if free else ""), "%s is on the %s side" % [l.id, "free" if free else "paid"]); t.took.erase(int(from[1])); t.serial += 1; ok(not w(h).has(l.id), "%s is not there by itself" % l.id)
+		if free: t.took[int(from[1])] = true; t.serial += 1; ok(w(h).has(l.id), "%s is collected without paying" % l.id)
+	shop.turn("pass_1"); for l: Dictionary in Wardrobe.looks(): if Wardrobe.source(l)[0] == "pass_1": ok(w(h).has(l.id), "with the pass: " + l.id); if not w(h).wears(l.id): w(h).wear(l.slot, l.id); ok(w(h).wears(l.id), "and it can be worn: " + l.id)
+	var full := again(h); for slot: String in ["cloak", "pet", "chest", "town"]: ok(w(full).worn(slot) == w(h).worn(slot) and w(full).worn(slot) > 0, "saved: %s %d" % [slot, w(full).worn(slot)])
+	ok(w(h).worn("town") & Deck.ALONE == Deck.ALONE, "all that stands by itself together"); full.let_go(); shop.turn("pass_1", false)
 	# no numbers
 	for p: String in ["supporter", "cloaks", "coats", "lights"]: shop.turn(p)
 	for l: Dictionary in Wardrobe.looks(): if x.has(l.id) and not x.wears(l.id): x.wear(l.slot, l.id)
@@ -75,11 +86,13 @@ func _init() -> void:
 	# others: nothing of theirs is taken for granted
 	ok(Wardrobe.paint({paint = 1}) == Wardrobe.PAINTS[1] and Wardrobe.paint({paint = 1.0}) == Wardrobe.PAINTS[1] and Wardrobe.tag({tag = 1}) == "Supporter", "colour and title of somebody")
 	for v: Variant in [null, 5, "x", {}, {paint = 0, tag = 0}, {paint = 99, tag = 98}, {paint = -1, tag = -3}, {paint = "2", tag = []}]: ok(Wardrobe.paint(v, Pal.MUTED) == Pal.MUTED and Wardrobe.tag(v) == "", "plain for %s" % [v])
-	for v: Variant in [null, "x", -4, 1000, NAN]: ok(Sewn.of({trim = v}) >= 0 and Sewn.of({trim = v}) <= 9, "trim %s" % [v])
+	for v: Variant in [null, "x", -4, Sewn.MOST + 1, 1000, NAN]: ok(Sewn.of({trim = v}) == 0, "a trim nobody knows is plain: %s" % [v])
+	for v in Sewn.MOST + 1: ok(Sewn.of({trim = v}) == v and Sewn.of({trim = float(v)}) == v, "trim %d" % v)
 	# names can be read
 	for c: Color in Wardrobe.PAINTS: for on: Color in [Pal.CARD, Pal.RAISED, Pal.PAGE, Pal.PANEL, Pal.HOVER, Color("2b3a68"), Color("24315a")]: ok(_read(c, on) >= 4.5, "%s on %s: %.1f" % [c.to_html(false), on.to_html(false), _read(c, on)])
 	# words
 	for k: String in Wardrobe.data.words: ok(not str(Wardrobe.data.words[k]).contains("!") and not str(Wardrobe.data.words[k]).to_lower().contains("best"), "calm words: " + k)
+	ok(str(Store.product("pass_1").text).contains(str(TownPass.data.free.size())), "as many tiers as the pass has")
 	x.reset(); g.let_go(); h.let_go(); clean(); print("RESULT %d checks, %d failed" % [n, bad]); quit(1 if bad else 0)
 static func _lin(v: float) -> float: return v / 12.92 if v <= 0.04045 else pow((v + 0.055) / 1.055, 2.4)
 static func _l(c: Color) -> float: return 0.2126 * _lin(c.r) + 0.7152 * _lin(c.g) + 0.0722 * _lin(c.b)

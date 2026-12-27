@@ -100,10 +100,13 @@ class Bar extends Control:
 	const LOW := 56.0        # on a phone held upright: the gold with what comes in under it, and the picture without the name
 	var stack: Control; var upright := false
 	var game: Game; var cash := Kit.text("0", 36, Color("fff0c8"), "serif"); var rate := Kit.text("", 18, Pal.EMBER, "bold"); var purse := Kit.row(9); var who := Button.new(); var badge := PrestigePage.Mine.new(); var settings: Kit.Icon; var was := ""; var shut := false        # shut: the x of a page stands in the corner
+	signal go(k: String)        # the shop or the pass, one tap away from everywhere
+	var quick: Array[Market.Quick] = []
 	func setup(g: Game) -> void:
 		game = g; mouse_filter = MOUSE_FILTER_STOP; Hud._bare(who); who.focus_mode = FOCUS_NONE; who.tooltip_text = Hud.words.class_page.change; who.position = Vector2(8, 0 if Phone.on else 4); add_child(who); add_child(badge); badge.position.y = 2 if Phone.on else 6; badge.visible = false
 		purse.add_child(Kit.Bundle.new(1.0)); purse.add_child(cash); purse.add_child(rate); add_child(purse); for c: Control in [cash, rate]: c.size_flags_vertical = SIZE_SHRINK_CENTER
 		settings = Kit.Icon.new("settings", Phone.word("Settings  (6)")); settings.focus_mode = FOCUS_NONE; settings.scale = Vector2(1.2, 1.2); settings.size = settings.custom_minimum_size; add_child(settings); resized.connect(_fit)
+		for k: String in ["store", "pass"]: var q := Market.Quick.new(k); q.pressed.connect(func() -> void: go.emit(k)); quick.append(q); add_child(q)        # from the right
 	## Turned from one way to the other the same things stand in another order.
 	func turn() -> void:
 		if upright == Phone.tall_: return
@@ -112,12 +115,28 @@ class Bar extends Control:
 		for c: Control in [cash, rate]: c.get_parent().remove_child(c); to.add_child(c); c.size_flags_vertical = SIZE_SHRINK_CENTER
 		cash.add_theme_font_size_override("font_size", 28 if upright else 36); rate.add_theme_font_size_override("font_size", 14 if upright else 18); was = ""
 	func _fit() -> void:
-		if upright: var y := Phone.edge.y; who.position = Vector2(8, y + 4); badge.position = Vector2(60, y + 6); purse.position = Vector2(110.0 if badge.visible else 66.0, y + 1); purse.size = Vector2(0, 54); settings.position = Vector2(size.x - 54.0, y + 8); return
-		settings.position = Vector2(size.x - 60.0, 9); if Phone.on: settings.position = Vector2(size.x - Phone.edge.z - (106.0 if shut else 54.0), 5); who.position = Vector2(Phone.edge.x + 8.0, 0 if Phone.on else 4); badge.position.y = 2 if Phone.on else 6
+		if upright: var y := Phone.edge.y; who.position = Vector2(8, y + 4); badge.position = Vector2(60, y + 6); purse.position = Vector2(110.0 if badge.visible else 66.0, y + 1); purse.size = Vector2(0, 54); settings.size = Vector2(44, 44); settings.position = Vector2(size.x - 54.0, y + 2); var x := size.x - 56.0; for q in quick: if q.visible: x -= 54.0; q.position = Vector2(x, y + 3)
+		if upright: return
+		settings.size = settings.custom_minimum_size; settings.position = Vector2(size.x - 60.0, 9); if Phone.on: settings.position = Vector2(size.x - Phone.edge.z - (106.0 if shut else 54.0), 5); who.position = Vector2(Phone.edge.x + 8.0, 0 if Phone.on else 4); badge.position.y = 2 if Phone.on else 6
 		purse.position = Vector2(who.position.x + who.size.x + (58.0 if badge.visible else 16.0), 2 if Phone.on else 6); purse.size = Vector2(0, 44); badge.position.x = who.position.x + who.size.x + 6.0
 	## Where the free part of the bar begins: right of the gold, and always the same while the numbers run.
 	func end() -> float: return purse.position.x + maxf(350.0, purse.size.x) + 18.0
+	## What comes in, in as many words as there is room for beside the two buttons.
+	func earn(x: float, also := "") -> void:
+		if not upright: rate.text = "+%s a second" % Kit.cash(x); return
+		var room := left() - purse.position.x - 58.0; var s := Kit.cash(x); var f := Kit.sans(true); for w: String in ["+%s a second" % s, "+%s a second" % s.trim_suffix(" gold"), "+%s/s" % s.trim_suffix(" gold")]: rate.text = w; if f.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x <= room: break
+		var now := also != "" and int(Time.get_ticks_msec() / 3000) % 2 == 1; if now: rate.text = also        # what an event brings takes turns with it
+		if now and f.get_string_size(also, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > room: rate.text = also.get_slice(" ", also.get_slice_count(" ") - 2) + " " + also.get_slice(" ", also.get_slice_count(" ") - 1) if also.count(" ") > 2 else also
+		var c := Pal.GOOD if now else Pal.EMBER; if rate.get_theme_color("font_color") != c: rate.add_theme_color_override("font_color", c)
+		var fs := 28; while fs > 18 and Kit.serif().get_string_size(cash.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room: fs -= 1
+		if fs != cash.get_theme_font_size("font_size"): cash.add_theme_font_size_override("font_size", fs)
+	## Where the free part ends upright: left of the buttons.
+	var quiet_ := false                   # a note lies in the bar: the pass and the shop make room for it
+	func hush(on_: bool, g: Game) -> void: if on_ != quiet_: quiet_ = on_; put(g)
+	func left() -> float: return quick.reduce(func(a: float, q: Market.Quick) -> float: return minf(a, q.position.x) if q.visible else a, settings.position.x) - 6.0
 	func put(g: Game) -> void:
+		var seen := quick.map(func(q: Market.Quick) -> bool: return q.visible); for q in quick: q.put(g); q.visible = q.visible and not quiet_
+		if seen != quick.map(func(q: Market.Quick) -> bool: return q.visible): _fit()
 		var f := g.feature("collection"); var title: String = str(f.call("title")) if f and f.has_method("title") else ""; var had := badge.visible; badge.put(g); var look: Dictionary = g.members()[0].look; if Wardrobe.tag(look) != "": title = Wardrobe.tag(look)
 		var key := "%s %s %s" % [g.me, title, [look.get("trim"), look.get("paint"), look.get("frame")]]; if key == was: if had != badge.visible: _fit()
 		if key == was: return

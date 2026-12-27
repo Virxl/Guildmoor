@@ -1,9 +1,11 @@
 class_name Deck
 ## What hangs on the houses of your town: a look and nothing more. A bit for each, several together. Everything is laid into the one picture of its house (world/station.gd), so a decorated town costs no extra draw by day; at night each house gets one node with all its lights.
-## The treasure chest is never covered. It has looks of its own: 1 silver, 2 carved, 3 golden.
+## The later ones stand or fly by themselves, see Yard: a fountain, sky lanterns, market stalls and a statue, one draw each.
+## The treasure chest is never covered. It has looks of its own: 1 silver, 2 carved, 3 golden, 4 crystal, 5 royal.
 
-const LANTERNS := 1; const GARLANDS := 2; const FLAGS := 4; const ROOFS := 8; const FLOWERS := 16; const LAMPS := 32; const BANNERS := 64; const FIREFLIES := 128
-const ALL := 255
+const LANTERNS := 1; const GARLANDS := 2; const FLAGS := 4; const ROOFS := 8; const FLOWERS := 16; const LAMPS := 32; const BANNERS := 64; const FIREFLIES := 128; const FOUNTAIN := 256; const SKY := 512; const MARKET := 1024; const STATUE := 2048
+const ALL := 4095
+const ALONE := FOUNTAIN | SKY | MARKET | STATUE        # these are not on a house
 const PAPER: Array[Color] = [Color("e8502f"), Color("f6a72c"), Color("d8437a"), Color("f0d24a")]
 const LEAF := Color("3f8a3e")
 
@@ -59,7 +61,7 @@ static func bulbs(k: int, s: int, deck: int) -> Array:
 # ---- drawing, into the house
 
 static func dress(p: Station) -> void:
-	if p.k == 0 or p.deck == 0: return
+	if p.k == 0 or p.deck & ~ALONE == 0: return
 	if p.deck & ROOFS and p.k != 9: _roofs(p)        # the market has tents
 	if p.k != 12: _hang(p, p.k, p.step, p.deck)
 	if p.deck & FLOWERS: _flowers(p)
@@ -150,15 +152,117 @@ static func keep(m: Node, was: int) -> int:
 	var now := (w.serial + 1) * 1000003 + v.stations.size() * 7919 + Build.guild.to_rgba32() + v.get_instance_id(); if not v.stations.is_empty(): now += v.stations[-1].get_instance_id()
 	if not v.people.is_empty() and is_instance_valid(v.people[0]): now += v.people[0].get_instance_id()
 	if now == was: return was
-	v.wear(w.worn("town"), w.worn("chest"), w.worn("coins")); if not v.people.is_empty() and is_instance_valid(v.people[0]): v.people[0].sew(w.worn("cloak"))
+	v.wear(w.worn("town"), w.worn("chest"), w.worn("coins")); Yard.keep(v, w.worn("town")); if not v.people.is_empty() and is_instance_valid(v.people[0]): v.people[0].sew(w.worn("cloak"))
 	return now
+
+
+# ---- what stands or flies by itself
+
+## On the grass in front of the road, so that the banner and the chest stay free. People walk past in front of it. On a phone the large chest hides the middle of the road, so they stand to the left and right of it.
+const FOOT := 638.0
+static var SPOTS := {FOUNTAIN: [103.0], MARKET: [601.0, -52.0], STATUE: [20.0]} if Phone.on else {FOUNTAIN: [357.0], MARKET: [235.0, 601.0], STATUE: [479.0]}
+static var SKY_FROM := -50.0 if Phone.on else 150.0        # and the lanterns fly over all of the land that is seen
+const BIG := {FOUNTAIN: 1.28, MARKET: 1.46, STATUE: 1.42}
+const LANTERNS_UP := 9
+class Yard extends Node2D:
+	var bits := 0; var v: Vista
+	## Puts there what is worn, and takes away what is not. It has its place with the banner of the guild: before the houses, behind everybody who walks there. It is gone while a raid goes on.
+	static func keep(vista: Vista, now: int) -> void:
+		now &= ALONE; var signs := vista.banner.get_parent(); var y := signs.get_node_or_null("Yard") as Yard; if y == null and now == 0: return
+		if y == null: y = Yard.new(); y.name = "Yard"; y.v = vista; signs.add_child(y); signs.move_child(y, 0)
+		if now != y.bits: y._put(now)
+	func _put(now: int) -> void:
+		bits = now; for c in get_children(): remove_child(c); c.queue_free()
+		for what: int in Deck.SPOTS: if bits & what: for i in Deck.SPOTS[what].size(): var p := Place.new().make(what, i); p.position = Vector2(Deck.SPOTS[what][i], FOOT); p.scale = Vector2.ONE * float(BIG[what]); add_child(p); _light(p)
+		if bits & SKY: for i in LANTERNS_UP: var p := Place.new().make(SKY, i); add_child(p); _light(p); p.drift(0.0)
+	func _light(p: Place) -> void: if p.light: v.day.lights.append(p.light); p.light.put(v.day.lamp)
+	func _process(d: float) -> void:
+		visible = not v.playing; if not visible or not v.motion: return
+		for c in get_children(): (c as Place).move(d)
+## One of them. Drawn once; the water and the lanterns are only moved.
+class Place extends Build:
+	var what := 0; var i := 0; var t := 0.0; var light: Glow; var water: Water
+	func make(kind: int, n := 0) -> Place:
+		what = kind; i = n; t = n * 7.3
+		if what == FOUNTAIN: water = Water.new(); add_child(water)
+		if what == SKY: material = _bright(); light = Glow.new(self, [[Vector2(0, 0), 15.0, PAPER[i % 4].lerp(Color("ffb050"), 0.45)]])
+		if what == MARKET: light = Glow.new(self, [[Vector2(0, -27.4), 15.0, Color("ffc46a")]])
+		if light: add_child(light)
+		return self
+	func move(d: float) -> void:
+		t += d; if water: water.scale = Vector2(1.0 + 0.03 * sin(t * 5.0), 1.0 + 0.05 * sin(t * 3.1))
+		if what == SKY: drift(t)
+	## A sky lantern goes up slowly, comes into sight below and is lost above. Never over the chest.
+	func drift(at: float) -> void: var u := fposmod(i * 0.381 + at * 0.0085, 1.0); position = Vector2(Deck.SKY_FROM + 780.0 * fposmod(i * 0.618, 1.0) + 9.0 * sin(at * 0.4 + i * 2.0), 500.0 - 470.0 * u); modulate.a = smoothstep(0.0, 0.10, u) * (1.0 - smoothstep(0.88, 1.0, u)); rotation = 0.07 * sin(at * 0.7 + i); scale = Vector2.ONE * (1.45 + 0.45 * Pal.hash1(i * 3.3))
+	static var _own: CanvasItemMaterial
+	## The night does not darken a lantern that burns.
+	static func _bright() -> CanvasItemMaterial:
+		if _own == null: _own = CanvasItemMaterial.new(); _own.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		return _own
+	func _paint() -> void:
+		match what:
+			FOUNTAIN: _fountain()
+			SKY: _sky(PAPER[i % 4])
+			MARKET: _stall()
+			STATUE: _statue()
+	func _ground(w: float) -> void: oval(2.0, 0.4, w, w * 0.11, Color(0.1, 0.12, 0.2, 0.24))
+	func _fountain() -> void:
+		var o := Color("4b4a5e"); var c := Color("cfc8bb"); var hi := Color("f2ede2"); var low := Color("9a94a0"); _ground(28.0)
+		poly([-26.4, -9.6, 26.4, -9.6, 23.6, 1.4, -23.6, 1.4], o); poly([-25.0, -9.0, 25.0, -9.0, 22.6, 0.4, -22.6, 0.4], c); poly([9.0, -9.0, 25.0, -9.0, 22.6, 0.4, 8.0, 0.4], low); for x: float in [-15.0, -5.0, 5.0, 15.0]: line(x, -7.6, x * 0.94, 0.0, low.darkened(0.12), 0.8)
+		oval(0, -10.4, 27.6, 4.6, o); oval(0, -10.6, 26.4, 3.8, hi); oval(0, -10.4, 23.4, 2.8, Color("2f7fb8")); oval(-3.0, -10.0, 17.0, 1.7, Color("5fb8e6"))
+		poly([-3.6, -10.0, -2.4, -24.0, 2.4, -24.0, 3.6, -10.0], o); poly([-2.7, -10.0, -1.6, -24.0, 1.6, -24.0, 2.7, -10.0], c); poly([0.4, -10.0, 0.4, -24.0, 1.6, -24.0, 2.7, -10.0], low)
+		poly([-11.6, -27.4, 11.6, -27.4, 6.0, -22.0, -6.0, -22.0], o); poly([-10.2, -27.0, 10.2, -27.0, 5.4, -22.8, -5.4, -22.8], c); poly([3.0, -27.0, 10.2, -27.0, 5.4, -22.8, 2.0, -22.8], low); oval(0, -27.6, 12.0, 2.5, o); oval(0, -27.8, 11.0, 1.9, hi); oval(0, -27.7, 9.0, 1.2, Color("5fb8e6"))
+	func _sky(c: Color) -> void:
+		var o := Color("5a2a1c"); poly([-5.0, -6.6, -3.0, -8.6, 3.0, -8.6, 5.0, -6.6, 4.2, 5.6, -4.2, 5.6], o); poly([-4.2, -6.2, -2.6, -7.8, 2.6, -7.8, 4.2, -6.2, 3.5, 4.8, -3.5, 4.8], c); poly([-1.8, -7.8, 1.8, -7.8, 1.5, 4.8, -1.5, 4.8], c.lightened(0.32)); poly([-3.1, 4.8, -2.4, -0.6, 0.0, -2.4, 2.4, -0.6, 3.1, 4.8], Color("ffe9a0", 0.75)); box(-4.0, 4.6, 8.0, 1.4, o); dot(0, 7.0, 0.8, Color("ffd45e"))
+	const AWNING: Array = [["d8453a", "fff1d8"], ["3f7fc4", "fff1d8"], ["4f9a4c", "ffe9b0"]]
+	func _stall() -> void:
+		var wood := Color("8a5a36"); var o := Color("3d2417"); var a := Color(AWNING[i % 3][0]); var b := Color(AWNING[i % 3][1]); _ground(22.0)
+		box(-16.0, -31.0, 32.0, 24.0, Color("53321f")); for x: float in [-18.2, 15.4]: box(x - 0.6, -34.0, 4.0, 34.6, o); box(x, -34.0, 2.8, 34.0, wood.lightened(0.10))
+		box(-3.2, -31.0, 0.6, 2.0, o); box(-1.6, -30.4, 3.2, 1.2, o); oval(0, -27.4, 2.1, 2.3, Color("ffd98a")); oval(-0.5, -27.8, 1.0, 1.3, Color("fff6d0"))        # its lamp
+		for q: Array in [[-11.0, 0], [-4.0, 1], [4.0, 2], [11.0, 0]]: _goods(q[0], -13.4, (int(q[1]) + i) % 3)
+		box(-20.4, -13.8, 40.8, 14.4, o); box(-19.4, -12.8, 38.8, 12.6, wood); box(-19.4, -12.8, 38.8, 2.6, wood.lightened(0.28)); for x: float in [-9.8, 0.0, 9.8]: line(x, -9.8, x, -0.4, wood.darkened(0.28), 0.8)
+		box(9.8, -10.2, 9.6, 10.0, Color(0.10, 0.06, 0.20, 0.20))
+		poly([-19.6, -41.6, 19.6, -41.6, 24.0, -30.0, -24.0, -30.0], o); for j in 6:        # the cloth, with a round end to each stripe
+			var x0 := lerpf(-18.8, 18.8, j / 6.0); var x1 := lerpf(-18.8, 18.8, (j + 1) / 6.0); var y0 := lerpf(-23.0, 23.0, j / 6.0); var y1 := lerpf(-23.0, 23.0, (j + 1) / 6.0); var c := a if j % 2 == 0 else b; if j > 3: c = c.darkened(0.14)
+			oval((y0 + y1) * 0.5, -30.6, 4.5, 3.8, o, 0.0, PI); oval((y0 + y1) * 0.5, -30.8, 3.7, 3.0, c.darkened(0.12), 0.0, PI); poly([x0, -40.8, x1, -40.8, y1, -30.8, y0, -30.8], c)
+		line(-18.6, -40.8, 18.6, -40.8, Color(1, 1, 1, 0.45), 1.0)
+	func _goods(x: float, y: float, kind: int) -> void:
+		match kind:
+			0: for q: Array in [[-2.2, 0.0], [2.2, 0.0], [0.0, -2.8]]: dot(x + q[0], y + q[1] - 1.4, 2.0, Color("7d1f20")); dot(x + q[0] - 0.2, y + q[1] - 1.6, 1.5, Color("e8503f"))
+			1: oval(x, y - 1.6, 3.8, 2.6, Color("6d3d15")); oval(x - 0.2, y - 1.9, 3.1, 2.0, Color("e2a552")); line(x - 1.4, y - 3.2, x - 0.6, y - 1.0, Color("8a5320"), 0.6); line(x + 0.8, y - 3.2, x + 1.4, y - 1.0, Color("8a5320"), 0.6)
+			2: poly([x - 2.6, y, x - 2.8, y - 4.2, x - 1.1, y - 5.6, x - 1.1, y - 7.6, x + 1.1, y - 7.6, x + 1.1, y - 5.6, x + 2.8, y - 4.2, x + 2.6, y], Color("1f3f52")); poly([x - 1.9, y - 0.4, x - 2.1, y - 3.8, x + 2.1, y - 3.8, x + 1.9, y - 0.4], Color("57c0b4")); box(x - 0.9, y - 8.6, 1.8, 1.6, Color("b98a52"))
+	## Somebody with a cloak who holds a lantern up, cast in bronze, on a stone of its own.
+	func _statue() -> void:
+		var o := Color("2b2f38"); var st := Color("c9c3b8"); var hi := Color("eee9de"); var low := Color("948f9c"); _ground(18.0)
+		poly([-16.4, 1.4, -16.4, -4.6, 16.4, -4.6, 16.4, 1.4], o); box(-15.4, -3.8, 30.8, 4.4, st); box(-15.4, -3.8, 30.8, 1.2, hi); box(6.0, -2.6, 9.4, 3.2, low)
+		poly([-12.6, -4.0, -11.6, -18.0, 11.6, -18.0, 12.6, -4.0], o); poly([-11.6, -4.4, -10.6, -17.2, 10.6, -17.2, 11.6, -4.4], st); poly([4.0, -4.4, 4.0, -17.2, 10.6, -17.2, 11.6, -4.4], low); box(-13.0, -19.8, 26.0, 3.0, o); box(-12.2, -19.2, 24.4, 1.9, hi)
+		box(-6.6, -14.2, 13.2, 6.6, Color("6b4310")); box(-5.8, -13.4, 11.6, 5.0, Color("f0bd45")); flat_(Sewn.crown(Vector2(0, -10.8), 2.5), Color("8a5413"))
+		var d := Color("7f5128"); var c := Color("b57d3c"); var l := Color("e6ba70")
+		poly([-6.6, -19.2, -8.6, -20.2, -5.4, -36.0, -2.8, -40.6, 3.0, -40.6, 5.2, -36.0, 7.6, -19.2], o); poly([-7.2, -20.0, -4.6, -35.6, -2.2, -39.6, 2.4, -39.6, 4.4, -35.6, 6.6, -20.0], d); poly([-3.4, -20.0, -3.0, -37.0, 2.6, -37.0, 3.6, -20.0], c); poly([-3.4, -20.0, -3.0, -37.0, -1.4, -37.0, -1.4, -20.0], l); line(0.6, -28.0, 0.8, -20.4, d, 1.0); line(-3.0, -29.0, 3.0, -29.0, d, 1.4)
+		line(3.0, -36.0, 9.4, -43.6, o, 4.2); line(3.0, -36.0, 9.4, -43.6, c, 2.7); line(-3.4, -35.6, -6.4, -28.0, o, 3.8); line(-3.4, -35.6, -6.2, -28.2, c, 2.3)        # one arm up, one down
+		oval(0.0, -44.6, 5.0, 5.2, o); oval(0.0, -44.6, 4.1, 4.3, c); oval(-1.3, -45.6, 1.9, 2.2, l); poly([-3.6, -40.2, -5.8, -44.6, -8.6, -52.2, -1.0, -50.8, 3.8, -48.6, 5.6, -44.0, 4.0, -40.4, 2.6, -46.0, -1.6, -46.4], o); poly([-3.6, -41.6, -4.9, -44.8, -7.2, -51.0, -1.0, -49.8, 3.2, -47.8, 4.6, -44.0, 4.0, -42.6, 2.8, -46.8, -2.0, -47.2], d); poly([-4.9, -44.8, -7.2, -51.0, -1.0, -49.8, -2.0, -47.2], c)
+		line(9.4, -43.6, 9.4, -48.0, o, 1.2); poly([6.2, -48.0, 12.6, -48.0, 12.0, -56.0, 9.4, -58.8, 6.8, -56.0], o); poly([7.3, -49.0, 11.5, -49.0, 11.0, -55.2, 7.8, -55.2], Color("ffd45e")); poly([7.3, -49.0, 9.0, -49.0, 9.0, -55.2, 7.8, -55.2], Color("fff2b8"))
+## The water of the fountain, from the upper bowl down. Its place is the foot of the fountain.
+class Water extends Build:
+	func _paint() -> void:
+		var c := Color("8fd6f4", 0.92); var w := Color("f2fcff")
+		for s: float in [-1.0, 1.0]: band_(Limb.pts([s * 9.4, -27.6, s * 12.4, -25.6, s * 14.2, -20.0, s * 15.0, -11.4]), c, 2.4); band_(Limb.pts([s * 9.4, -28.0, s * 12.0, -26.0, s * 13.7, -20.0, s * 14.4, -12.0]), w, 0.8); oval(s * 15.0, -10.8, 3.6, 1.2, w)
+		for s: float in [-1.0, 1.0]: band_(Limb.pts([0, -38.0, s * 3.0, -39.6, s * 5.4, -36.0, s * 6.6, -28.4]), c, 1.7)
+		band_(Limb.pts([0, -28.0, 0, -40.6]), c, 3.0); band_(Limb.pts([-0.4, -28.0, -0.4, -40.8]), w, 1.2); dot(0, -41.4, 1.9, w)
+## The light of one of them by night. at: [where, how far, its colour].
+class Glow extends Daylight.Light:
+	var at: Array = []
+	func _init(of: Node2D, where: Array) -> void: super(of, 0.0, 0.0); at = where
+	func panes() -> Array: return at
+	func _draw() -> void: for q: Array in at: var m: Vector2 = q[0]; var r: float = q[1]; glow(Rect2(m - Vector2(r, r), Vector2(r, r) * 2.0), Color(q[2], 0.80)); glow(Rect2(m - Vector2(5, 5), Vector2(10, 10)), Color(Color("ffe6a8"), 0.80))
 
 
 # ---- the chest
 
-const SILVER := 1; const CARVED := 2; const GOLDEN := 3
+const SILVER := 1; const CARVED := 2; const GOLDEN := 3; const ICE := 4; const ROYAL := 5
 ## Wood, metal, the light on the metal, the dark edge.
-const CHEST: Array = [[], [Color("3a5590"), Color("b4c0d4"), Color("f2f6ff"), Color("18203f")], [Color("d59a58"), Color("a8652f"), Color("f0bf82"), Color("41240f")], [Color("e3a62c"), Color("b8741a"), Color("ffe89a"), Color("5c3008")]]
+const CHEST: Array = [[], [Color("3a5590"), Color("b4c0d4"), Color("f2f6ff"), Color("18203f")], [Color("d59a58"), Color("a8652f"), Color("f0bf82"), Color("41240f")], [Color("e3a62c"), Color("b8741a"), Color("ffe89a"), Color("5c3008")],
+	[Color("2787a4"), Color("a9b8ee"), Color("f0f6ff"), Color("10304a")], [Color("642c8c"), Color("d9982a"), Color("ffeaa2"), Color("270d38")]]
 ## On the two fields of the front, between the bands.
 static func front(p: Build, box: int) -> void:
 	match box:
@@ -175,6 +279,14 @@ static func front(p: Build, box: int) -> void:
 			for q: Array in [[-27.2, 9.0], [11.2, 8.2]]:
 				p.box(q[0], -20.2, q[1], 17.6, Color("7a4210")); p.grad(q[0] + 0.9, -19.3, q[1] - 1.8, 15.8, Color("c8323c"), Color("7d1828")); var m := Vector2(q[0] + q[1] * 0.5, -11.4)
 				p.poly([m.x, m.y - 5.4, m.x + 3.0, m.y, m.x, m.y + 5.4, m.x - 3.0, m.y], Color("ffe89a")); p.poly([m.x, m.y - 4.0, m.x + 2.1, m.y, m.x, m.y + 4.0, m.x - 2.1, m.y], Color("3fc4ee")); p.poly([m.x, m.y - 4.0, m.x, m.y, m.x - 2.1, m.y], Color("c8f2ff"))
+		ICE:        # crystals that grow on the wood
+			for x: float in [-22.7, 15.3]: for q: Array in [[-2.7, 9.6, 1.7, -0.9, "8f7ae6"], [2.7, 11.0, 1.7, 0.9, "62c9ec"], [0.0, 15.4, 2.3, 0.0, "8feaf6"]]: _crystal(p, Vector2(x + q[0], -2.8), q[1], q[2], q[3], Color(q[4]))
+		ROYAL:
+			for q: Array in [[-27.2, 9.0], [11.2, 8.2]]:
+				p.box(q[0], -20.2, q[1], 17.6, Color("8a5413")); p.box(q[0] + 0.9, -19.3, q[1] - 1.8, 15.8, Color("44195f")); p.box(q[0] + 0.9, -19.3, q[1] - 1.8, 5.0, Color("5a2380")); var m := Vector2(q[0] + q[1] * 0.5, -13.4)
+				p.flat_(Sewn.crown(m + Vector2(0.2, 0.4), 3.5), Color("270d38")); p.flat_(Sewn.crown(m, 3.3), Color("ffdc72")); p.box(m.x - 2.6, m.y + 1.4, 5.2, 1.0, Color("c98a24")); p.poly([m.x, -8.8, m.x + 1.7, -6.4, m.x, -4.0, m.x - 1.7, -6.4], Color("e0455a")); p.poly([m.x, -8.8, m.x, -6.4, m.x - 1.7, -6.4], Color("ffb0b8"))
+static func _crystal(p: Build, m: Vector2, h: float, w: float, lean: float, c: Color) -> void:
+	p.poly([m.x - w - 0.7, m.y + 0.3, m.x - w - 0.7 + lean, m.y - h * 0.72, m.x + lean * 1.4, m.y - h - 1.0, m.x + w + 0.7 + lean, m.y - h * 0.72, m.x + w + 0.7, m.y + 0.3], Color("10304a")); p.poly([m.x - w, m.y, m.x - w + lean, m.y - h * 0.70, m.x + lean * 1.4, m.y - h, m.x + w + lean, m.y - h * 0.70, m.x + w, m.y], c); p.poly([m.x - w, m.y, m.x - w + lean, m.y - h * 0.70, m.x + lean * 1.4, m.y - h, m.x + lean - w * 0.1, m.y - h * 0.62, m.x - w * 0.1, m.y], c.lightened(0.50))
 ## And on the lid.
 static func top(p: Build, box: int) -> void:
 	match box:
@@ -186,13 +298,25 @@ static func top(p: Build, box: int) -> void:
 				p.dot(x, -9.6, 2.3, dark); p.dot(x - 0.2, -9.8, 1.6, Color("e0523f")); p.dot(x - 0.6, -10.2, 0.6, Color("ffd9b0"))
 		GOLDEN:
 			for x: float in [-12.0, 12.0]: p.poly([x - 8.6, -4.6, x - 7.8, -15.4, x + 7.8, -15.4, x + 8.6, -4.6], Color("7a4210")); p.fan([x - 7.7, -5.4, x - 7.0, -14.6, x + 7.0, -14.6, x + 7.7, -5.4], [Color("8a1b2c"), Color("d8404a"), Color("c8323c"), Color("7d1828")]); p.poly([x - 4.2, -7.6, x - 5.0, -12.6, x - 2.2, -10.2, x, -13.4, x + 2.2, -10.2, x + 5.0, -12.6, x + 4.2, -7.6], Color("ffe07a")); p.box(x - 4.2, -8.0, 8.4, 1.3, Color("c98a24"))
+		ICE: for x: float in [-12.0, 12.0]: for q: Array in [[-5.6, 5.4, 1.5, -0.8, "8f7ae6"], [5.4, 5.8, 1.5, 0.8, "8f7ae6"], [-2.6, 7.6, 1.7, -0.4, "62c9ec"], [2.8, 7.2, 1.7, 0.5, "62c9ec"], [0.0, 9.6, 2.0, 0.0, "8feaf6"]]: _crystal(p, Vector2(x + q[0], -4.4), q[1], q[2], q[3], Color(q[4]))
+		ROYAL:        # quilted velvet, a gold thread across it and a pearl where the threads meet
+			for x: float in [-12.0, 12.0]:
+				p.poly([x - 9.0, -4.2, x - 8.2, -15.8, x + 8.2, -15.8, x + 9.0, -4.2], Color("8a5413")); p.poly([x - 8.1, -5.0, x - 7.4, -15.0, x + 7.4, -15.0, x + 8.1, -5.0], Color("8a45b8")); p.poly([x + 1.0, -5.0, x + 1.0, -15.0, x + 7.4, -15.0, x + 8.1, -5.0], Color("71349c"))
+				for q: Array in [[-7.6, -10.0, -4.0, -15.0], [-7.9, -5.2, 0.0, -15.0], [-4.0, -5.0, 4.0, -15.0], [0.0, -5.0, 7.5, -14.6], [4.0, -5.0, 7.7, -10.0]]: for s: float in [-1.0, 1.0]: p.line(x + q[0] * s, q[1], x + q[2] * s, q[3], Color("e9b444"), 0.7)
+				for q: Array in [[-3.8, -10.0], [0.0, -5.6], [0.0, -14.6], [3.8, -10.0], [0.0, -10.0]]: p.dot(x + q[0], q[1], 1.35, Color("4a1d66")); p.dot(x + q[0], q[1] - 0.1, 0.95, Color("fff3df"))
 
 
-## What jumps out of the chest instead of coins: 1 stars, 2 leaves. It flies as a coin does.
+## What jumps out of the chest instead of coins: 1 stars, 2 leaves, 3 gems, 4 snowflakes. It flies as a coin does.
+const FLYING: Array = [[], [Color("ffd84f"), Color("fff3b8"), Color("ffb84a"), Color("9fd4ff")], [Color("f08a2c"), Color("ffc843"), Color("d9482f"), Color("8db545")], [Color("e8455c"), Color("3f9fe8"), Color("3fbf74"), Color("a267e0")], [Color("ffffff"), Color("dff0ff"), Color("bfe0fb"), Color("ffffff")]]
 class Fly extends World.Coin:
 	var what := 1; var c := Color.WHITE; var spin := randf_range(-5.0, 5.0)
-	func like(o: World.Coin, n: int) -> Fly: position = o.position; foot = o.foot; scale = o.scale; v = o.v * (0.86 if n == 2 else 1.0); what = n; add_to_group("coins"); c = ([Color("ffd84f"), Color("fff3b8"), Color("ffb84a"), Color("9fd4ff")] if n == 1 else [Color("f08a2c"), Color("ffc843"), Color("d9482f"), Color("8db545")])[randi() % 4]; return self
+	func like(o: World.Coin, n: int) -> Fly: position = o.position; foot = o.foot; scale = o.scale; v = o.v * (0.86 if n in [2, 4] else 1.0); what = n; add_to_group("coins"); c = FLYING[n][randi() % 4]; return self
 	func _process(d: float) -> void: super(d); rotation += spin * d
 	func _paint() -> void:
-		if what == 1: flat_(Sewn.star(Vector2.ZERO, 6.6), Color("8a5310")); flat_(Sewn.star(Vector2(0, -0.1), 5.2), c); flat_(Sewn.star(Vector2(-0.5, -0.7), 2.5), c.lightened(0.55))
-		else: flat_(Sewn.leaf(Vector2.ZERO, 7.4, 0.4), Color("5a2f16")); flat_(Sewn.leaf(Vector2.ZERO, 6.2, 0.4), c); band_(Limb.pts([2.2, -5.0, -2.2, 5.6]), c.darkened(0.35), 0.8)
+		match what:
+			1: flat_(Sewn.star(Vector2.ZERO, 6.6), Color("8a5310")); flat_(Sewn.star(Vector2(0, -0.1), 5.2), c); flat_(Sewn.star(Vector2(-0.5, -0.7), 2.5), c.lightened(0.55))
+			2: flat_(Sewn.leaf(Vector2.ZERO, 7.4, 0.4), Color("5a2f16")); flat_(Sewn.leaf(Vector2.ZERO, 6.2, 0.4), c); band_(Limb.pts([2.2, -5.0, -2.2, 5.6]), c.darkened(0.35), 0.8)
+			3: poly([-6.0, -1.7, -3.6, -5.4, 3.6, -5.4, 6.0, -1.7, 0, 6.4], c.darkened(0.62)); poly([-4.7, -1.8, -3.0, -4.4, 3.0, -4.4, 4.7, -1.8, 0, 4.8], c); poly([-4.7, -1.8, -3.0, -4.4, -0.6, -4.4, -1.7, -1.8], c.lightened(0.62)); poly([-4.7, -1.8, -1.7, -1.8, 0, 4.8], c.lightened(0.30)); poly([1.7, -1.8, 4.7, -1.8, 0, 4.8], c.darkened(0.24))
+			4:
+				for q: PackedVector2Array in Sewn.flake(Vector2.ZERO, 6.8, 0.0, 0.26, false): flat_(q, Color("2f6096"))
+				for q: PackedVector2Array in Sewn.flake(Vector2.ZERO, 6.0, 0.0, 0.13): flat_(q, c)

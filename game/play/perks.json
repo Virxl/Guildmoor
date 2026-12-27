@@ -8,7 +8,7 @@
 		{"name": "Platinum", "unlock": "sweep", "title": "More attacks", "says": "You can save up 15 attacks for a raid instead of 10."},
 		{"name": "Diamond", "unlock": "open", "title": "Old partners", "says": "Your first 6 businesses are open at level 10 after every prestige, starting with this one."},
 		{"name": "Master", "unlock": "away", "title": "Night watch", "says": "The town keeps its full income for 3 days, not just for 1."},
-		{"name": "Champion", "unlock": "tenth", "title": "Trained eye", "says": "Every tenth click is always a lucky one."},
+		{"name": "Champion", "unlock": "tenth", "title": "Trained eye", "says": "Every tenth click is a lucky one."},
 		{"name": "Legend", "unlock": "stars", "title": "Living legend", "says": "Every raid you win from now on gives 1 prestige point."}
 	],
 	"chest_clicks": 3,
@@ -46,7 +46,7 @@
 		"keep_all": "Your guild and raid training",
 		"keep_perks": "Your guild, raid training and perks",
 		"gain": "You gain",
-		"gain_all": "+%d%% income for good, and %d prestige points",
+		"gain_all": "+%d%% permanent income and %d prestige points",
 		"start": "You start with",
 		"start_all": "%s gold, which is %s hours of income",
 		"time": "You catch up",

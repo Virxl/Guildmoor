@@ -1,7 +1,7 @@
 {
 	"about": "Achievements. count: what is counted, see Achieve.now_(). need: how much of it. short: the few letters on the picture for Steam. sign: the picture, see PageBits.glyph. The ids are the API names on Steam: never change or reuse one. Each can be reached by one player alone, none needs luck, and none can be missed.",
 	"ui": {
-		"tab": "Achievements", "count": "%d of %d achievements", "help": "You get achievements automatically and keep them for good.",
+		"tab": "Achievements", "count": "%d of %d achievements", "help": "You keep achievements when you prestige.",
 		"earned": "Earned", "earned_on": "Earned on %s", "of": "%s of %s", "toast": "Achievement earned", "toast_many": "%d achievements earned"
 	},
 	"list": [

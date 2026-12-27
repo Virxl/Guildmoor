@@ -30,6 +30,7 @@ var note := ""                 # the next bonus
 var part := 0.0                # how far it is to it
 var many := ""
 var cost := ""
+var quote := 0.0                # exact price of the levels shown
 var can := false
 var fill := 0.0                # how much of the price you have
 var n := 1                     # how many a press buys

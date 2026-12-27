@@ -34,6 +34,7 @@ func tick() -> void:
 	if offer.visible: offer.refresh(ev)
 	if ev.paid > 0.0 and not busy: main._float("+" + Kit.cash(ev.paid), Vector2(Visitor.STOP.x, Visitor.STOP.y - 50)); main.sound.say("coin"); ev.paid = 0.0
 	var s := ev.running(); if s != line.text: line.text = s
+	if line.visible == Phone.tall_: line.visible = not Phone.tall_        # upright the bar says it, see Hud.Bar.earn
 
 
 func _enter() -> void:

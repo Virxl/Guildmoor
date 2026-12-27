@@ -10,11 +10,18 @@
 		{"id": "trim_leaves", "slot": "cloak", "n": 7, "name": "Leaves", "from": "pass_1:1"},
 		{"id": "trim_moon", "slot": "cloak", "n": 8, "name": "Moon", "from": "pass_1:11"},
 		{"id": "trim_flames", "slot": "cloak", "n": 9, "name": "Flames", "from": "pass_1:29"},
+		{"id": "trim_crystal", "slot": "cloak", "n": 10, "name": "Crystals", "from": "pass_1:31"},
+		{"id": "trim_waves", "slot": "cloak", "n": 11, "name": "Waves", "from": "pass_1:34"},
+		{"id": "trim_snow", "slot": "cloak", "n": 12, "name": "Snow", "from": "pass_1:41"},
+		{"id": "trim_crown", "slot": "cloak", "n": 13, "name": "Royal", "from": "pass_1:60"},
 
 		{"id": "coat_winter", "slot": "pet", "n": 1, "name": "Winter coat", "from": "product:coats"},
 		{"id": "coat_scarf", "slot": "pet", "n": 2, "name": "Scarf", "from": "pass_1:4"},
 		{"id": "coat_hat", "slot": "pet", "n": 3, "name": "Hat", "from": "pass_1:12"},
 		{"id": "coat_collar", "slot": "pet", "n": 4, "name": "Collar", "from": "pass_1:23"},
+		{"id": "coat_bells", "slot": "pet", "n": 5, "name": "Bells", "from": "pass_1:35"},
+		{"id": "coat_cape", "slot": "pet", "n": 6, "name": "Cape", "from": "pass_1:46"},
+		{"id": "coat_crown", "slot": "pet", "n": 7, "name": "Little crown", "from": "pass_1:54"},
 
 		{"id": "town_lanterns", "slot": "town", "n": 1, "name": "Lanterns", "from": "product:lights"},
 		{"id": "town_garlands", "slot": "town", "n": 2, "name": "Garlands", "from": "product:lights"},
@@ -24,41 +31,55 @@
 		{"id": "town_lamps", "slot": "town", "n": 6, "name": "Street lamps", "from": "pass_1:9"},
 		{"id": "town_banners", "slot": "town", "n": 7, "name": "Banners", "from": "pass_1:17"},
 		{"id": "town_fireflies", "slot": "town", "n": 8, "name": "Fireflies", "from": "pass_1:25"},
+		{"id": "town_fountain", "slot": "town", "n": 9, "name": "Fountain", "from": "pass_1:45"},
+		{"id": "town_skylanterns", "slot": "town", "n": 10, "name": "Sky lanterns", "from": "pass_1:50"},
+		{"id": "town_market", "slot": "town", "n": 11, "name": "Market stalls", "from": "pass_1:51"},
+		{"id": "town_statue", "slot": "town", "n": 12, "name": "Statue", "from": "pass_1:59"},
 
 		{"id": "chest_silver", "slot": "chest", "n": 1, "name": "Silver", "from": "pass_1:7"},
 		{"id": "chest_carved", "slot": "chest", "n": 2, "name": "Carved wood", "from": "pass_1:15"},
 		{"id": "chest_golden", "slot": "chest", "n": 3, "name": "Gold", "from": "pass_1:30"},
+		{"id": "chest_crystal", "slot": "chest", "n": 4, "name": "Crystal", "from": "pass_1:38"},
+		{"id": "chest_royal", "slot": "chest", "n": 5, "name": "Royal", "from": "pass_1:58"},
 
 		{"id": "coins_stars", "slot": "coins", "n": 1, "name": "Stars", "from": "pass_1:19"},
 		{"id": "coins_leaves", "slot": "coins", "n": 2, "name": "Leaves", "from": "pass_1:14"},
+		{"id": "coins_gems", "slot": "coins", "n": 3, "name": "Gems", "from": "pass_1:33"},
+		{"id": "coins_snow", "slot": "coins", "n": 4, "name": "Snowflakes", "from": "pass_1:43"},
 
 		{"id": "name_gold", "slot": "name", "n": 1, "name": "Gold name", "from": "product:supporter"},
 		{"id": "name_blue", "slot": "name", "n": 2, "name": "Blue name", "from": "pass_1:10"},
 		{"id": "name_green", "slot": "name", "n": 3, "name": "Green name", "from": "pass_1:24"},
+		{"id": "name_violet", "slot": "name", "n": 4, "name": "Violet name", "from": "pass_1:48"},
+		{"id": "name_rose", "slot": "name", "n": 5, "name": "Rose name", "from": "pass_1:53"},
 
 		{"id": "title_supporter", "slot": "title", "n": 1, "name": "Supporter", "from": "product:supporter"},
 		{"id": "title_lantern", "slot": "title", "n": 2, "name": "Lantern keeper", "from": "pass_1:6"},
 		{"id": "title_host", "slot": "title", "n": 3, "name": "Festival host", "from": "pass_1:27"},
+		{"id": "title_delver", "slot": "title", "n": 4, "name": "Delver", "from": "pass_1:36"},
+		{"id": "title_crown", "slot": "title", "n": 5, "name": "Keeper of the crown", "from": "pass_1:56"},
 
-		{"id": "frame_lantern", "slot": "frame", "n": 1, "name": "Lantern", "from": "pass_1:18"}
+		{"id": "frame_lantern", "slot": "frame", "n": 1, "name": "Lantern", "from": "pass_1:18"},
+		{"id": "frame_crystal", "slot": "frame", "n": 2, "name": "Crystal", "from": "pass_1:40"},
+		{"id": "frame_royal", "slot": "frame", "n": 3, "name": "Royal", "from": "pass_1:57"}
 	],
 	"tabs": [
 		{"id": "you", "name": "You", "slots": []},
 		{"id": "cloak", "name": "Cloak", "slots": ["cloak"], "line": "Other players see your cloak."},
 		{"id": "pet", "name": "Pet", "slots": ["pet"], "line": "For every pet. Only you see it."},
-		{"id": "town", "name": "Town", "slots": ["town"], "line": "Wear as many together as you like. Only you see them."},
+		{"id": "town", "name": "Town", "slots": ["town"], "line": "Wear as many as you like. Only you see them."},
 		{"id": "chest", "name": "Chest", "slots": ["chest", "coins"], "line": "Only you see it."},
 		{"id": "name", "name": "Name", "slots": ["name", "title", "frame"], "line": "Other players see the colour and the title."}
 	],
 	"slots": {"cloak": "Cloak", "pet": "Pets", "town": "Town", "chest": "Chest", "coins": "When you click the chest", "name": "Colour of your name", "title": "Title", "frame": "Frame of your picture"},
 	"you": {"skin": "Skin", "hair": "Hair", "tint": "Hair colour", "hat": "Hat", "beard": "Beard", "cloak": "Cloak", "flame": "Light"},
 	"words": {
-		"title": "Looks", "sub": "How you, your pet and your town look. Nothing here changes a number.",
-		"plain": "Plain", "worn": "Worn", "yours": "Yours", "trying": "You are trying this on.", "of": "%d of %d", "no_pet": "You have no pet with you yet. This is how it will look.",
-		"product": "Shop: %s", "pass": "Town pass, step %d", "to_product": "See it in the shop", "to_pass": "See the Town pass",
+		"title": "Looks", "sub": "Change how you, your pet and your town look.",
+		"plain": "Plain", "worn": "Worn", "yours": "Yours", "trying": "Preview", "of": "%d of %d", "no_pet": "You have no pet yet. This is a preview.",
+		"product": "Shop: %s", "pass": "Town pass, tier %d", "to_product": "View in shop", "to_pass": "View Town pass",
 		"gear_on": "Show equipment", "gear_off": "Hide equipment", "night": "Night", "day": "Day",
 		"shop_line": "Open the shop",
-		"store": "Shop", "store_line": "Nothing here makes you stronger in raids or lifts your guild in the rankings.", "store_once": "You pay once for each item. There is no subscription.",
-		"try": "Try it on", "inside": "Inside: %s.", "inside_pass": "Inside, step by step as you play: %d looks, +%d%% gold, and your pet learns %d%% faster.", "pass_see": "See all 30 steps", "thanks": "Thank you. It is yours now.", "wear_now": "Wear it now", "change": "Change looks", "asked": "The store has been asked."
+		"store": "Shop",
+		"try": "Try on", "inside_pass": "%d looks, +%d%% income, +%d hours offline income", "pass_see": "View tiers", "thanks": "Thank you.", "wear_now": "Wear", "change": "Change looks", "asked": "Checking your purchases..."
 	}
 }

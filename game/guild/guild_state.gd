@@ -22,7 +22,7 @@ const MONDAY := 345600.0                                     # the first Monday 
 const SAY := "say"
 const CLAN := "clan"                                         # who brought it, when it was a bonus of a clan task
 const LOOK: Array[String] = ["skin", "hair", "tint", "hat", "beard", "cloak", "flame", "trim", "paint", "tag"]
-const OWN := {trim = 9, paint = 3, tag = 3}                  # those of them that are bought or earned, and how many there are of each. 0 is none, and so is what this game does not know. A server asks what the player owns: clan_server.gd, _own_looks
+const OWN := {trim = 13, paint = 5, tag = 5}                 # those of them that are bought or earned, and how many there are of each. 0 is none, and so is what this game does not know. A server asks what the player owns: clan_server.gd, _own_looks
 const RULES := 2                                             # what this file knows, see `rules`
 const IN_CHAT: Array[String] = ["joined", "leads", "officer", "level", "start", "won", "chest"]        # what also stands in the chat
 

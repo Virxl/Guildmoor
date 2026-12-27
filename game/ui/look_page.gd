@@ -23,7 +23,7 @@ var seen := -1
 
 
 func setup(of: Wardrobe, p: Panels) -> void:
-	w = of; panels = p; add_theme_constant_override("separation", 10 if not Phone.tall_ else 8); p._head(Wardrobe.word("title"), Wardrobe.word("sub") if not Phone.tall_ else ""); var head: Control = p.body.get_child(-1); p.body.move_child(head, 0)
+	w = of; panels = p; add_theme_constant_override("separation", 10 if not Phone.tall_ else 8); Market.head(p, "look", Wardrobe.word("sub") if not Phone.tall_ else ""); var head: Control = p.body.get_child(-1); p.body.move_child(head, 0)
 	if p.last is Dictionary: tab = str(p.last.get("tab", tab)); trying = str(p.last.get("try", ""))
 	if trying != "": tab = _tab_of(str(Wardrobe.look(trying).get("slot", "")))
 	if not Phone.tall_: p.custom_minimum_size.x = WIDE
@@ -40,7 +40,7 @@ func _exit_tree() -> void: if Store.shop().changed.is_connected(_later): Store.s
 func _later() -> void: if is_inside_tree(): _open.call_deferred(tab, false)
 ## How tall this page may be: the window minus what is round it.
 func _room() -> float:
-	if Phone.tall_: return panels.page.y - 46.0
+	if Phone.tall_: return panels.page.y - 58.0
 	var g := panels.glass(); return clampf(g.y - (28.0 if Phone.on else 112.0 if w.game.settings.strip else 44.0) - (30.0 if Phone.on else 52.0) - (44.0 if Phone.on else 62.0) - 12.0, 230.0, 520.0)
 func _below(room: float) -> void:
 	custom_minimum_size.y = room; var z := Vector2(panels.page.x, clampf(room * 0.36, 190.0, 400.0)); scene.setup(self, z); add_child(scene); scene.add_child(turn); turn.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT, PRESET_MODE_MINSIZE, 8); turn.grow_horizontal = GROW_DIRECTION_BEGIN; turn.grow_vertical = GROW_DIRECTION_END
@@ -71,7 +71,7 @@ func _open(t: String, fresh := true) -> void:
 			tabs.add_child(b)
 	if tab == "you": _you()
 	for s: String in _slots(): _grid(s)
-	if Store.shop().open(): var l := Kit.button(Wardrobe.word("shop_line"), "quiet", 14); l.custom_minimum_size.y = Phone.tall(32.0); l.size_flags_horizontal = SIZE_SHRINK_BEGIN; l.pressed.connect(func() -> void: panels.open("store")); foot.add_child(l)
+	if Store.shop().open() and not Phone.tall_: var l := Kit.button(Wardrobe.word("shop_line"), "quiet", 14); l.custom_minimum_size.y = Phone.tall(32.0); l.size_flags_horizontal = SIZE_SHRINK_BEGIN; l.pressed.connect(func() -> void: panels.open("store")); foot.add_child(l)
 	foot.visible = foot.get_child_count() > 0; if fresh: bar.scroll_vertical = 0
 	_show()
 
@@ -90,7 +90,7 @@ func _choose(l: Dictionary) -> void:
 	if trying == l.id or (l.id != "" and w.wears(l.id)): _dusk(l)
 	_show()
 ## Lights are shown by night.
-func _dusk(l := Wardrobe.look(trying)) -> void: if l.get("slot", "") == Wardrobe.MANY and int(l.n) in [1, 6, 8]: night = true
+func _dusk(l := Wardrobe.look(trying)) -> void: if l.get("slot", "") == Wardrobe.MANY and int(l.n) in [1, 6, 8, 10]: night = true
 
 
 ## The number of a slot in the picture: what is worn, and what is tried on.
@@ -155,7 +155,7 @@ class Tile extends Button:
 	func _fit() -> void: pic.position = Vector2((size.x - pic.size.x) / 2.0, 4.0).round(); name_.position = Vector2(4, pic.size.y + 5.0); name_.size = Vector2(size.x - 8.0, 21); sub.position = Vector2(3, size.y - 24.0); sub.size = Vector2(size.x - 6.0, 20)
 	func show_() -> void:
 		var w := page.w; var mine: bool = l.id == "" or w.has(l.id); var on: bool = w.wears(l.id) if l.id != "" else w.worn(l.slot) == 0; var tried: bool = page.trying != "" and page.trying == l.id; var key := "%s %s %s" % [mine, on, tried]; if key == was: return
-		was = key; Kit.card(self, on or tried); var s := Wardrobe.source(l); sub.text = Wardrobe.word("worn") if on else Wardrobe.word("yours") if mine and l.id != "" else "" if mine else str(Store.product(s[1]).get("name", "")) if s[0] == "product" else Wardrobe.word("pass") % int(s[1]); sub.add_theme_color_override("font_color", Pal.GOOD if on else Pal.MUTED); tooltip_text = "" if mine else Wardrobe.from_line(l); if sub.get_theme_font("font").get_string_size(sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > size.x - 6.0 and s[0] == "pass_1" and size.x > 1.0: sub.text = "Step %s" % s[1]
+		was = key; Kit.card(self, on or tried); var s := Wardrobe.source(l); sub.text = Wardrobe.word("worn") if on else Wardrobe.word("yours") if mine and l.id != "" else "" if mine else str(Store.product(s[1]).get("name", "")) if s[0] == "product" else Wardrobe.word("pass") % int(s[1]); sub.add_theme_color_override("font_color", Pal.GOOD if on else Pal.MUTED); tooltip_text = "" if mine else Wardrobe.from_line(l); if sub.get_theme_font("font").get_string_size(sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > size.x - 6.0 and s[0] == "pass_1" and size.x > 1.0: sub.text = "Tier %s" % s[1]
 
 
 # ---- the pictures. The shop shows the same
@@ -178,8 +178,8 @@ static func picture(w: Wardrobe, l: Dictionary, z: Vector2) -> Control:
 	var t := Town_.new(); t.size = z; t.custom_minimum_size = z; t.small(str(l.slot), n); return t
 ## Your face in its frame.
 static func face(w: Wardrobe, z: Vector2, n: int) -> Control:
-	var box := Control.new(); box.custom_minimum_size = z; box.size = z; box.mouse_filter = MOUSE_FILTER_IGNORE; var m: Dictionary = w.game.members()[0]; m.look = m.look.duplicate(); m.look.erase("gear"); m.look.trim = w.worn("cloak"); m.erase("frame"); var s := minf(z.x, z.y) - 14.0; var f := Kit.Face.new(m, s); f.size = Vector2(s, s); f.position = ((z - Vector2(s, s)) / 2.0).round(); box.add_child(f)
-	if n > 0: var o := Control.new(); o.size = f.size; o.position = f.position; o.mouse_filter = MOUSE_FILTER_IGNORE; o.draw.connect(func() -> void: Sewn.frame(o, Rect2(Vector2.ZERO, o.size))); box.add_child(o)
+	var box := Control.new(); box.custom_minimum_size = z; box.size = z; box.mouse_filter = MOUSE_FILTER_IGNORE; var m: Dictionary = w.game.members()[0]; m.look = m.look.duplicate(); m.look.erase("gear"); m.look.trim = w.worn("cloak"); m.look.erase("frame"); var s := minf(z.x, z.y) - 14.0; var f := Kit.Face.new(m, s); f.size = Vector2(s, s); f.position = ((z - Vector2(s, s)) / 2.0).round(); box.add_child(f)
+	if n > 0: var o := Control.new(); o.size = f.size; o.position = f.position; o.mouse_filter = MOUSE_FILTER_IGNORE; o.draw.connect(func() -> void: Sewn.frame(o, Rect2(Vector2.ZERO, o.size), n)); box.add_child(o)
 	return box
 
 
@@ -199,7 +199,15 @@ class Town_ extends Control:
 				var o := coin(n); o.scale = Vector2.ONE * 2.1; o.position = Vector2(size.x * [0.24, 0.52, 0.78][i], size.y * [0.62, 0.36, 0.66][i]); houses.add_child(o)
 			return
 		if slot == "chest": put([[0, 2, Vector2(size.x * 0.53, size.y - 12.0), size.y / 62.0]], 0, n, false); return
-		var bits := 1 << (n - 1) if n > 0 else 0; put([[8, 2, Vector2(size.x * 0.5, size.y - 10.0), size.x / 104.0]], bits, 0, n in [1, 6, 8])
+		var bits := 1 << (n - 1) if n > 0 else 0; if bits & (Deck.ALONE ^ Deck.SKY): put([], 0, 0, false); stand(bits, [[size.x * 0.5, size.y - 9.0, size.y / 66.0]], false); return        # large and by itself
+		put([[8, 2, Vector2(size.x * 0.5, size.y - 10.0), size.x / 104.0]], bits, 0, n in [1, 6, 8, 10])
+		if bits & Deck.SKY: fly(size.x / 62.0, 4)
+	## The fountain, a stall or the statue: at is a list of [x, y, how large]. More of them than places go round.
+	func stand(bits: int, at: Array, night: bool) -> void:
+		var n := 0; for what: int in [Deck.MARKET, Deck.FOUNTAIN, Deck.STATUE]: if bits & what: var many: int = mini(Deck.SPOTS[what].size(), 2 if at.size() > 1 else 1); for i in many: _one(Deck.Place.new().make(what, i), at[(n if at.size() == 1 else [0, 3][i] if what == Deck.MARKET else 1 if what == Deck.FOUNTAIN else 2)], night)
+	func _one(p: Deck.Place, at: Array, night: bool) -> void: p.position = Vector2(at[0], at[1]); p.scale = Vector2.ONE * float(at[2]); houses.add_child(p); if p.light: p.light.put(1.0 if night else 0.0)
+	## Sky lanterns, so many of them.
+	func fly(u: float, many: int) -> void: for i in many: _one(Deck.Place.new().make(Deck.SKY, i), [size.x * (0.10 + 0.80 * fposmod(0.12 + i * 0.618, 1.0)), size.y * (0.14 + 0.42 * fposmod(0.10 + i * 0.381, 1.0)), u * (0.8 + 0.3 * Pal.hash1(i * 3.3))], dark)
 	## all: [business, look, where, how large].
 	func put(all: Array, bits: int, chest: int, night: bool) -> void:
 		dark = night; hill = 0.0; for q: Array in all: if q[2].y < size.y * 0.7: hill = q[2].y        # a second row of houses stands on a hill
@@ -236,6 +244,7 @@ class Scene extends Control:
 				var t := Town_.new(); t.size = z; new_ = t; var f := z.y * 0.86
 				if z.x > z.y * 1.7: var u := z.x / 260.0; t.put([[3, 2, Vector2(z.x * 0.17, f), u], [8, 2, Vector2(z.x * 0.5, f), u], [17, 1, Vector2(z.x * 0.83, f), u]], page.number("town"), 0, page.night)
 				else: var tall := z.x < z.y * 1.1; var u := z.x / (176.0 if tall else 260.0); t.put([[13, 2, Vector2(z.x * 0.27, z.y * 0.48), u * 0.9], [16, 2, Vector2(z.x * 0.75, z.y * 0.48), u * 0.9], [3, 2, Vector2(z.x * 0.26, f), u], [8, 2, Vector2(z.x * 0.74, f), u]] if tall else [[13, 2, Vector2(z.x * 0.18, z.y * 0.46), u * 0.9], [16, 2, Vector2(z.x * 0.5, z.y * 0.46), u * 0.9], [6, 2, Vector2(z.x * 0.82, z.y * 0.46), u * 0.9], [3, 2, Vector2(z.x * 0.17, f), u], [8, 2, Vector2(z.x * 0.5, f), u], [17, 1, Vector2(z.x * 0.83, f), u]], page.number("town"), 0, page.night)
+				var bits := page.number("town"); var one := z.y / 150.0; t.stand(bits, [[z.x * 0.11, z.y * 0.97, one], [z.x * 0.36, z.y * 0.97, one], [z.x * 0.64, z.y * 0.97, one], [z.x * 0.89, z.y * 0.97, one]], page.night); if bits & Deck.SKY: t.fly(one * 1.1, 7)
 			"chest":
 				var t := Town_.new(); t.size = z; new_ = t; var u := minf(z.y / 86.0, z.x / 100.0); t.put([[0, w.game.rules.lv[0] and Station.look_at_level(0, w.game.rules.lv[0]), Vector2(z.x * 0.51, z.y * 0.88), u]], 0, page.number("chest"), false); var n := page.number("coins")
 				for i in 5:

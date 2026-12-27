@@ -116,8 +116,26 @@ func pages() -> void:
 	if only.is_empty() or "settings" in only: await settings()
 	if only.is_empty() or "windows" in only: await windows()
 func yard() -> void:
-	main._go("yard"); await wait(0.9); await look("town"); await pulls("upgrades"); var shop: Shop = main.side.shop
+	main._go("yard"); await wait(0.9); await look("town"); await big_chest(); await pulls("upgrades"); var shop: Shop = main.side.shop
 	for b: Button in shop.find_children("*", "Button", true, false).filter(func(x: Button) -> bool: return x.text in [Shop.words.heads.gear, Shop.words.heads.clicks]): await press(b); await wait(0.5); await look("upgrades, " + b.text)
+## The chest is what you look at and what a thumb finds. The town behind it can still be reached, and it calms down again.
+func big_chest() -> void:
+	var v: Vista = main.vista; var f: Rect2 = main.free_rect(); var one: float = main.pic_w / main.seen.size.x; var foot: Vector2 = main._to_ui(v.middle_of_chest()); var wide := 62.0 * Vista.CHEST_BIG * one; var g: Game = main.game; var st := v.stations[0]; g.settings.motion = true; v.set_motion(true)
+	ok(wide >= f.size.x * 0.33, "the chest takes a third of the town, %.0f of %.0f" % [wide, f.size.x]); ok(absf(foot.x - f.get_center().x) < 4.0, "in the middle, %.0f of %.0f" % [foot.x, f.get_center().x]); ok(foot.y < f.end.y and main._to_ui(v.over_chest()).y > main.TOP + f.size.y * 0.35, "all of it is on the glass")
+	for q: Vector2 in [Vector2(0, -12), Vector2(-0.45, -80), Vector2(0.45, -80), Vector2(-0.3, -150), Vector2(0.3, -150), Vector2(0, -215)]: var at: Vector2 = foot + Vector2(q.x * wide, q.y * one); ok(Fingers.one.meant(at)[0] == null and main._under(main._to_world(at), false).get("what", "") == "stone", "a finger finds it at %s" % q)
+	var far := []        # houses that no finger can reach
+	for s in v.stations.slice(1):
+		var yes := false
+		for y: float in [6.0, 18.0, 30.0, 44.0, 58.0]: for x: float in [0.0, -20.0, 20.0, -32.0, 32.0]:
+			if yes: continue
+			var m: Vector2 = s.position + Vector2(x, -y) * v._size(s.k); var at: Vector2 = main._to_ui(m); yes = f.has_point(at) and main._under(m, false).get("k", -1) == s.k and Fingers.one.meant(at)[0] == null
+		if not yes: far.append(s.k)
+	print("RESULT houses under a box: ", far); ok(far.all(func(k: int) -> bool: return k >= 10), "the houses of the two nearest rows can be tapped, not %s" % [far])
+	g.rules.bank = maxf(g.rules.bank, 1e30); await wait(0.6); var c: Clicks = g.feature("clicks"); var lv := c.level("crowbar"); ok(main.more.visible, "its next upgrade stands beside it")
+	if main.more.visible: await tap(mid(main.more)); await wait(0.3); ok(c.level("crowbar") > lv or c.level("luck") > 0, "and a tap buys it")
+	for i in 14: v.tapped(); await wait(0.03)
+	ok(st.heat > 0.6 and st.hoard.visible, "many taps warm it, %.2f" % st.heat); v.tapped(true); await wait(4.2); ok(st.heat == 0.0 and not st.hoard.visible and st.scale == st.full and st.squash == 0.0 and v.spill.get_child_count() == 0, "and it calms down: %.2f, %s, %d left" % [st.heat, st.scale, v.spill.get_child_count()])
+	g.settings.motion = false; v.set_motion(false); var was: Vector2 = st.lid.position; main._tapped(5.0, true); await wait(0.1); ok(st.scale == st.full and st.lid.position == was and v.spill.get_child_count() == 0 and main.coins.all.is_empty(), "nothing moves without animations"); g.settings.motion = true; v.set_motion(true); await wait(1.2)
 ## What has just been opened: a sheet over the page on a phone held upright, a part of the page everywhere else.
 func over(what: String) -> void:
 	if not Phone.tall_: await look(what); return
@@ -224,7 +242,7 @@ func touches() -> void:
 	var line := get_viewport().global_canvas_transform * f.get_global_rect(); ok(line.end.y <= main._tall() * 0.48 + 1.0 and line.position.y >= 0.0, "the line stays above the keyboard %s" % line); var send: Rect2 = get_viewport().global_canvas_transform * (p.body as GuildChat).send_.get_global_rect(); f.text = "Hello"; f.text_changed.emit("Hello"); await tap(send.get_center()); await wait(0.3); ok(f.text == "", "Send can be tapped while the keyboard is up, left: '%s'" % f.text)
 	Phone.keys = 0; await wait(0.7); ok(get_viewport().global_canvas_transform.origin.length() < 0.5, "and everything comes back when it goes"); f.release_focus()
 	# a second finger on another button
-	main._go("yard"); await wait(0.8); g.rules.bank = 1e60; before = g.rules.lv[1]; await touch(chest, true, 0); await touch(mid(main.side.shop.cards.s1), true, 1); await touch(mid(main.side.shop.cards.s1), false, 1); await touch(chest, false, 0); await wait(0.2); ok(g.rules.lv[1] > before, "a second finger buys while the first is on the chest")
+	main._go("yard"); await wait(0.8); g.rules.bank = 1e60; main.side.shop.point("s1"); await wait(0.6); before = g.rules.lv[1]; await touch(chest, true, 0); await touch(mid(main.side.shop.cards.s1), true, 1); await touch(mid(main.side.shop.cards.s1), false, 1); await touch(chest, false, 0); await wait(0.2); ok(g.rules.lv[1] > before, "a second finger buys while the first is on the chest")
 
 
 func start() -> void:
@@ -243,6 +261,8 @@ func depths() -> void:
 	await wait(0.6)
 	ok(main.next_action == "depths" and main.plaque.visible, "town suggests the unlocked descent after guidance: %s / %s" % [main.goal_shown, main.next_action])
 	if main.next_action == "depths":
+		for t: Toasts.Toast in main.toasts.all: t.left = 0.0        # the notes lie over it for a moment
+		await wait(0.2)
 		await press(main.plaque); await wait(0.5)
 		ok(main.pop.kind == "depths", "the town shortcut opens the same camp")
 		main.pop.shut(); await wait(0.3)
@@ -317,7 +337,7 @@ func upright() -> void:
 	main._go("yard"); await wait(0.8); var t: float = main._tall(); var side: Panels = main.side; var x: float = main.W / 2.0
 	var tabs: Rect2 = main.dock.get_global_rect(); ok(absf(tabs.end.y - t) < 1.5 and absf(tabs.size.x - main.W) < 1.5, "the tabs lie along the foot %s" % tabs); ok(main.stop == 1 and side.visible and absf(side.get_global_rect().end.y - tabs.position.y) < 2.0, "the upgrades stand on them, half up: %d, %s" % [main.stop, side.get_global_rect()])
 	var chest: Vector2 = main._to_ui(main.world.slot(0) - Vector2(0, 20)); ok(chest.y < side.position.y and chest.y > main.TOP, "the chest is in sight"); var had: int = main.game.clicks; Phone.feels.clear(); await tap(chest); ok(main.game.clicks == had + 1 and "tap" in Phone.feels, "a tap on it counts, and is felt")
-	var beast: Vector2 = main._to_ui(Vector2(main.world.tower_x, main.world.base - 40)); ok(beast.x < main.W and beast.y < side.position.y, "so is the boss")
+	var beast: Vector2 = main._to_ui(Vector2(main.world.tower_x, main.world.base - 40)); ok(beast.x < main.W - 10.0 and beast.y < side.position.y, "so is the boss")
 	await drag(Vector2(x, side.position.y + 12), Vector2(0, -260), 0.0); await wait(0.5); ok(main.stop == 2 and side.position.y < main.TOP + 30.0, "pulled up it takes all of the page: %d, %.0f; finger %s, sheet %s, on %s, offer %s, pop %s, open %s" % [main.stop, side.position.y, Fingers.one.state, Fingers.one.sheet, Fingers.one.on, main.visits.offer.visible, main.pop.visible, main.opener]); await look("upgrades, all the way up", side)
 	var s: Shop = side.shop; var at := s.roll.get_global_rect().get_center(); await drag(at, Vector2(0, -200)); await wait(0.3); ok(main.stop == 2 and s.roll.scroll_vertical > 60, "a finger on the list pulls the list"); s.roll.go(0.0, false); await frames(3)
 	await drag(at, Vector2(0, 240), 0.0); await wait(0.5); ok(main.stop < 2, "at the top of the list the sheet comes down: %d, list at %.0f, sheet %.0f of %.0f %.0f %.0f" % [main.stop, s.roll.get_v_scroll_bar().value, main.sheet_h, main.stop_tall(0), main.stop_tall(1), main.stop_tall(2)]); main.sheet_to(1); await wait(0.5)

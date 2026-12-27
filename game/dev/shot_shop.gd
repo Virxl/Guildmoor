@@ -1,5 +1,6 @@
 extends Node
 ## Pictures of the page Upgrades: check shot_shop --save=user://shotshop.json start few mid late perks prestige buy tips [strip] [--window=1280x720]
+## For all four choices on a phone: --phone --window=1080x2400 --dpi=420 modes
 var main: Node; var g: Game; var r: Rules; var raid: Raid; var tag := ""
 func wait(s: float) -> void: await get_tree().create_timer(s).timeout
 func snap(n: String, t := 0.5) -> void: await wait(t); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("res://shots/shop_%s%s.png" % [n, tag])
@@ -9,12 +10,20 @@ func stand(levels: Array, bank: float, crew: int, past: int, moves := 0, clicks 
 	for i in past: raid.old_stars.append(1); g.road.append({n = i, star = 1, cash = 1000.0, bags = 0, at = g.now() - 90000.0})
 	r.tools = past; g.week_n = past; g.yard_high = r.best; g.unseen = -1; if crew >= 3: raid.lv = [raid.need(past, 0) * 6 / 10, raid.need(past, 1), raid.need(past, 2) * 3 / 10] as Array[int]
 	(g.feature("clicks") as Clicks).levels = {crowbar = clicks[0], luck = clicks[1]}; (g.feature("improve") as Improve).auto(); (g.feature("perks") as Perks)._count(); g.boosts(); r.bank = r.rate() * bank; r.life = r.bank
-	main.world.set_yard(main._owned(), true); main._people(); main._week(); g.goal_step(); main.done_until = 0.0; Shop.left_at = 0.0; ShopGoods.mode = "next"; main.opener = "yard"; main.panels.open("yard"); main._icons();
+	main.world.set_yard(main._owned(), true); main._people(); main._week(); g.goal_step(); main.done_until = 0.0; Shop.left_at = 0.0; ShopGoods.mode = "one"; main.opener = "yard"; main.panels.open("yard"); main._icons();
 	await wait(0.6);
-func shop() -> Shop: return main.panels.shop
+func shop() -> Shop: return main.shop_()
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); for x in a: if x.begins_with("--window="): tag = "_" + x.trim_prefix("--window=")
 	for x in a: if x.begins_with("--save="): for f in [x.trim_prefix("--save="), x.trim_prefix("--save=") + ".bak"]: if FileAccess.file_exists(f): DirAccess.remove_absolute(f)
+	if "modes" in a:
+		var f := "user://shot_shop.json"; for x in a: if x.begins_with("--save="): f = x.trim_prefix("--save=")
+		g = Game.new(JSON.parse_string(FileAccess.get_file_as_string("res://content.json"))); g.path = Game.slot_path(f, 0); g.reset()
+		var by: Node = load("res://dev/shot_menus.gd").new(); by._stand(g, "late", {}); by.free(); g.rules.bank = g.rules.price_n(0, 17); g.save(); g.let_go()
+		(load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); add_child(main); await wait(9.0)
+		for b in shop().many.list:
+			b.pressed.emit(); await wait(0.5); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("user://shop_%s%s.png" % [b.get_meta("id"), tag])
+		print("DONE"); get_tree().quit(); return
 	if "--strip" in a: tag = "_strip"
 	DirAccess.make_dir_recursive_absolute("res://shots"); (load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); add_child(main); await wait(1.0)
 	g = main.game; r = g.rules; raid = g.feature("raid"); g.made = true; g.me.name = "Rowan"; g.me.role = 1; g.clicks = 4; if "--strip" in a: main._toggle("yard")

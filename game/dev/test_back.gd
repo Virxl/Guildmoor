@@ -31,7 +31,9 @@ func old() -> void:
 	var g := fresh(); g.clicks = 500; g.rules.life = 5e6; (g.feature("armory") as Armory).give("iron", 20); g.road.append({n = 1, star = 1, cash = 1000.0, bags = 2, at = g.now(), first = true, part = 0.4, drops = []}); var d: Dictionary = JSON.parse_string(JSON.stringify(g.state())); d.play.erase("stats"); var f := FileAccess.open(g.path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close(); g.let_go()
 	g = fresh(); var s := st(g); ok(s.since > 0.0 and s.late("played") and not s.late("clicks"), "an old save says from when on is counted"); ok(row(g, "clicks") == "500" and row(g, "wins") == "1" and row(g, "part") == "40%" and row(g, "from_raids") == "1,100", "what it knew is there: %s" % row(g, "from_raids")); ok(s.n.mats == 20.0, "and the materials it has"); ok(s.boss_rows().size() == 1 and s.boss_rows()[0].best == 0.0, "a boss without known damage")
 	var was := s.since; g.save(); g.let_go(); g = fresh(); s = st(g); ok(absf(s.since - was) < 1.0, "the day stays the same")
-	for x: Variant in [{}, {n = 5, bosses = [], since = "x", seen = 3, buy = 7}, {n = {played = -5, mats = "a"}, bosses = {"99": {}, "1": 4, "2": {hits = -1, best = INF}}, seen = {id = 4}, buy = "no"}, {seen = {id = "a", stage = "fight"}}]: s.from_dict(x); ok(s.n.size() == Stats.COUNTS.size() and s.n.values().all(func(v: float) -> bool: return is_finite(v) and v >= 0.0) and s.buy == "next", "damaged data"); s.groups(); s.boss_rows(); s.news(); s.ways()
+	for mode: String in ["next", "five"]:
+		s.buy = mode; g.save(); g.let_go(); g = fresh(); s = st(g); ok(s.buy == ("one" if mode == "next" else mode), "load a save with " + mode)
+	for x: Variant in [{}, {n = 5, bosses = [], since = "x", seen = 3, buy = 7}, {n = {played = -5, mats = "a"}, bosses = {"99": {}, "1": 4, "2": {hits = -1, best = INF}}, seen = {id = 4}, buy = "no"}, {seen = {id = "a", stage = "fight"}}]: s.from_dict(x); ok(s.n.size() == Stats.COUNTS.size() and s.n.values().all(func(v: float) -> bool: return is_finite(v) and v >= 0.0) and s.buy == "one", "damaged data"); s.groups(); s.boss_rows(); s.news(); s.ways()
 	g.let_go(); wipe()
 
 

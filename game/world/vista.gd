@@ -10,6 +10,15 @@ const EACH := 5                   # places to build on each of them
 const PEOPLE := 2.0               # how large somebody is in the town; in a raid it is 1.6
 const GAP: Array[float] = [122.0, 117.0, 112.0, 108.0]         # from one place to the next on each step
 const LARGE: Array[float] = [1.55, 1.36, 1.18, 1.08]           # and how large the houses there are
+## On a phone the chest is the first thing you see: it stands on a square of its own at the near edge, in front of the town, and the houses along the road leave room for it. The first houses are the nearest to it.
+const Big := preload("res://world/chest.gd")
+const CHEST_AT := Vector2(370, 727)
+const CHEST_BIG := 5.0
+const ROAD: Array[float] = [370.0, 150.0, 552.0, 51.0, -47.0]
+const STEP: Array[float] = [150.0, 556.0, 52.0, 646.0, -46.0]        # and so do those on the first step
+const BEHIND := Vector2(198, 508)        # nobody stops here: the chest hides this bit of the road
+const SEEN := 885.0               # so much of the land is seen from side to side, the chest in the middle
+const LOW := 172.0                # and so much below the road
 const HAZE: Array[Color] = [Color("cbe6dc"), Color("f3e3c4"), Color("dfeaf6")]        # the air between the steps
 const AIR: Array[Color] = [Color(1.03, 1.01, 0.98), Color(0.98, 0.99, 1.0), Color(0.93, 0.97, 1.0), Color(0.90, 0.95, 1.0)]        # near is warm, far is cool
 var far: Node2D
@@ -45,10 +54,13 @@ var crews: Array[Node2D] = []     # and who walks there. Those on the road are i
 var airs: Array[Relief] = []      # the haze in front of each step
 var foot: Sprite2D                # the shadow of the boss
 var lot: Lot                      # where the next house will stand
+var dusk := 0.0                   # how much of the night there is, for the light on the chest
+var square: Node2D                # on a phone: the chest, its square and what flies out of it
+var spill: Node2D
 
 
 func setup(_width: float) -> void:
-	W = 1500.0; tower_x = 800.0; ground = 604.0; base = 592.0; ts = 2.25; ps = PEOPLE; front0 = tower_x + 190.0
+	W = 1500.0; tower_x = 800.0; ground = 604.0; base = 592.0; tower_x = HOME; ts = 2.25; ps = PEOPLE; front0 = tower_x + 190.0
 	back_pic = _canvas(); far = Node2D.new(); slow[0].add_child(far)
 	sky = _shade("vista", Vector2(-600, -1760), Vector2(2700, 2380)); (sky.material as ShaderMaterial).set_shader_parameter("origin", sky.position); far.add_child(sky)
 	town2 = Town.new(); town2.position = Vector2(tower_x + 262, 548); town2.scale = Vector2.ONE * 1.02; add_child(town2); town = Town.new(); town.position = Vector2(tower_x + 214, ground - 4); town.scale = Vector2.ONE * 1.5; add_child(town)
@@ -61,10 +73,12 @@ func setup(_width: float) -> void:
 	flies = _motes(16, 7.0, Vector2(560, 60), Vector2(3, 10), 0.9, 1.7, [Color(1.0, 1.0, 0.85, 0), Color(1.0, 1.0, 0.85, 0.7), Color(1.0, 1.0, 0.85, 0)]); flies.position = Vector2(420, 560); flies.spread = 180; flies.gravity = Vector2(0, -0.6); fx.add_child(flies)
 	beckon = Pal.glow(slot(0) + Vector2(0, -14), 58, Pal.EMBER, 0.0); fx.add_child(beckon)
 	plot = Plot.new(); plot.visible = false; var sites := Node2D.new(); add_child(sites); move_child(sites, tower.get_index()); sites.add_child(plot); lot = Lot.new(); banner = Banner.new(); banner.position = Vector2(618, ground - 1); banner.visible = false; var signs := Node2D.new(); add_child(signs); move_child(signs, folk.get_index()); signs.add_child(banner); nudge = Nudge.new(); nudge.visible = false; fx.add_child(nudge);
-	near = Near.new(); add_child(near); weather = Weather.new().setup(self); add_child(weather); day = Daylight.new().setup(self); add_child(day)
+	near = Near.new(); add_child(near); square = Node2D.new(); spill = Node2D.new(); add_child(square)
+	if Phone.on: square.z_index = 4; var stand := Big.Stand.new(); stand.position = middle_of_chest(); square.add_child(stand)
+	square.add_child(spill); weather = Weather.new().setup(self); add_child(weather); day = Daylight.new().setup(self); add_child(day)
 	(back_pic.material as CanvasItemMaterial).light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED; Pal._add.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED        # the sky has its own colours, and lights stay bright at night
 	bugs = _motes(20, 6.0, Vector2(520, 46), Vector2(4, 12), 0.09, 0.16, [Color(0.86, 1.0, 0.45, 0), Color(0.86, 1.0, 0.45, 0.95), Color(0.86, 1.0, 0.45, 0)]); bugs.texture = Pal.glow_tex(); bugs.material = Daylight.shine(); bugs.position = Vector2(500, 588); bugs.spread = 180; bugs.gravity = Vector2.ZERO; bugs.emitting = false; bugs.visible = false; fx.add_child(bugs)
-	layers = [[town2, 0.92], [town, 1.0], [hill, 1.0], [glowlight, 1.0], [yard_back, 1.0], [yard_front, 1.0], [sites, 1.0], [signs, 1.0], [tower, 1.0], [folk, 1.0], [fx, 1.0], [near, 1.25]]
+	layers = [[town2, 0.92], [town, 1.0], [hill, 1.0], [glowlight, 1.0], [yard_back, 1.0], [yard_front, 1.0], [sites, 1.0], [signs, 1.0], [tower, 1.0], [folk, 1.0], [fx, 1.0], [square, 1.0], [near, 1.25]]
 	for l: Array in layers: l.append((l[0] as Node2D).position.x)
 	for t: Town in [town, town2]: _light(t, 11.0)
 	set_front(front0); set_lit(0.0); day.show_()
@@ -72,7 +86,10 @@ func setup(_width: float) -> void:
 
 func _light(house: Node2D, soft: float, pool := 0.0) -> void: var l := Daylight.Light.new(house, soft, pool); house.add_child(l); day.lights.append(l); l.put(day.lamp)
 ## What else changes when it gets dark: fireflies over the grass, lamps in the street, no dust in the sun and no birds.
+## At night the chest is lit by its own lamps: it stays the thing you see first.
+func _light_square() -> void: square.modulate = AIR[0].lerp(Color(1.06, 1.02, 0.96), lit) * Color.WHITE.lerp(Color(1.68, 1.44, 1.10), dusk)
 func at_night(lamp: float, stars: float) -> void:
+	if Phone.on and dusk != stars: dusk = stars; _light_square()
 	if sparks: sparks.emitting = stars > 0.3 and not playing; sparks.visible = stars > 0.0; sparks.speed_scale = 1.0 if motion else 0.0
 	bugs.emitting = motion and stars > 0.5 and hill.land < 2 and weather.kind == "" and not playing; bugs.visible = bugs.visible or bugs.emitting; if stars <= 0.0 and bugs.visible: bugs.visible = false
 	flies.emitting = motion and lamp < 0.2; rooks.fair = lamp < 0.5 and weather.grey <= 0.0
@@ -128,11 +145,15 @@ func onto(p: Vector2) -> Vector2: return frame.position + (p - lens.position) * 
 
 func set_front(v: float) -> void: front = v; (dark.material as ShaderMaterial).set_shader_parameter("front", v - X0 - cam)
 ## Over the chest, for the sign that says what a click brings.
-func over_chest() -> Vector2: return slot(0) + Vector2(-7, -56 if stations.is_empty() or stations[0].step < 3 else -64) * _size(0) * Vector2(1, 1.0)
+func middle_of_chest() -> Vector2: return slot(0) + Vector2(-4, 0) * _size(0)
+func over_chest() -> Vector2:
+	if Phone.on: return slot(0) + Vector2(-4, -51 if stations.is_empty() or stations[0].step < 3 else -59) * _size(0)
+	return slot(0) + Vector2(-7, -56 if stations.is_empty() or stations[0].step < 3 else -64) * _size(0) * Vector2(1, 1.0)
 func set_lit(v: float) -> void:
 	lit = v; var m := sky.material as ShaderMaterial; m.set_shader_parameter("lit", v)
 	for t: Town in [town, town2]: t.modulate = Color(0.94, 0.97, 1.0).lerp(Color(1.08, 1.02, 0.94), v)
 	town2.modulate = town2.modulate.lerp(Color(0.70, 0.82, 0.96), 0.55)
+	_light_square()
 	for s in 4: rows[s].modulate = AIR[s].lerp(Color(1.06, 1.02, 0.96), v); hill.modulate = Color.WHITE.lerp(Color(1.06, 1.01, 0.94), v)
 	if far.has_node("Hills"): (far.get_node("Hills") as Node2D).modulate = Color.WHITE.lerp(Color(1.05, 1.0, 0.94), v)
 	for c in glowlight.get_children(): if c.has_meta("fire"): c.modulate.a = 0.34 * v
@@ -152,12 +173,24 @@ func _deck(st: Station) -> void:
 	if st.shine: st.shine.put(day.lamp)
 ## Stars or leaves fly out of the chest instead of coins.
 func strike(at: Vector2) -> void:
+	if Phone.on and not stations.is_empty() and Rect2(slot(0) + Vector2(-36, -60) * CHEST_BIG, Vector2(64, 62) * CHEST_BIG).has_point(at): tapped(); return
 	var had := fx.get_child_count(); super(at); if fly_ == 0: return
 	for c in fx.get_children().slice(had): if c is World.Coin: fx.add_child(Deck.Fly.new().like(c, fly_)); c.free()
 
 
+## The large chest was tapped: coins jump out of it, more of them the warmer it is. A lucky tap has rays behind it.
+func tapped(lucky := false) -> void:
+	if not motion or stations.is_empty() or not is_inside_tree(): return
+	var st := stations[0]; st.kick(lucky); if lucky: var r := Big.Rays.new(); r.position = middle_of_chest() + Vector2(0, -34) * CHEST_BIG; square.add_child(r); square.move_child(r, 0); r.shine()
+	for i in mini(9 if lucky else 3 + roundi(3.0 * st.heat), 36 - get_tree().get_nodes_in_group("coins").size()):
+		var c := World.Coin.new().throw(middle_of_chest() + Vector2(randf_range(-20, 20), -30) * CHEST_BIG, CHEST_AT.y + randf_range(8, 34), 2.7); c.v *= Vector2(3.2, 1.75) * (1.25 if lucky else 1.0)
+		if fly_ > 0: var f := Deck.Fly.new().like(c, fly_); c.free(); spill.add_child(f)
+		else: spill.add_child(c)
+
+
 func set_motion(on: bool) -> void:
-	super(on); rooks.go = on; if not on: weather.stop()
+	super(on); if not on and not stations.is_empty(): stations[0].still()
+	rooks.go = on; if not on: weather.stop()
 	day.show_()
 	for m in mists: (m.material as ShaderMaterial).set_shader_parameter("motion", 1.0 if on else 0.0)
 
@@ -165,10 +198,16 @@ func set_motion(on: bool) -> void:
 # ---- the yard climbs the hill
 
 static func step_of(k: int) -> int: return mini(k / EACH, 3)
-func slot(k: int) -> Vector2: var s := step_of(k); return Vector2(52.0 + 2.0 * s + (k - s * EACH) * GAP[s], ROWS[s] - (1.0 if s == 0 else 2.0))
-func _row(k: int) -> Node2D: return rows[step_of(k)]
-func _size(k: int) -> float: return LARGE[step_of(k)] if k > 0 else 1.68        # the chest is what you click, so nothing near it is larger
-func _reach(k: int) -> Vector2: return Vector2(37.0, 68.0 if k < 10 else 132.0) * _size(k)
+func slot(k: int) -> Vector2:
+	if Phone.on and k == 0: return CHEST_AT
+	if Phone.on and k < EACH: return Vector2(ROAD[k], ROWS[0] - 1.0)
+	if Phone.on and k < EACH * 2: return Vector2(STEP[k - EACH], ROWS[1] - 2.0)
+	var s := step_of(k); return Vector2(52.0 + 2.0 * s + (k - s * EACH) * GAP[s], ROWS[s] - (1.0 if s == 0 else 2.0))
+func _row(k: int) -> Node2D: return square if Phone.on and k == 0 else rows[step_of(k)]
+func _size(k: int) -> float:
+	if Phone.on and k < EACH: return CHEST_BIG if k == 0 else 1.45
+	return LARGE[step_of(k)] if k > 0 else 1.68        # the chest is what you click, so nothing near it is larger
+func _reach(k: int) -> Vector2: return Vector2(37.0, 60.0) * CHEST_BIG if Phone.on and k == 0 else Vector2(37.0, 68.0 if k < 10 else 132.0) * _size(k)
 ## Four people work on the steps above the road once there is work up there.
 func _floor(i: int) -> float:
 	if i % 3 == 0 and i > 0 and stations.size() > EACH: return ROWS[1 + (i / 3) % step_of(stations.size() - 1)] + 3.0
@@ -218,9 +257,13 @@ func show_lit(on: bool, w: Dictionary, n: int, stage: int) -> void:
 	set_front(W + 260.0 if on else front0); set_lit(1.0 if on else 0.0); town.set_lit(24 if on else 0)
 
 
+## The chest of a phone stands behind what flies out of it, and its light stays on it.
+func _near_chest(st: Station) -> void:
+	if not Phone.on or st.k > 0: return
+	st.enlarge(); square.move_child(spill, -1); for l in st.get_children(): if l is Daylight.Light: l.scale = Vector2.ONE * 0.62; l.position.y = -8.0
 func set_yard(owned: int, instant := false, lv := PackedInt32Array()) -> void:
 	if owned == 0 and stations.size() > 1 and not instant and day.calm < 1.0: hush = 6.0
-	super(owned, instant, lv); for st in stations: if not st.has_meta("light"): st.set_meta("light", true); _light(st, 15.0, 42.0); if town_ + box_ > 0: _deck(st)
+	super(owned, instant, lv); for st in stations: if not st.has_meta("light"): st.set_meta("light", true); _light(st, 15.0, 42.0); _near_chest(st); if town_ + box_ > 0: _deck(st)
 	_clear_lot()
 	if playing: return
 	for i in people.size():
@@ -254,6 +297,10 @@ func _next(p: Person) -> void:
 		if p.job == Person.Job.HAUL: p.set_job(Person.Job.WALK)
 		if p.job == Person.Job.WALK: p.goal = randf_range(40, 560)
 		p.goal = clampf(p.goal, 40, 560); p.z_index = 0
+	elif Phone.on:
+		var hides := func(x: float) -> bool: return x > BEHIND.x and x < BEHIND.y
+		if p.job in [Person.Job.HAMMER, Person.Job.REST] and hides.call(p.position.x): p.set_job(Person.Job.WALK)
+		if p.job == Person.Job.WALK and hides.call(p.goal): p.goal = randf_range(-20, 185) if randf() < 0.6 else randf_range(520, 640)
 	else: p.goal = maxf(p.goal, 132.0); if p.job in [Person.Job.HAMMER, Person.Job.REST] and p.position.x < 132.0: p.set_job(Person.Job.WALK); p.goal = 132.0 + randf() * 200.0        # nobody stands in front of the chest
 	p.speed *= 1.25
 
@@ -412,7 +459,7 @@ func end_raid() -> void: _arena(false); super()
 
 
 ## A fight takes place out on the open road: the boss steps back from the town and shows its full size, the town pales behind the fighters, and the next town is farther off.
-const HOME := 800.0
+static var HOME := 760.0 if Phone.on else 800.0
 const FIGHT := 950.0
 var veil: Relief
 func _arena(on: bool) -> void:
@@ -422,6 +469,7 @@ func _arena(on: bool) -> void:
 		veil = Relief.new(); var c := Color("b9d3e4"); var x := [X0, 420.0, 640.0, 830.0]; var a := [0.62, 0.55, 0.30, 0.0]
 		for i in 3: veil.quad(Vector2(x[i], 60), Vector2(x[i + 1], 60), Vector2(x[i + 1], 604), Vector2(x[i], 604), Color(c, 0.0), Color(c, 0.0), Color(c, a[i + 1]), Color(c, a[i]))
 		add_child(veil.done()); move_child(veil, yard_front.get_index() + 1)
+	square.visible = not (on and Phone.on)
 	for s in [1, 2, 3]: crews[s].visible = not on        # those who work up there take part in the fight
 	if veil: veil.visible = on; veil.modulate.a = 0.0 if motion else 1.0; if on and motion: create_tween().tween_property(veil, "modulate:a", 1.0, 1.2)
 ## The town comes back into the light when the boss is beaten.
@@ -472,7 +520,7 @@ class Hill extends Build:
 
 	func _paint() -> void:
 		var top := GRASS[land]; var low := DEEP[land]
-		var h := Vista.HAZE[land]; _woods(h); _step(300, 540, 612, top.lerp(h, 0.20), low.lerp(h, 0.22), 2.0, 0.55); _step(408, 572, 646, top.lerp(h, 0.10), low.lerp(h, 0.12), 5.0, 0.38); _step(508, 630, 706, top.lerp(h, 0.02), low.lerp(h, 0.03), 9.0, 0.20)
+		var h := Vista.HAZE[land]; _woods(h); _step(300, 540, 612, top.lerp(h, 0.20), low.lerp(h, 0.22), 2.0, 0.55); _step(408, 572, 646, top.lerp(h, 0.10), low.lerp(h, 0.12), 5.0, 0.38); _step(508, 686.0 if Phone.on else 630.0, 762.0 if Phone.on else 706.0, top.lerp(h, 0.02), low.lerp(h, 0.03), 9.0, 0.20)
 		# trodden ground under the next boss
 		poly([560, 612, 604, 590, 1200, 590, 1250, 612], DIRT[land].darkened(0.20)); poly([560, 612, 604, 590, 800, 590, 780, 612], DIRT[land].darkened(0.08)); line(604, 590.6, 1200, 590.6, DIRT[land].lightened(0.35), 1.6)
 		for i in 45: var x := 590.0 + i * 13.6; dot(x + 6 * Pal.hash1(i * 3.1), 596 + 11 * Pal.hash1(i * 7.7), 1.4 + 1.5 * Pal.hash1(i * 1.3), WALL[land].darkened(0.30 * Pal.hash1(i * 5.9)))

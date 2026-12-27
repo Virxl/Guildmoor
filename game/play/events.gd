@@ -194,6 +194,10 @@ func options() -> Array:
 
 
 ## The quiet line under the supplies, or nothing.
+## The same in two words, for the bar of a phone held upright.
+func brief() -> String:
+	if not boost.is_empty(): return "%s %s" % [str(data.kinds[boost.kind].running).get_slice(":", 0), Game.span(ceilf(boost.left))]
+	return "Pay in %s" % Game.span(ceilf(owed.left)) if not owed.is_empty() else ""
 func running() -> String:
 	if not boost.is_empty(): var s: String = data.kinds[boost.kind].running; return s % ([game.content.stations[boost.k].name, Game.span(ceilf(boost.left))] if boost.k >= 0 else [Game.span(ceilf(boost.left))])
 	if not owed.is_empty(): return data.kinds.loan.running % [_n1(owed.amount), Game.span(ceilf(owed.left))]

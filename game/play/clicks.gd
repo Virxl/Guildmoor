@@ -84,6 +84,10 @@ func buy(id_: String, n := 1) -> bool:
 	return true
 
 
+## Levels of Lucky clicks as a gift.
+func learn(n: int) -> void: levels.luck = mini(int(_up("luck").most), level("luck") + n)
+
+
 # ---- what they do
 
 static func _share_of(rate: float) -> float: return 1.0 + rate * Game.CLICK

@@ -15,6 +15,7 @@ var dry := {}                        # place: seconds spent there without a rare
 var time := 1                        # the time you chose last
 var done := 0                        # how many have been collected
 var known := {}                      # places and slots the player has been told of
+var quick := 0                       # so many of the next expeditions are back at once: a gift that came while nobody was out
 var ask := false                     # the note about it has been clicked
 var serial := 0                      # goes up when something starts, comes back or is collected
 var used: Array = []                 # stretches of the clock in which an expedition has already moved on: [from, to]
@@ -25,10 +26,10 @@ var _told := -1
 
 func id() -> String: return "trips"
 func _init() -> void: rng.randomize()
-func reset() -> void: out = [{}, {}, {}]; last = [{}, {}, {}]; maps.clear(); dry.clear(); known.clear(); used.clear(); time = 1; done = 0; ask = false; serial += 1; _tick = -1; _told = -1
-func to_dict() -> Dictionary: return {out = out, last = last, maps = maps.keys(), dry = dry, time = time, done = done, known = known.keys(), used = used}
+func reset() -> void: out = [{}, {}, {}]; last = [{}, {}, {}]; maps.clear(); dry.clear(); known.clear(); used.clear(); time = 1; done = 0; quick = 0; ask = false; serial += 1; _tick = -1; _told = -1
+func to_dict() -> Dictionary: return {out = out, last = last, maps = maps.keys(), dry = dry, time = time, done = done, known = known.keys(), used = used, quick = quick}
 func from_dict(d: Dictionary) -> void:
-	reset(); time = clampi(int(Game._n(d, "time", 1.0)), 0, times.size() - 1); done = int(clampf(Game._n(d, "done", 0.0), 0.0, 1e9))
+	reset(); time = clampi(int(Game._n(d, "time", 1.0)), 0, times.size() - 1); done = int(clampf(Game._n(d, "done", 0.0), 0.0, 1e9)); quick = int(clampf(Game._n(d, "quick", 0.0), 0.0, float(KEEP)))
 	if d.get("maps") is Array: for x: Variant in d.maps: if x is String and not place(x).is_empty(): maps[x] = true
 	if d.get("known") is Array: for x: Variant in d.known: if x is String: known[x] = true
 	if d.get("dry") is Dictionary: for p: Dictionary in places: dry[p.id] = clampf(Game._n(d.dry, p.id, 0.0), 0.0, float(data.sure))
@@ -105,7 +106,25 @@ func says(x: Dictionary) -> String: return some(x.mat, x.n) + ", " + ui.gold % K
 func send(i: int, at: String, k: int, who: Array) -> bool:
 	var p := place(at); var l := []; for x: Variant in who: if x is String and pets().has(x) and not away(x) and x not in l: l.append(x)
 	if i < 0 or i >= out.size() or not open() or not slot_open(i) or not out[i].is_empty() or p.is_empty() or not place_open(p) or k < 0 or k >= times.size() or l.is_empty() or l.size() > int(data.most): return false
-	out[i] = {place = at, time = k, pets = l, left = float(times[k].seconds), gold = gold(p, k, l), seed = rng.randi()}; last[i] = {place = at, time = k, pets = l.duplicate()}; serial += 1; return true
+	out[i] = {place = at, time = k, pets = l, left = takes(k), gold = gold(p, k, l), seed = rng.randi()}; last[i] = {place = at, time = k, pets = l.duplicate()}; serial += 1; if quick > 0: quick -= 1; _home(out[i])
+	return true
+## A lasting perk of the Town pass makes them shorter.
+func _slow() -> float: var town := game.feature("pass") as TownPass if game else null; return 1.0 - town.worth("trips") / 100.0 if town else 1.0
+## How long an expedition takes now, in words, and in seconds.
+func clock(k: int) -> String: return times[k].name if _slow() >= 1.0 else Game.span(takes(k))
+func takes(k: int) -> float: return float(times[k].seconds) * _slow()
+func _home(t: Dictionary) -> void: t.left = 0.0; serial += 1; _news(ui.done % place(t.place).name, says(pay(t)))
+## A gift: the expedition that is out longest from now is back at once. With nobody out it is the next one you send.
+func hurry(n := 1) -> void:
+	for i in n:
+		var l := out.filter(func(t: Dictionary) -> bool: return not t.is_empty() and t.left > 0.0); l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.left > b.left)
+		if l.is_empty(): quick = mini(KEEP, quick + 1)
+		else: _home(l[0])
+## The furthest place you can go to whose map you do not have, or "". chart() gives you that map.
+func unmapped() -> String:
+	for i in range(places.size() - 1, -1, -1): if place_open(places[i]) and not maps.has(places[i].id): return places[i].id
+	return ""
+func chart() -> void: var p := unmapped(); if p != "": maps[p] = true; serial += 1; _news(ui.found_map % str(place(p).name), ui.found_line % int(data.map))
 ## The same again. Pets that are somewhere else now are replaced.
 func again_team(i: int) -> Array: var l: Array = last[i].get("pets", []).filter(func(p: String) -> bool: return pets().has(p) and not away(p)); return team(place(last[i].place)) if l.is_empty() else l
 func can_again(i: int) -> bool: return not last[i].is_empty() and out[i].is_empty() and slot_open(i) and place_open(place(last[i].place)) and not home().is_empty()

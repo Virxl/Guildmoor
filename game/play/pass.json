@@ -1,44 +1,88 @@
 {
-	"about": "The Town pass: 30 steps with a free side for everybody and a paid side that comes with the product pass_1, bought once. Points come from playing. points: what each thing gives. A day has room for a_day points, and of those at most the ones in most for that kind; room that was not used waits for `days` days. week: raids have room of their own, for `days` days together. What is in always counts in full. step: points from one step to the next. free: what the free side gives at each step, gold in minutes of income. looks: which step each look belongs to; one that is in free is on the free side, all others are on the paid side. bonuses: [what, step]. Numbers of the bonuses: income in percent, away in hours. training: raid training costs so much more with each bonus, so that raids stay as they are without the pass, see dev/pass_pace.gd.",
+	"about": "The Town pass: 60 steps in six chapters of ten, with a free side for everybody and a paid side that comes with the product pass_1, bought once. Points come from playing. points: what each thing gives. A day has room for a_day points, and of those at most the ones in most for that kind; room that was not used waits for `days` days. week: raids have room of their own, for `days` days together. What is in always counts in full. step: points from one step to the next. free: what the free side gives at each step. gold: minutes of income, mats: of the kind you need most, gems, quests: ready at once, pet: hours of growing, trip: expeditions that are back at once, map: of a place for expeditions, luck: levels of Lucky clicks, point: prestige points, runs and relic: for the Depths, look: an id, lasting: a perk for good, how much is in numbers.lasting. instead: minutes of gold for what has nothing left to give. looks: which step each look belongs to; one that is in free is on the free side, all others are on the paid side. bonuses: [what, step], all in the first three chapters. Numbers of the bonuses: income in percent, away in hours. training: raid training costs so much more with each bonus, so that raids stay as they are without the pass, see dev/pass_pace.gd.",
 	"numbers": {
-		"step": 100, "a_day": 100, "days": 7,
-		"points": {"visit": 20, "quest": 2, "goal": 5, "event": 15, "raid": 40, "prestige": 40},
-		"most": {"quest": 40, "goal": 15}, "week": {"raid": 80}, "always": ["prestige"],
+		"step": 100, "chapter": 10, "a_day": 100, "days": 7,
+		"points": {"visit": 20, "quest": 2, "goal": 5, "event": 15, "depths": 15, "raid": 40, "prestige": 40},
+		"most": {"quest": 40, "goal": 15, "depths": 15}, "week": {"raid": 80}, "always": ["prestige"],
 		"income": 2, "away": 2,
-		"training": {"income": 0.03, "away": 0.0}
+		"training": {"income": 0.03, "away": 0.0},
+		"instead": 180,
+		"lasting": {"room": 1, "pets": 10, "away": 3, "depth_runs": 1, "trips": 10, "quests": 10}
 	},
+	"chapters": [
+		{"name": "Open road", "color": "8fc47c"},
+		{"name": "Moonlit market", "color": "86aef0"},
+		{"name": "Lantern night", "color": "efae54"},
+		{"name": "Crystal caves", "color": "b79cf5"},
+		{"name": "First snow", "color": "a5dbe8"},
+		{"name": "The old crown", "color": "ec8874"}
+	],
 	"free": [
-		{"gold": 20}, {"mats": 8}, {"gold": 20}, {"gold": 25}, {"mats": 10},
-		{"gold": 25}, {"gold": 30}, {"mats": 12}, {"gold": 30}, {"look": "name_blue"},
-		{"gold": 30}, {"mats": 12}, {"gold": 35}, {"gold": 35}, {"mats": 14},
-		{"gold": 35}, {"gold": 40}, {"mats": 14}, {"gold": 40}, {"gold": 40},
-		{"mats": 16}, {"gold": 45}, {"gold": 45}, {"mats": 16}, {"gold": 45},
-		{"gold": 50}, {"mats": 18}, {"gold": 50}, {"mats": 20}, {"gold": 60}
+		{"quests": 5}, {"mats": 30}, {"pet": 6}, {"gold": 120}, {"trip": 1},
+		{"mats": 30}, {"quests": 6}, {"map": 1}, {"pet": 8}, {"lasting": "room", "look": "name_blue"},
+
+		{"quests": 8}, {"mats": 40}, {"runs": 1}, {"gems": 6}, {"point": 1},
+		{"trip": 1}, {"gold": 180}, {"pet": 12}, {"luck": 1}, {"lasting": "pets"},
+
+		{"runs": 1}, {"mats": 40}, {"map": 1}, {"relic": 1}, {"gold": 180},
+		{"quests": 8}, {"pet": 12}, {"mats": 50}, {"trip": 1}, {"lasting": "away"},
+
+		{"runs": 1}, {"gems": 8}, {"relic": 1}, {"luck": 1}, {"gold": 240},
+		{"look": "title_delver"}, {"mats": 50}, {"point": 1}, {"runs": 1}, {"lasting": "depth_runs"},
+
+		{"pet": 16}, {"quests": 10}, {"look": "coins_snow"}, {"trip": 1}, {"mats": 60},
+		{"gold": 240}, {"luck": 1}, {"relic": 1}, {"runs": 2}, {"lasting": "trips"},
+
+		{"look": "town_market"}, {"runs": 1}, {"gold": 300}, {"pet": 20}, {"quests": 12},
+		{"mats": 80}, {"point": 1}, {"relic": 1}, {"gold": 360}, {"lasting": "quests"}
 	],
 	"looks": {
 		"trim_leaves": 1, "town_flowers": 3, "coat_scarf": 4, "title_lantern": 6, "chest_silver": 7, "town_lamps": 9, "name_blue": 10,
 		"trim_moon": 11, "coat_hat": 12, "coins_leaves": 14, "chest_carved": 15, "town_banners": 17, "frame_lantern": 18, "coins_stars": 19,
-		"trim_lantern": 21, "coat_collar": 23, "name_green": 24, "town_fireflies": 25, "title_host": 27, "trim_flames": 29, "chest_golden": 30
+		"trim_lantern": 21, "coat_collar": 23, "name_green": 24, "town_fireflies": 25, "title_host": 27, "trim_flames": 29, "chest_golden": 30,
+		"trim_crystal": 31, "coins_gems": 33, "trim_waves": 34, "coat_bells": 35, "title_delver": 36, "chest_crystal": 38, "frame_crystal": 40,
+		"trim_snow": 41, "coins_snow": 43, "town_fountain": 45, "coat_cape": 46, "name_violet": 48, "town_skylanterns": 50,
+		"town_market": 51, "name_rose": 53, "coat_crown": 54, "title_crown": 56, "frame_royal": 57, "chest_royal": 58, "town_statue": 59, "trim_crown": 60
 	},
 	"bonuses": [["income", 2], ["away", 5], ["income", 8], ["away", 13], ["income", 16], ["away", 20], ["income", 22], ["away", 26], ["income", 28]],
 	"names": {
-		"trim_leaves": "Leaves", "trim_moon": "Moon", "trim_lantern": "Lantern", "trim_flames": "Flames", "coat_scarf": "Scarf", "coat_hat": "Hat", "coat_collar": "Collar",
-		"town_flowers": "Flowers", "town_lamps": "Street lamps", "town_banners": "Banners", "town_fireflies": "Fireflies", "chest_silver": "Silver", "chest_carved": "Carved wood", "chest_golden": "Gold",
-		"name_blue": "Blue name", "name_green": "Green name", "title_lantern": "Lantern keeper", "title_host": "Festival host", "coins_leaves": "Leaves", "coins_stars": "Stars", "frame_lantern": "Lantern"
+		"trim_leaves": "Leaves", "trim_moon": "Moon", "trim_lantern": "Lantern", "trim_flames": "Flames", "trim_crystal": "Crystals", "trim_waves": "Waves", "trim_snow": "Snow", "trim_crown": "Royal",
+		"coat_scarf": "Scarf", "coat_hat": "Hat", "coat_collar": "Collar", "coat_bells": "Bells", "coat_cape": "Cape", "coat_crown": "Little crown",
+		"town_flowers": "Flowers", "town_lamps": "Street lamps", "town_banners": "Banners", "town_fireflies": "Fireflies", "town_fountain": "Fountain", "town_skylanterns": "Sky lanterns", "town_market": "Market stalls", "town_statue": "Statue",
+		"chest_silver": "Silver", "chest_carved": "Carved wood", "chest_golden": "Gold", "chest_crystal": "Crystal", "chest_royal": "Royal",
+		"name_blue": "Blue name", "name_green": "Green name", "name_violet": "Violet name", "name_rose": "Rose name",
+		"title_lantern": "Lantern keeper", "title_host": "Festival host", "title_delver": "Delver", "title_crown": "Keeper of the crown",
+		"coins_leaves": "Leaves", "coins_stars": "Stars", "coins_gems": "Gems", "coins_snow": "Snowflakes",
+		"frame_lantern": "Lantern", "frame_crystal": "Crystal", "frame_royal": "Royal"
 	},
 	"slots": {"trim": "For your cloak", "coat": "For all your pets", "town": "For your town", "chest": "For the chest", "name": "For your name", "title": "A title", "coins": "Flies when you click", "frame": "For your picture"},
 	"bonus": {
-		"income": ["+%s%% income", "All the time"], "away": ["+%s hours away", "Full income for longer"]
+		"income": ["+%s%% income", "All the time"], "away": ["+%s hours offline income", "Full income for longer"]
+	},
+	"gifts": {
+		"gold": ["1 hour of gold", "%d hours of gold", "From your town"], "mats": ["1 material", "%d materials", "The kind you need most"], "gems": ["1 gem", "%d gems", "For rings and improving"],
+		"quests": ["1 quest", "%d quests", "Ready now"], "pet": ["1 hour of pet growth", "%d hours of pet growth", "For the pet with you"], "trip": ["1 instant expedition", "%d instant expeditions", "Your pets come back now"],
+		"map": ["A map", "%d maps", "For expeditions"], "luck": ["1 Lucky clicks level", "%d Lucky clicks levels", "Permanent"], "point": ["1 prestige point", "%d prestige points", "For your perks"],
+		"runs": ["1 Depths run", "%d Depths runs", "On top of the daily ones"], "relic": ["1 extra relic", "%d extra relics", "For the Depths"]
+	},
+	"lasting": {
+		"room": ["Room for one more quest", "You can save up one more quest."],
+		"pets": ["Pets that learn faster", "The pet with you learns 10% faster."],
+		"away": ["3 more hours of offline income", "Full income for 3 more hours while you're away."],
+		"depth_runs": ["Room for one more run", "You can save up one more Depths run."],
+		"trips": ["Faster expeditions", "Expeditions take 10% less time."],
+		"quests": ["Better paid quests", "Every quest pays 10% more gold."]
 	},
 	"ui": {
-		"tab": "Town pass", "title": "Town pass", "step": "Step %d of %d", "next": "%d more points to step %d", "full": "You have reached every step.",
-		"today": "%d points left today. Unused points wait for up to 7 days.", "none": "No points left today. Tomorrow there is room for %d more.",
-		"how": "How to earn points", "hide": "Back to the steps",
-		"ways": [["visit", "Your first visit of the day"], ["quest", "A quest, up to 40 points a day"], ["goal", "A goal you collect, up to 15 points a day"], ["event", "A goal of the town event"], ["raid", "A raid won with your help, up to 2 in 7 days"], ["prestige", "A prestige"]],
-		"ways_foot": "Raids and prestiges come on top of the points for the day.",
-		"free": "Free", "paid": "Paid side", "paid_own": "Paid side, yours", "gold": "%d min of gold", "gold_sub": "From your town", "mats": "%d materials", "mats_sub": "For equipment",
-		"collect": "Collect", "got": "Collected", "all": "Collect all", "said": "You got %s.", "and": " and ",
-		"once": "Bought once, no subscription. It never runs out.", "fair": "Nothing on it makes you stronger in raids.", "training": "With more income raid training costs more too, so raids stay the same.", "late": "You get everything up to the step you have reached at once.",
-		"buy": "Buy for %s", "pending": "Waiting for the payment", "own": "The paid side is yours, for every character on this device.", "wear": "Put looks on in Settings, Looks."
+		"tab": "Town pass", "title": "Town pass", "step": "Tier %d of %d", "next": "%d points to tier %d", "full": "All tiers reached",
+		"today": "%d points left today", "none": "No points left today",
+		"how": "How to earn points", "hide": "Back to the tiers",
+		"ways": [["visit", "Your first visit of the day"], ["quest", "A quest, up to 40 points a day"], ["goal", "A goal you collect, up to 15 points a day"], ["event", "A goal of the town event"], ["depths", "A Depths run, once a day"], ["raid", "A raid won with your help, up to 2 in 7 days"], ["prestige", "A prestige"]],
+		"ways_foot": "Raids and prestiges don't count toward the daily limit. Unused points are kept for 7 days.",
+		"tiers": "Tiers %d to %d", "last": "Tier %d, permanent", "yours": "Collected",
+		"free": "Free", "paid": "Premium",
+		"collect": "Collect", "got": "Collected", "all": "Collect all", "said": "You got %s.", "and": " and ", "more": "more",
+		"about": "One-time purchase. Income tiers also raise raid training costs.",
+		"buy": "Buy Premium for %s", "pending": "Payment pending"
 	}
 }

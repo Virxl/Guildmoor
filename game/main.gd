@@ -8,6 +8,7 @@ const HEAD := 64.0            # room above the scene for the blast
 const DOCK := Dock.WIDE        # the icons at the left of the window
 static var TOP := Hud.Bar.TALL # and the bar above it
 const TOWN := 950.0            # this much of the world, from the chest to the boss, is always in sight
+const Big := preload("res://world/chest.gd")
 const FOOT := 116.0            # room below the road, for the quests and the next goal
 const SIZES: Array[float] = [0.8, 1.0, 1.25]
 
@@ -59,6 +60,10 @@ var closer: Hud.Close
 var toasts: Toasts
 var tap: Hud.Tap                         # the sign on the strongbox
 var coins: Hud.Coins
+var flock: Big.Flock                      # the same for a chest that throws stars or leaves
+var more: Big.Next                       # on a phone: the next upgrade of the chest, beside its sign
+var taps := 0
+var purse_way: Tween
 var seen := Rect2(0, 0, 1280, 720)       # the part of the world on screen
 var seen_to := Rect2(0, 0, 1280, 720)    # and where the picture is gliding to
 var glide: Tween
@@ -284,7 +289,7 @@ var fell_way: Tween
 var popped := ""                         # the dialog that has come up
 func stop_tall(n: int) -> float:
 	var room := _tall() - TOP - _nav(); var need := side.shop.need() + Panels.Grip.TALL + 4.0 if side and side.shop else 1e9
-	return roundf(minf([Panels.Grip.TALL + Shop.HEAD + Shop.FOOT + 2.0, clampf(room * (0.52 if room > 780.0 else 0.47), 300.0, 560.0), room - 6.0][n], need))
+	return roundf(minf([Panels.Grip.TALL + Shop.HEAD + Shop.FOOT + 2.0, clampf(room * (0.49 if room > 780.0 else 0.385), 280.0, 560.0), room - 6.0][n], need))
 func _sheet(h: float) -> void:
 	sheet_h = h; if side.shop == null: return
 	side.shop.tall(h - Panels.Grip.TALL - 2.0); side.custom_minimum_size = Vector2(W, h); side.size = side.custom_minimum_size; side.position = Vector2(0, _tall() - _nav() - h); side.set_deferred("size", side.custom_minimum_size)
@@ -345,12 +350,16 @@ func _frame() -> void:
 	var t := _tall(); var whole := front != null or not inside or not watching.is_empty(); area = Rect2(0, 0, W, t)
 	vista.near.trees.visible = whole
 	if not whole:
-		var f := free_rect(); area.size.y = f.end.y; var s := maxf(minf(f.size.x / TOWN, f.size.y / 610.0), area.size.y / 2300.0); var w := minf(W / s, 2080.0); var h := area.size.y / s; var x := -10.0 - (f.position.x + (f.size.x - TOWN * s) / 2) / s
-		if Phone.on: x = maxf(x, Vista.X0); w = minf(W / s, Vista.X1 - x); seen_to = Rect2(x, 604.0 + minf(FOOT / s, 176.0) - h, w, h); return        # the upgrades stand where the land ends
+		var f := free_rect(); area.size.y = f.end.y
+		if Phone.on:        # the chest in the middle, all of the town behind it
+			var z := maxf(f.size.x / Vista.SEEN, area.size.y / 2300.0); var x0 := maxf(vista.middle_of_chest().x - f.get_center().x / z, Vista.X0); seen_to = Rect2(x0, 604.0 + Vista.LOW + (0.0 if Phone.tall_ else 24.0) - area.size.y / z, minf(W / z, Vista.X1 - x0), area.size.y / z); return
+		var s := maxf(minf(f.size.x / TOWN, f.size.y / 610.0), area.size.y / 2300.0); var w := minf(W / s, 2080.0); var h := area.size.y / s; var x := -10.0 - (f.position.x + (f.size.x - TOWN * s) / 2) / s
 		seen_to = Rect2(clampf(x, Vista.X0, Vista.X1 - w), 604.0 + minf(FOOT / s, 176.0) - h, w, h); return
 	var h := 1280.0 * area.size.y / area.size.x; var wide := 1280.0        # wide windows see more land, tall ones more sky
 	if h < 640.0: h = 640.0; wide = h * area.size.x / area.size.y
-	if Phone.tall_ and front: wide = 700.0; h = wide * area.size.y / area.size.x; seen_to = Rect2(540.0 - wide / 2, 720.0 - h, wide, h); return
+	if Phone.on and front: # the whole chest, down to its steps
+		if Phone.tall_: wide = 760.0; h = wide * area.size.y / area.size.x; seen_to = Rect2(540.0 - wide / 2, 776.0 - h, wide, h); return
+		wide = minf(wide, 2080.0); seen_to = Rect2(640.0 - wide / 2, 776.0 - h, wide, h); return
 	if Phone.tall_ and not watching.is_empty(): wide = minf(1030.0, 2400.0 * area.size.x / area.size.y); h = wide * area.size.y / area.size.x; seen_to = Rect2(865.0 - wide / 2, 720.0 - h, wide, h); return        # where the fight is, and every bag
 	h = minf(h, 2400.0)
 	if wide > 2080.0: wide = 2080.0; h = 585.0        # wider than any screen: the picture stays whole, with dark at both ends
@@ -434,11 +443,11 @@ func _build_window() -> void:
 	side = Panels.new(); side.slim = true; hud.add_child(side); side.setup(game); side.wants.connect(_do); dim = ColorRect.new(); dim.color = Color(0.02, 0.03, 0.08, 0.55); dim.visible = false; dim.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _close_page()); hud.add_child(dim)
 	panels = Panels.new(); hud.add_child(panels); panels.setup(game); panels.wants.connect(_do); opener = "yard"; closer = Hud.Close.new(); closer.visible = false; closer.pressed.connect(_close_page); hud.add_child(closer)
 	dock = Dock.new(); dock.visible = false; hud.add_child(dock); dock.setup(game.settings.motion); dock.chosen.connect(_toggle); icons = dock.items.duplicate()
-	top = Hud.Bar.new(); hud.add_child(top); top.setup(game); purse = top.purse; supplies = top.cash; rate = top.rate; icons.settings = top.settings; top.settings.pressed.connect(func() -> void: _toggle("settings")); top.who.pressed.connect(func() -> void: panels.open("class")); top.badge.pressed.connect(func() -> void: panels.open("rebuild"));
+	top = Hud.Bar.new(); hud.add_child(top); top.setup(game); purse = top.purse; supplies = top.cash; rate = top.rate; icons.settings = top.settings; top.settings.pressed.connect(func() -> void: _toggle("settings")); top.who.pressed.connect(func() -> void: panels.open("class")); top.go.connect(func(k: String) -> void: Phone.buzz("tap"); sound.say("page"); panels.open(k)); top.badge.pressed.connect(func() -> void: panels.open("rebuild"));
 	toasts = Toasts.new(); toasts.chosen.connect(_go); hud.add_child(toasts);
 	tag = PanelContainer.new(); tag.add_theme_stylebox_override("panel", Kit.flat(Color(Pal.PANEL, 0.95), 3, Pal.GOLD_D, 10, 4)); tag_text = Kit.text("", 14); tag.add_child(tag_text); tag.visible = false; tag.mouse_filter = MOUSE_FILTER_IGNORE; add_child(tag)
 	visits = Visits.new(); add_child(visits); visits.setup(self); shade = ColorRect.new(); shade.color = Color(0.02, 0.03, 0.08, 0.66); shade.visible = false; shade.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and pop.kind != "lit": pop.shut()); add_child(shade)
-	pop = Panels.new(); add_child(pop); pop.setup(game); pop.wants.connect(_do); pop.back = panels; Fingers.begin(self); panels.pop = pop; side.pop = pop; coins = Hud.Coins.new(); add_child(coins); struck.connect(_recoil)
+	pop = Panels.new(); add_child(pop); pop.setup(game); pop.wants.connect(_do); pop.back = panels; Fingers.begin(self); panels.pop = pop; side.pop = pop; coins = Hud.Coins.new(); add_child(coins); flock = Big.Flock.new(); add_child(flock); more = Big.Next.new(); more.pressed.connect(func() -> void: _do("click_up", [more.id_, more.many])); act.add_child(more); struck.connect(_recoil)
 
 
 ## What is on screen depends on how far you have come. Nothing appears before it means something.
@@ -449,7 +458,7 @@ func _unlock() -> void:
 	for k: String in dock.items: n += 1; if dock.offer(k, _has(k)) and k != "yard": note({raid = "e:sword", company = "moves", gear = "e:shield", goals = "jobs"}[k], Hud.words.toast.new % (dock.items[k] as Dock.Item).word, Hud.words.toast.about[k], k, 9.0)
 	if dock.visible != dock.any() or side.visible != (_side_on() and opener == "yard"): dock.visible = dock.any(); _layout(true)
 	plaque.visible = next_action != "" or not game.goal_now().is_empty() or not done_step.is_empty(); if arrived and not shifts.visible and dock.settled and game.shifts_worked == 0 and "quest" in game.met: note("jobs", Hud.words.toast.new % Hud.words.jobs.get_slice(" ", 0), Hud.words.toast.about.quests, "", 9.0)
-	shifts.visible = arrived; tap.visible = watching.is_empty() and opener == "yard"
+	shifts.visible = arrived; tap.visible = watching.is_empty() and opener == "yard"; _next_up()
 
 
 ## Whether a page means something yet.
@@ -536,7 +545,7 @@ func _next(action: String, line: String) -> void:
 
 func _help(g: Dictionary) -> String:
 	var c: ShopCard = side.shop.cards.get(game.goal_card(g)) if side.visible and side.shop else null
-	if c and ShopGoods.mode == "ten" and c.state == ShopCard.OPEN and not c.can and game.card_cost(c.id) <= game.rules.bank: return Hud.words.goals.single % c.title        # it can be paid for, but not ten at once
+	if c and ShopGoods.mode in ["five", "ten"] and c.state in [ShopCard.OPEN, ShopCard.NEXT] and not c.can and game.card_cost(c.id) <= game.rules.bank: return Hud.words.goals.single % c.title        # it can be paid for, but not so many at once
 	var raid: Raid = game.feature("raid"); if g.id != "fight" or raid.phase() != "fight" or raid.ready(): return game.goal_help(g)
 	return Hud.words.goals.train % [Game.span(ceilf(raid.next_hit())), raid.words.bars[_weak()].name]
 
@@ -635,20 +644,35 @@ func _shop(yes: bool) -> void: if bool(game.settings.shop) != yes: game.settings
 func _place_act() -> void:
 	var f := free_rect(); var x := f.position.x + 14.0; var y := TOP + 12.0; var there := opener == "yard"; var foot := f.end.y - 70.0
 	head.wide = BossPlate.SLIM if f.size.x < 700.0 else BossPlate.WIDE
-	if Phone.on: x = f.position.x + 8.0; y = TOP + 8.0; foot = f.end.y - 63.0; clan.slim = _side_on(); shifts.custom_minimum_size.x = clampf(f.size.x * 0.44, 140.0, 176.0); GoalsTracker.WIDE = clampf(f.size.x - 24.0 - shifts.custom_minimum_size.x, 130.0, 214.0)
+	if Phone.on: x = f.position.x + 8.0; y = TOP + 8.0; foot = f.end.y - 63.0; clan.slim = _side_on(); shifts.custom_minimum_size.x = clampf(f.size.x * 0.44, 140.0, 176.0)
 	plaque.custom_minimum_size.x = clampf(f.size.x - 28.0, 380.0, 520.0); if Phone.on: plaque.custom_minimum_size = Vector2(clampf(f.size.x - 16.0, 260.0, 460.0), 72.0)
-	if Phone.tall_: clan.slim = true; plaque.custom_minimum_size = Vector2(W - 16.0, 72.0); shifts.custom_minimum_size.x = 168.0; GoalsTracker.WIDE = W - 24.0 - (168.0 if shifts.visible else 0.0)
+	if Phone.tall_: clan.slim = true; plaque.custom_minimum_size = Vector2(W - 16.0, 72.0); 
 	if next_action != "": plaque.custom_minimum_size.y = 48.0
 	plaque.size = plaque.custom_minimum_size; plaque.position = Vector2(x, y); if plaque.visible: y += plaque.size.y + 8.0
 	shifts.size = Vector2(shifts.custom_minimum_size.x, 56); shifts.position = Vector2(x, foot); tracker.position = Vector2(x + (shifts.size.x + (8.0 if Phone.on else 10.0) if shifts.visible else 0.0), foot)
 	var beast := world.tower.top() * world.tower.scale.y; var at := _to_ui(Vector2(world.tower_x, world.base - beast)); head.position = Vector2(clampf(at.x - head.size.x / 2, f.position.x + 12.0, f.end.x - head.size.x - 12.0), maxf(at.y - head.size.y - 16.0, y)).round(); if absf(head.tip - at.x + head.position.x) > 0.5: head.tip = at.x - head.position.x; head.queue_redraw()
 	var box := _to_ui(vista.over_chest() if big else world.slot(0) + Vector2(-16, -58)); tap.position = Vector2(maxf(f.position.x + 6.0, box.x - tap.size.x / 2), box.y - tap.size.y - 6); tap.tip = box.x - tap.position.x
 	y = fest.place(f, x, y, foot)
+	if Phone.on:        # the quests and the goals stand left and right of the chest, and its sign with the next upgrade over it
+		var low := f.end.y - 63.0; var chest := 58.0 * Vista.CHEST_BIG * pic_w / seen.size.x; var side_ := minf(168.0, (f.size.x - 16.0 - chest) / 2.0); shifts.custom_minimum_size.x = maxf(152.0, side_); GoalsTracker.WIDE = maxf(136.0, side_)
+		shifts.size.x = shifts.custom_minimum_size.x; shifts.position = Vector2(x, low); tracker.position = Vector2(f.end.x - 8.0 - GoalsTracker.WIDE, low)
 	if visits.offer.visible: clan.visible = false        # the offer takes its place until it is answered
 	if clan.visible: clan.position = Vector2(x, y).round(); y += clan.size.y + 8.0; if Phone.on and head.position.x < clan.position.x + clan.size.x + 8.0: head.position.y = maxf(head.position.y, y)        # with large text there is little sky
+	if Phone.on: _over_chest(f, box)
 	if visits.offer.visible: visits.offer.position = Vector2(x, y) if not Phone.tall_ else Vector2((W - visits.offer.size.x) / 2, _tall() - _nav() - visits.offer.size.y - 10.0).round(); y += visits.offer.size.y + 8.0
-	if Phone.tall_: toasts.place(Vector2((W - Toasts.WIDE) / 2, foot - 62.0 if there else Phone.edge.y + 3.0).round(), true); visits.line.position = Vector2(W - 62.0 - visits.line.size.x, Phone.edge.y + 18.0); vista.cam_to = 0.0; return
+	if Phone.tall_: top.hush(not there and not toasts.all.is_empty(), game); toasts.place(Vector2((W - Toasts.WIDE) / 2 if there else minf(maxf((W - Toasts.WIDE) / 2, top.purse.position.x - 2.0), top.settings.position.x - 4.0 - Toasts.WIDE), TOP + 12.0 if there else Phone.edge.y + 3.0).round(), true); plaque.modulate.a = 0.15 if there and not toasts.all.is_empty() else 1.0; visits.line.position = Vector2(W - 62.0 - visits.line.size.x, Phone.edge.y + 18.0); vista.cam_to = 0.0; return
 	toasts.place(Vector2(x, y) if there and not Phone.on else Vector2(W - 80.0 - Toasts.WIDE - (Phone.edge.z + 44.0 if Phone.on else 0.0), (TOP - 44.0) / 2), not there or Phone.on); visits.line.position = Vector2(top.end(), 18); vista.cam_to = 0.0
+
+
+## The sign over the large chest and the upgrade beside it. Where the box of the raid comes down so far, they stand beside it over the left corner of the lid.
+func _over_chest(f: Rect2, at: Vector2) -> void:
+	tap.modulate.a = move_toward(tap.modulate.a, 0.12 if not tap.big and Time.get_ticks_msec() / 1000.0 - struck_at < 0.9 and game.settings.floats else 1.0, 0.12)        # the numbers that rise say the same
+	var gap := 8.0 if more.visible else 0.0; var wide := tap.size.x + gap + (more.size.x if more.visible else 0.0); var tall := maxf(tap.size.y, more.size.y if more.visible else 0.0); var y := at.y - tall - 9.0; var x := at.x - wide / 2; var above := false
+	if head.visible and y < head.position.y + head.size.y + 12.0 and x + wide > head.position.x - 8.0: x = head.position.x - 8.0 - wide; above = more.visible and x < f.position.x + 6.0; if above: x = head.position.x - 8.0 - maxf(tap.size.x, more.size.x)
+	x = maxf(x, f.position.x + 6.0); tap.position = Vector2(x, y + tall - tap.size.y).round(); tap.tip = clampf(at.x - tap.position.x, 14.0, tap.size.x - 14.0); more.position = Vector2(x + tap.size.x + gap, y + tall - more.size.y).round(); if above: more.position = Vector2(x, tap.position.y - 14.0 - more.size.y).round()
+	more.room = head.position.x - f.position.x - 10.0 if head.visible and at.y - 63.0 < head.position.y + head.size.y else 9999.0
+	if head.visible and Rect2(tap.position, tap.size).grow(2.0).intersects(Rect2(head.position, head.size)): tap.position.y = head.position.y + head.size.y + 14.0        # the narrowest phones on their side
+func _next_up() -> void: if more: more.put(game, side.shop.cards if side.shop and tap.visible and not tap.big and Phone.on else {})
 
 
 func _build() -> void:
@@ -746,7 +770,9 @@ func _process(d: float) -> void:
 		later -= 1; if later == 1: tracker.tick()
 		else: _marks(game.feature("raid"))
 	if slow > 0.25:
-		var raid: Raid = game.feature("raid"); slow = 0; rate.text = "+%s a second" % Kit.cash(r.rate()); shifts.visible = arrived; shifts.put(game)
+		var raid: Raid = game.feature("raid"); slow = 0; shifts.visible = arrived; shifts.put(game)
+		if top: top.earn(r.rate(), (game.feature("events") as Events).brief())
+		else: rate.text = "+%s a second" % Kit.cash(r.rate())
 		bar.queue_redraw(); panels.refresh(); if big: if opener == "yard" or ticks % 4 == 0: side.refresh()
 		ticks += 1; if big: pop.refresh(); _fit_side(); top.put(game); clan.put(game.feature("guild")); clan.visible = clan.visible and not visits.offer.visible; head.motion = game.settings.motion; tap.motion = game.settings.motion; dock.motion = game.settings.motion; head.put(raid); tap.put("+" + Kit.cash(game.click_worth()), game.goal_now().get("id", "") == "stone"); _doze()
 		else:
@@ -837,7 +863,9 @@ func _under(m: Vector2, folk_too: bool) -> Dictionary:
 	if not world.stations.is_empty():        # nobody gets in the way of a click on the chest, and no house on the step above it
 		var box := world.stations[0]; var high: float = CHEST[Station.look_at_level(0, game.rules.lv[0])] if big else 56.0; var half := 46.0 if big else 38.0; var low := 10.0
 		if Phone.tall_: half = maxf(half, 28.0 * seen.size.x / pic_w); high = maxf(high, 86.0); low = 18.0        # the land is drawn small there, a finger is not
-		if absf(box.position.x - m.x) < half and m.y < box.position.y + low and m.y > box.position.y - high: return _place_of(box)
+		if Phone.on and big:
+			if absf(vista.middle_of_chest().x - m.x) < 162.0 and m.y < box.position.y + 42.0 and m.y > vista.over_chest().y - 34.0: return _place_of(box)
+		elif absf(box.position.x - m.x) < half and m.y < box.position.y + low and m.y > box.position.y - high: return _place_of(box)
 	var v := visits.under(m); if not v.is_empty(): return v
 	if folk_too:
 		var best := -1; var near := 99.0        # whoever is nearest, but rather anybody than yourself
@@ -914,11 +942,32 @@ func _gather() -> void:
 	struck_at = Time.get_ticks_msec() / 1000.0
 	var x := game.click(); if x <= 0.0: return
 	if game.get("lucky"): _lucky(x); return
+	if big and Phone.on: _tapped(x, false); return
 	_click_sound(); Phone.buzz("tap"); world.strike(world.slot(0) + Vector2(randf_range(-22, 4), randf_range(-22, -10))); if game.settings.floats: _float("+" + Kit.cash(x), world.slot(0) + Vector2(randf_range(-20, 4), -84))
 	if game.settings.motion and not world.stations.is_empty(): var s := world.stations[0]; var z := vista._size(0); s.scale = Vector2(1.05, 0.92) * z; s.create_tween().tween_property(s, "scale", Vector2.ONE * z, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## The large chest of a phone: what it paid stands over it in large numbers, one beside the other, and some of the gold flies up to the rest.
+const LANES: Array[float] = [0.0, 1.0, -1.0]
+func _tapped(x: float, lucky: bool) -> void:
+	if lucky: sound.say("bag"); Phone.buzz("good")
+	else: _click_sound(); Phone.buzz("tap")
+	vista.tapped(lucky); taps += 1; var at := _to_ui(vista.over_chest()); var moves: bool = game.settings.motion
+	if lucky or game.settings.floats: _amount(("Lucky!  +" if lucky else "+") + Kit.cash(x).trim_suffix(" gold"), at + Vector2(0, 34) if lucky else at + Vector2(LANES[taps % 3] * 78.0, 62.0), 40 if lucky else 28, 1.5 if lucky else 0.85)
+	if not moves: return
+	var to := purse.get_global_rect().position + Vector2(22, 30); var from := at + Vector2(0, 24); var n := 10 if lucky else 2
+	if vista.fly_ > 0: flock.fly(from, to, n, vista.fly_)
+	else: coins.fly(from, to, n)
+	if purse_way: purse_way.kill()
+	purse.pivot_offset = Vector2(22, 24); purse_way = create_tween(); purse_way.tween_interval(0.62); purse_way.tween_property(purse, "scale", Vector2.ONE * (1.09 if lucky else 1.045), 0.05); purse_way.tween_property(purse, "scale", Vector2.ONE, 0.14)
+func _amount(s: String, at: Vector2, fs: int, long: float) -> void:
+	var l := Kit.text(s, fs, Color("fff3cf") if fs < 36 else Color("ffd95e"), "serif"); l.add_theme_color_override("font_outline_color", Color("3a1f0c")); l.add_theme_constant_override("outline_size", 9 if fs < 36 else 13); act.add_child(l); var z := l.get_minimum_size(); l.pivot_offset = z / 2
+	l.position = Vector2(clampf(at.x - z.x / 2, area.position.x + 6.0, maxf(area.position.x + 6.0, free_rect().end.x - z.x - 6.0)), at.y - z.y / 2); var t := l.create_tween().set_parallel(); t.tween_property(l, "modulate:a", 0.0, long * 0.35).set_delay(long * 0.65); t.chain().tween_callback(l.queue_free); if not game.settings.motion: return
+	l.scale = Vector2.ONE * 0.6; var m := l.create_tween().set_parallel(); m.tween_property(l, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); m.tween_property(l, "position:y", l.position.y - (88.0 if fs < 36 else 44.0), long)
+
+
 func _lucky(x: float) -> void:
+	if big and Phone.on: _tapped(x, true); return
 	sound.say("bag"); Phone.buzz("good"); var at := world.slot(0) + Vector2(-8, -20); world.strike(at); world.strike(at + Vector2(6, -8)); _rise("Lucky!  +" + Kit.cash(x), (_to_ui(world.slot(0) + Vector2(-20, -100)) - Vector2(10, 40)).max(area.position + Vector2(10, 40)), 28, 1.3) if big else _float("Lucky!  +" + Kit.cash(x), world.slot(0) + Vector2(-20, -100), 26)
 	if game.settings.motion: coins.fly(_to_ui(at), purse.get_global_rect().position + Vector2(22, 30), 9)
 

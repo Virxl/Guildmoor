@@ -26,7 +26,7 @@ func from_dict(d: Dictionary) -> void:
 	reset(); var had: Dictionary = d.levels if d.get("levels") is Dictionary else {}; var r := game.rules
 	for p: Dictionary in data.perks: levels[p.id] = clampi(int(Game._n(had, p.id, 0)), 0, p.price.size())
 	legend = clampi(int(Game._n(d, "legend", mini(36, game.road.size()))), 0, game.road.size())        # before 0.6 every star after the 36th was a point, and every star was one raid
-	if left() < 0: for k: String in levels: levels[k] = 0        # prices have changed, or the save is damaged: all of it is yours to spend again
+	if left() < -TownPass.most_points(): _all_back()        # the pass is read later, and then settle() looks again
 	worked = maxf(0.0, Game._n(d, "worked", 0.0))
 	var two := int(Game._n(d, "plan2", 0)); r.plan2 = two if r.rank == 0 and r.renewals > 0 and two in [1, 2, 3] and two != r.plan else 0
 	apply(r)
@@ -35,12 +35,19 @@ func from_dict(d: Dictionary) -> void:
 	_count()
 
 
+## Prices have changed, or the save is damaged: all of it is yours to spend again.
+func settle() -> void: if left() < 0: _all_back()
+func _all_back() -> void: for k: String in levels: levels[k] = 0
+
+
 # ---- experience
 
 func perk(id_: String) -> Dictionary:
 	for p: Dictionary in data.perks: if p.id == id_: return p
 	return {}
-func earned() -> int: return int(data.experience) * game.rules.renewals + int(data.points) * game.rules.rank + (maxi(0, game.road.size() - legend) if has("stars") else 0)
+func earned() -> int: return int(data.experience) * game.rules.renewals + int(data.points) * game.rules.rank + _gifts() + (maxi(0, game.road.size() - legend) if has("stars") else 0)
+## Points the Town pass has given.
+func _gifts() -> int: var town := game.feature("pass") as TownPass if game else null; return town.perk_points() if town else 0
 func spent(line := "") -> int:
 	var n := 0
 	for p: Dictionary in data.perks: if line == "" or p.line == line: for i in int(levels[p.id]): n += int(p.price[i])
@@ -79,7 +86,7 @@ func value(id_: String) -> float: return float(perk(id_).value[int(levels[id_])]
 func apply(r: Rules, rank := -1) -> void:
 	r.full_hours = float(data.away_hours) if has("away", rank) else Rules.FULL_HOURS; var town := game.feature("pass") as TownPass if game else null; if town: r.full_hours += town.away()
 	r.start_open = int(data.open_first) if has("open", rank) else 0
-	r.start_hours = value("start") / 60.0; r.shift_room = value("room"); r.start_built = int(value("built")); r.keep_share = value("keep") / 100.0
+	r.start_hours = value("start") / 60.0; r.shift_room = value("room") + (town.worth("room") if town else 0.0); r.start_built = int(value("built")); r.keep_share = value("keep") / 100.0
 
 
 func rate_factor(k: int) -> float: return _factor(k, _wide, _deep)
@@ -180,7 +187,8 @@ func panel(where: String, box: Control, panels: Panels) -> void:
 
 ## What it does, in numbers: now, and with one more level.
 func says(p: Dictionary) -> String:
-	var n := int(levels[p.id]); var a := _num(p.value[n]); var b := _num(p.value[mini(n + 1, p.value.size() - 1)])
+	var town := game.feature("pass") as TownPass; var more := town.worth("room") if p.id == "room" and town else 0.0        # the Town pass gives room for quests too
+	var n := int(levels[p.id]); var a := _num(p.value[n] + more); var b := _num(p.value[mini(n + 1, p.value.size() - 1)] + more)
 	if n == 0 and b == "1" and p.has("one"): return p.one
 	return p.says % (b if a == b or float(p.value[n]) == 0.0 else "%s → %s" % [a, b])
 static func _num(x: float) -> String: return "%d" % int(x) if x == floorf(x) else String.num(x, 2)

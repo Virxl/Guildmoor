@@ -12,16 +12,18 @@ var had := {}                        # what was owned when the page was opened: 
 
 
 func setup(of: Wardrobe, p: Panels) -> void:
-	w = of; panels = p; add_theme_constant_override("separation", 10); p._head(Wardrobe.word("store"), Wardrobe.word("store_line")); var head: Control = p.body.get_child(-1); p.body.move_child(head, 0); if not Phone.tall_: p.custom_minimum_size.x = WIDE
+	w = of; panels = p; add_theme_constant_override("separation", 10); Market.head(p, "store"); var head: Control = p.body.get_child(-1); p.body.move_child(head, 0); if not Phone.tall_: p.custom_minimum_size.x = WIDE
 	var s := Store.shop(); var pass_ := of.game.feature("pass") as TownPass
-	for q: Dictionary in Store.products():
+	var goods := Store.products().duplicate(); goods.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id == TownPass.PRODUCT and b.id != TownPass.PRODUCT)        # the pass stands first: it is what you play with every day
+	for q: Dictionary in goods:
 		if s.owns(q.id): had[q.id] = true
 		if s.state(q.id) == "none" or (q.id == TownPass.PRODUCT and (pass_ == null or not pass_.open())): continue
 		if q.id == "banners" and not s.owns(q.id) and not GuildCrest.Gift.useful(guild()): continue        # nobody buys what they cannot use: they need a guild, and a server that knows it
 		var c := Card.new(self, q); cards[q.id] = c; list.add_child(c)
 	bar = p._scroll(list, 100.0); bar.get_v_scroll_bar().custom_minimum_size.x = 5; bar.size_flags_vertical = SIZE_EXPAND_FILL; add_child(bar)
-	var foot: BoxContainer = Kit.row(12); var once := Kit.wrap("%s %s" % [Wardrobe.word("store_once"), Store.word("foot")], 14, Pal.MUTED); once.size_flags_horizontal = SIZE_EXPAND_FILL; once.size_flags_vertical = SIZE_SHRINK_CENTER; foot.add_child(once); var again := Kit.button(Store.word("restore"), "soft", 14); again.custom_minimum_size.y = Phone.tall(38.0); again.size_flags_vertical = SIZE_SHRINK_CENTER; again.tooltip_text = Store.word("restore_long"); again.pressed.connect(_restore); foot.add_child(again); says.visible = false; add_child(says); add_child(foot)
-	var g := p.glass(); custom_minimum_size.y = p.page.y - 90.0 if Phone.tall_ else 0.0
+	var again := Kit.button(Store.word("restore"), "quiet", 14); again.custom_minimum_size.y = Phone.tall(38.0); again.size_flags_horizontal = SIZE_SHRINK_CENTER; again.tooltip_text = Store.word("restore_long"); again.pressed.connect(_restore); says.visible = false; add_child(says); if Phone.tall_: list.add_child(again)        # at the end of the goods, so that more of them can be seen
+	else: add_child(again)
+	var g := p.glass(); custom_minimum_size.y = p.page.y - 106.0 if Phone.tall_ else 0.0
 	if not Phone.tall_: bar.custom_minimum_size.y = clampf(minf(list.get_combined_minimum_size().y, g.y - (28.0 if Phone.on else 112.0 if w.game.settings.strip else 44.0) - (30.0 if Phone.on else 52.0) - 160.0), 160.0, 560.0)
 	s.changed.connect(_changed); s.failed.connect(_failed)
 func _exit_tree() -> void:
@@ -45,16 +47,22 @@ class Card extends PanelContainer:
 	func _init(p: StorePage, product: Dictionary) -> void:
 		page = p; q = product; add_theme_stylebox_override("panel", PageBits.lit(12, 12)); mouse_filter = MOUSE_FILTER_PASS; set_meta("product", q.id)
 		var pics := Kit.row(6); pics.mouse_filter = MOUSE_FILTER_IGNORE; for c: Control in _pictures(): pics.add_child(c)
-		var v := Kit.col(4); v.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_child(Kit.text(q.name, 20, Pal.CREAM, "serif")); v.add_child(Kit.wrap(q.text, 14, Pal.CREAM.darkened(0.06))); var all := Wardrobe.of_product(q.id); if q.id == TownPass.PRODUCT: v.add_child(Kit.wrap(_pass(), 14, Pal.MUTED))
-		elif q.id != "coats" and not all.is_empty(): v.add_child(Kit.wrap(Wardrobe.word("inside") % ", ".join(all.map(func(l: Dictionary) -> String: return l.name if l.slot != "title" else "%s: %s" % [Wardrobe.data.slots.title, l.name])), 14, Pal.MUTED))
+		var v := Kit.col(4); v.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_child(Kit.text(q.name, 20 if q.id != TownPass.PRODUCT else 24, Pal.CREAM, "serif")); if q.id == TownPass.PRODUCT: add_theme_stylebox_override("panel", _first()); _way(v)
+		v.add_child(Kit.wrap(q.text if q.id != TownPass.PRODUCT else _pass(), 14, Pal.CREAM.darkened(0.06))); if q.id == TownPass.PRODUCT and not Store.shop().owns(q.id): v.add_child(Kit.wrap(TownPass.ui.about, 14, Pal.MUTED))
 		foot.size_flags_vertical = SIZE_SHRINK_END; var out: BoxContainer = Kit.col(10) if Phone.tall_ else Kit.row(16); add_child(out); out.add_child(pics)
 		if Phone.tall_: out.add_child(v); out.add_child(foot)
 		else: pics.size_flags_vertical = SIZE_SHRINK_CENTER; var fill := PageBits.down(); v.add_child(fill); v.add_child(foot); out.add_child(v)
 		show_()
+	## The first card has a gold edge.
+	func _first() -> StyleBox: var s := Kit.flat(Color("2c3a68"), 12, Pal.GOLD, 12, 12); s.set_border_width_all(2); return s
+	## How far you are on the pass.
+	func _way(v: Control) -> void:
+		var town := page.w.game.feature("pass") as TownPass; var n := town.reached(); var m := PageBits.Meter.new(10.0, Pal.GOLD); m.motion = false; m.put(float(n) / TownPass.size(), false); m.size_flags_horizontal = SIZE_EXPAND_FILL
+		var h := Kit.row(10); m.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(m); h.add_child(Kit.text(TownPass.ui.step % [n, TownPass.size()], 14, Pal.GOLD_L, "bold")); v.add_child(h)
 	## What the paid side of the pass has, added up.
 	func _pass() -> String:
-		var looks := 0; var sum := {income = 0, pets = 0}; for i in range(1, TownPass.size() + 1): var p := TownPass.paid(i); looks += int(p.has("look")); if p.has("bonus"): sum[p.bonus] += 1
-		return Wardrobe.word("inside_pass") % [looks, roundi(sum.income * float(TownPass.num.income)), roundi(sum.pets * float(TownPass.num.pets) * 100.0)]
+		var looks := 0; var sum := {income = 0, away = 0}; for i in range(1, TownPass.size() + 1): var p := TownPass.paid(i); looks += int(p.has("look")); if p.has("bonus"): sum[p.bonus] = int(sum.get(p.bonus, 0)) + 1
+		return Wardrobe.word("inside_pass") % [looks, roundi(sum.income * float(TownPass.num.income)), roundi(sum.away * float(TownPass.num.away))]
 	func _pictures() -> Array:
 		var w := page.w; var wide := page.panels.page.x - 34.0 if Phone.tall_ else 336.0; var four := Vector2(floorf((wide - 18.0) / 4.0), 104)
 		match str(q.id):
@@ -69,7 +77,7 @@ class Card extends PanelContainer:
 				var g := GridContainer.new(); g.columns = 6; g.add_theme_constant_override("h_separation", 4); g.add_theme_constant_override("v_separation", 4); var s := floorf((wide - 20.0) / 6.0); for k: String in kinds: g.add_child(Pet.Portrait.new(k, Vector2(s, s), 1))
 				return [g]
 			"lights": var t := LookPage.Town_.new(); var z := Vector2(wide, 140); t.size = z; t.custom_minimum_size = z; var u := z.x / 268.0; t.put([[3, 2, Vector2(z.x * 0.17, 122), u], [8, 2, Vector2(z.x * 0.5, 122), u], [7, 2, Vector2(z.x * 0.83, 122), u]], 15, 0, true); return [t]
-			"pass_1": return ["trim_moon", "coat_hat", "chest_golden", "town_flowers"].map(func(id: String) -> Control: return LookPage.picture(w, Wardrobe.look(id), four))
+			"pass_1": return ["trim_crown", "coat_cape", "chest_royal", "town_fountain"].map(func(id: String) -> Control: return LookPage.picture(w, Wardrobe.look(id), four))
 		return []
 	func _name(z: Vector2) -> Control:
 		var b := Panel.new(); b.custom_minimum_size = z; b.mouse_filter = MOUSE_FILTER_IGNORE; b.add_theme_stylebox_override("panel", Kit.flat(Pal.PANEL, 6, Pal.SOFT)); var me: Dictionary = page.w.game.me; for x: Array in [[me.name if me.name != "" else "You", 20, Wardrobe.PAINTS[1], "bold", z.y / 2.0 - 27.0], [Wardrobe.look("title_supporter").name, 15, Pal.GOLD_L, "sans", z.y / 2.0 + 3.0]]: var l := PageBits.centred(Kit.text(x[0], x[1], x[2], x[3])); l.position = Vector2(4, x[4]); l.size = Vector2(z.x - 8.0, 26); l.clip_text = true; b.add_child(l)

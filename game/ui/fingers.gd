@@ -172,7 +172,7 @@ func _chest(at: Vector2) -> bool: return main._under(main._to_world(at), false).
 # ---- more fingers: each one that comes down on the chest is a click, and a second one can press a button
 
 func _touch(e: InputEventScreenTouch) -> void:
-	if e.pressed and mouse < 0: mouse = e.index; return
+	if e.pressed and mouse < 0: mouse = e.index; others.erase(e.index); return        # it cannot be down twice: the phone never said that it left
 	if e.index == mouse: if not e.pressed: mouse = -1; return
 	if e.pressed:
 		var b: Control = meant(e.position)[0]; others[e.index] = [b, e.position]
@@ -183,6 +183,10 @@ func _touch(e: InputEventScreenTouch) -> void:
 	elif others.has(e.index):
 		var q: Array = others[e.index]; others.erase(e.index); var b: Variant = q[0]
 		if is_instance_valid(b) and b is BaseButton and not b is Hud.Tap and taps(b) and not (b as BaseButton).toggle_mode and e.position.distance_to(q[1]) <= SLOP and _is(meant(e.position)[0], b): (b as BaseButton).pressed.emit()
+
+
+## Another app in front: the phone does not always say that the fingers have left.
+func _notification(what: int) -> void: if what == NOTIFICATION_APPLICATION_PAUSED: mouse = -1; others.clear()
 
 
 # ---- each frame

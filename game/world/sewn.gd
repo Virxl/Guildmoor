@@ -3,23 +3,28 @@ class_name Sewn
 ## Every one lies on the cape behind the back and on what the class wears of its cloak in front: a ranger the cloth over the shoulder, a mage the robe, a knight the tabard.
 ## The cloth keeps the colour of the cloak you have chosen. All of it is drawn once, in one mesh.
 
-const GOLD := 1; const STRIPES := 2; const STARS := 3; const CHECKS := 4; const FUR := 5; const LANTERN := 6; const LEAVES := 7; const MOON := 8; const FLAMES := 9
-const MOST := 9
+const GOLD := 1; const STRIPES := 2; const STARS := 3; const CHECKS := 4; const FUR := 5; const LANTERN := 6; const LEAVES := 7; const MOON := 8; const FLAMES := 9; const CRYSTAL := 10; const WAVES := 11; const SNOW := 12; const CROWN := 13
+const MOST := 13
 const CREAM := Color("fff1d2")
 ## The border of each: its colour, and the light on it.
-const EDGES: Array = [[], [Color("e2a732"), Color("ffe794")], [Color("fff1d2"), Color("ffffff")], [Color("e2b04a"), Color("ffe9a6")], [Color("fff1d2"), Color("ffffff")], [Color("f4efe6"), Color("ffffff")], [Color("d9812f"), Color("ffc873")], [Color("6f9a3f"), Color("b4d56e")], [Color("b9c6e8"), Color("f4f7ff")], [Color("e0592a"), Color("ffb54a")]]
+const EDGES: Array = [[], [Color("e2a732"), Color("ffe794")], [Color("fff1d2"), Color("ffffff")], [Color("e2b04a"), Color("ffe9a6")], [Color("fff1d2"), Color("ffffff")], [Color("f4efe6"), Color("ffffff")], [Color("d9812f"), Color("ffc873")], [Color("6f9a3f"), Color("b4d56e")], [Color("b9c6e8"), Color("f4f7ff")], [Color("e0592a"), Color("ffb54a")],
+	[Color("6cc7e6"), Color("e4fbff")], [Color("4fa9d8"), Color("e2f6ff")], [Color("e3eefb"), Color("ffffff")], [Color("e2a732"), Color("ffe794")]]
 
 
 ## Which one somebody wears. A look can come from another player's game, so nothing in it is taken for granted.
-static func of(look: Dictionary) -> int: var n: Variant = look.get("trim", 0); return clampi(int(n), 0, MOST) if n is int or n is float else 0
+static func of(look: Dictionary) -> int: var n: Variant = look.get("trim", 0); return int(n) if (n is int or n is float) and n >= 1 and n <= MOST else 0        # one this game does not know yet is a plain cloak, not another one
 static func edge(n: int) -> Color: return EDGES[n][0]
-## Night blue behind a moon, dark red behind flames: the rest keeps the colour of the cloak.
+## Night blue behind a moon, dark red behind flames, winter blue behind snow, purple for a king: the rest keeps the colour of the cloak.
 static func cloth(n: int, c: Color) -> Color:
 	match n:
 		LANTERN: return c.lerp(Color("1b2244"), 0.58)
 		MOON: return c.lerp(Color("1c2358"), 0.76)
 		FLAMES: return c.lerp(Color("33121a"), 0.62)
 		LEAVES: return c.lerp(Color("4a2f22"), 0.18)
+		CRYSTAL: return c.lerp(Color("232a55"), 0.66)
+		WAVES: return c.lerp(Color("21406e"), 0.40)
+		SNOW: return c.lerp(Color("2b4c86"), 0.78)
+		CROWN: return c.lerp(Color("5b1f7a"), 0.82)
 	return c
 static func star(m: Vector2, r: float, turn := 0.0) -> PackedVector2Array:
 	var v := PackedVector2Array(); for i in 10: v.append(m + Vector2.from_angle(-PI / 2 + turn + i * PI / 5) * (r if i % 2 == 0 else r * 0.45))
@@ -54,11 +59,42 @@ static func sew(p: Person.Part, n: int, area: PackedVector2Array, q: Array[Vecto
 		FLAMES:
 			var k := maxi(3, roundi(w / 2.7)); for z in 3:
 				for i in k: var u := (i + 0.5) / k; var top := [0.34, 0.54, 0.74][z] as float + 0.17 * Pal.hash1(i * 4.7 + z); var half := [0.62, 0.44, 0.27][z] as float / k; var way := 0.5 / k * (1.0 if i % 2 == 0 else -1.0); put.call(PackedVector2Array([on.call(u - half, 1.15), on.call(u - half, 0.84 + 0.04 * z), on.call(u - half * 0.5 + way * 0.2, (top + 0.86) * 0.5), on.call(u + way * 0.6, top), on.call(u + half * 0.55, (top + 0.90) * 0.5), on.call(u + half, 0.84 + 0.04 * z), on.call(u + half, 1.15)]), [Color("d8431f"), Color("ff8f2a"), Color("ffdd62")][z])
+		CRYSTAL:        # they grow up from the hem, tall ones behind and small ones in front, each with a bright and a dark side
+			var k := maxi(3, roundi(w / 2.9)); for z in 2:
+				for i in k + z:
+					var u := (i + (0.5 if z == 0 else 0.0)) / k; var top := ([0.30, 0.62][z] as float) + 0.24 * Pal.hash1(i * 5.3 + z * 2.0); var half := ([0.40, 0.34][z] as float) / k; var way := (Pal.hash1(i * 3.7 + z) - 0.5) * 0.5 / k; var col: Color = [[Color("4b8fd0"), Color("8a6fd8")], [Color("66d3ea"), Color("b79cf5")]][z][i % 2]
+					put.call(PackedVector2Array([on.call(u - half, 1.15), on.call(u - half + way, top + 0.13), on.call(u + way, top), on.call(u + half + way, top + 0.13), on.call(u + half, 1.15)]), col); put.call(PackedVector2Array([on.call(u - half, 1.15), on.call(u - half + way, top + 0.13), on.call(u + way, top), on.call(u - half * 0.1, 1.15)]), col.lightened(0.42))
+			for i in 4: put.call(diamond(on.call(0.14 + 0.24 * i, 0.10 + 0.13 * Pal.hash1(i * 6.1)), 0.55), Color("d8f6ff"))
+		WAVES:        # four rows of them, each with foam on its crest
+			var k := maxi(2, roundi(w / 3.6)); for z in 4:
+				var row := func(up: float) -> PackedVector2Array:
+					var v := PackedVector2Array(); for i in 6 * k + 1: var u := i / (6.0 * k); v.append(on.call(lerpf(-0.1, 1.1, u), 0.34 + 0.19 * z - up - 0.085 * (1.0 - absf(sin((u * k + 0.5 * (z % 2)) * PI)))))
+					v.append(on.call(1.1, 1.2)); v.append(on.call(-0.1, 1.2)); return v
+				put.call(row.call(0.55 / h), Color("eefaff")); put.call(row.call(0.0), [Color("7cc6ea"), Color("4a9fd8"), Color("2f78bd"), Color("235a9c")][z])
+		SNOW:
+			var k := maxi(1, roundi(w / 4.8)); var r := maxi(2, roundi(h / 4.4)); for j in r:
+				for i in k + j % 2: var m: Vector2 = on.call((i + (0.5 if j % 2 == 0 else 0.0)) / k, (j + 0.42) / r * 0.90); for x: PackedVector2Array in flake(m, 1.95 if (i + j) % 2 == 0 else 1.35, 0.3 * (i - j)): put.call(x, Color("ffffff") if (i + j) % 2 == 0 else Color("cfe4fa"))
+			for i in 7: put.call(blob(on.call(Pal.hash1(i * 4.9 + 2.0), (i + 0.7) / 8.0), Vector2(0.42, 0.42)), Color("e8f3ff"))
+			var drift := PackedVector2Array([on.call(1.1, 1.2), on.call(-0.1, 1.2)]); for i in 13: var u := i / 12.0; drift.append(on.call(lerpf(-0.1, 1.1, u), 0.90 - 0.05 * absf(sin(u * PI * 2.5))))
+			put.call(drift, Color("f4f9ff"))
+		CROWN:
+			var k := maxi(1, roundi(w / 5.0)); var r := maxi(2, roundi(h / 4.4)); for j in r:
+				for i in k + j % 2:
+					var m: Vector2 = on.call((i + (0.5 if j % 2 == 0 else 0.0)) / k, (j + 0.40) / r * 0.92)
+					if (i + j) % 2 == 0 or k == 1: put.call(crown(m + Vector2(0.15, 0.25), 1.85), Color("7a3f0c")); put.call(crown(m, 1.75), Color("ffd45e"))
+					else: put.call(diamond(m, 0.75), Color("f0c55a"))
 	# folds, the light from the left and the shade at the right, over the pattern
 	cell.call(-0.1, 0.17, -0.1, 1.2, Color(1.0, 0.98, 0.88, 0.20 if n in [STRIPES, CHECKS] else 0.13)); cell.call(0.74, 1.1, -0.1, 1.2, Color(0.06, 0.03, 0.16, 0.20)); if w > 6.0: for u: float in [0.38, 0.66]: cell.call(u, u + 0.055, 0.22, 1.2, Color(0.06, 0.03, 0.16, 0.17))
 
 
 static func diamond(m: Vector2, r: float) -> PackedVector2Array: return PackedVector2Array([m + Vector2(0, -r * 1.3), m + Vector2(r, 0), m + Vector2(0, r * 1.3), m + Vector2(-r, 0)])
+## A crown of three points, r is half its width.
+static func crown(m: Vector2, r: float) -> PackedVector2Array: return PackedVector2Array([m + Vector2(-1.0, -0.62) * r, m + Vector2(-0.46, 0.0) * r, m + Vector2(0, -0.92) * r, m + Vector2(0.46, 0.0) * r, m + Vector2(1.0, -0.62) * r, m + Vector2(0.80, 0.72) * r, m + Vector2(-0.80, 0.72) * r])
+## A snowflake: three bars across each other, and on a large one a small arrow at each end.
+static func flake(m: Vector2, r: float, turn := 0.0, wide := 0.20, arrows := true) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []; for i in 3: var d := Vector2.from_angle(turn + PI / 2 + i * PI / 3) * r; var n := d.orthogonal() * wide; out.append(PackedVector2Array([m - d - n, m + d - n, m + d + n, m - d + n]))
+	if arrows and r > 1.6: for i in 6: var d := Vector2.from_angle(turn + PI / 2 + i * PI / 3) * r; var n := d.orthogonal(); out.append(PackedVector2Array([m + d * 0.42, m + d * 0.78 + n * 0.36, m + d * 0.94 + n * 0.24, m + d * 0.66, m + d * 0.94 - n * 0.24, m + d * 0.78 - n * 0.36]))
+	return out
 static func blob(m: Vector2, r: Vector2) -> PackedVector2Array:
 	var v := PackedVector2Array(); for i in 14: v.append(m + Vector2.from_angle(i * TAU / 14) * r)
 	return v
@@ -71,6 +107,9 @@ static func moon(m: Vector2, r: float) -> PackedVector2Array: return Geometry2D.
 ## The border along these points.
 static func hem(p: Person.Part, n: int, line: PackedVector2Array, z := 1.0) -> void:
 	if n == FUR: fur(p, line, 1.45 * z); return
+	if n == CROWN:        # ermine under a gold band
+		var up := line.duplicate(); for i in up.size(): up[i] += Vector2(0.05, -1.7) * z
+		p.band_(up, Outfit.EDGE, 1.9 * z, false); p.band_(up, EDGES[n][0], 1.3 * z, false); p.band_(up, EDGES[n][1], 0.45 * z, false); fur(p, line, 1.15 * z); return
 	var wide := (2.1 if n == GOLD else 1.2) * z; p.band_(line, Outfit.EDGE, wide + 0.7, false); p.band_(line, EDGES[n][0], wide, false)
 	var lit := line.duplicate(); for i in lit.size(): lit[i] += Vector2(-0.12, -0.22) * wide
 	p.band_(lit, EDGES[n][1], wide * 0.36, false)
@@ -106,21 +145,43 @@ static func robe(p: Person.Part, n: int, area: Array, w: float, y: float) -> voi
 static func robe_hem(p: Person.Part, n: int, w: float, y: float) -> void:
 	var own := p.ink == null; if own: p.begin()
 	hem(p, n, Limb.pts([-w + 0.3, y - 0.7, w - 0.5, y - 0.7]), 0.95); if own: p.lay()
-## Fur also lies round the neck, over the shoulders.
+## Fur, and the ermine of a king, also lie round the neck, over the shoulders.
 static func collar(p: Person.Part, n: int) -> void:
-	if n != FUR and n != GOLD: return
+	if n not in [FUR, GOLD, CROWN]: return
 	var own := p.ink == null; if own: p.begin()
-	if n == FUR: fur(p, Limb.pts([-4.7, -17.9, -2.6, -16.7, 0.6, -15.9, 3.2, -16.6, 4.9, -17.9]), 1.35)
+	if n != GOLD: fur(p, Limb.pts([-4.7, -17.9, -2.6, -16.7, 0.6, -15.9, 3.2, -16.6, 4.9, -17.9]), 1.35)
 	else: hem(p, n, Limb.pts([-3.9, -18.3, -2.2, -17.0, 0.6, -16.3, 3.0, -17.0, 4.3, -18.4]), 0.5)
 	if own: p.lay()
 
 
 # ---- the frame round your picture
 
-## A wooden frame with gold corners and a little lantern in each upper corner. on is what draws, r the place of the picture.
-static func frame(on: CanvasItem, r: Rect2) -> void:
-	var z := clampf(r.size.x / 46.0, 0.6, 3.0); var w := 3.2 * z; var a := r.grow(-w * 0.5)
-	on.draw_rect(a, Color("2a1710"), false, w); on.draw_rect(a, Color("9a6230"), false, w - 1.4 * z); on.draw_rect(a.grow(0.5 * z), Color("cf9550"), false, 0.8 * z); on.draw_rect(a.grow(-w * 0.5), Color("efc65c"), false, maxf(1.0, 0.7 * z))
+const FRAMES := 3
+## Which one: 1 wood with lanterns, 2 crystal, 3 royal. on is what draws, r the place of the picture. One this game does not know is no frame.
+static func frame(on: CanvasItem, r: Rect2, n := 1) -> void:
+	var z := clampf(r.size.x / 46.0, 0.6, 3.0)
+	match n:
+		1: _lanterns(on, r, z)
+		2: _crystals(on, r, z)
+		3: _royal(on, r, z)
+static func _rim(on: CanvasItem, r: Rect2, z: float, dark: Color, c: Color, light: Color, inner: Color) -> Rect2:
+	var w := 3.2 * z; var a := r.grow(-w * 0.5); on.draw_rect(a, dark, false, w); on.draw_rect(a, c, false, w - 1.4 * z); on.draw_rect(a.grow(0.5 * z), light, false, 0.8 * z); on.draw_rect(a.grow(-w * 0.5), inner, false, maxf(1.0, 0.7 * z)); return a
+## Ice-blue stone, and crystals that grow in from the lower corners and hang in the upper ones.
+static func _crystals(on: CanvasItem, r: Rect2, z: float) -> void:
+	_rim(on, r, z, Color("1b2350"), Color("4d6fb8"), Color("9fc4ee"), Color("bff1fb"))
+	for x: float in [0.0, 1.0]: for y: float in [0.0, 1.0]:
+		var s := Vector2(1.0 - 2.0 * x, 1.0 - 2.0 * y); var m := r.position + r.size * Vector2(x, y) + s * z; for i in 3:
+			var a: Vector2 = [Vector2(5.4, 0.6), Vector2(0.6, 5.4), Vector2(0.9, 0.9)][i]; var tip: Vector2 = [Vector2(9.4, 4.6), Vector2(4.4, 10.2), Vector2(9.6, 9.6)][i] * (1.0 if y > 0.0 else 0.72); var d := tip - a; var side := d.normalized().orthogonal() * ([1.7, 1.7, 2.3][i] as float); var c: Color = [Color("8f7ae6"), Color("57b9e2"), Color("7fe0f2")][i]
+			var put := func(grow_: float, half: float, col: Color) -> void: var v := PackedVector2Array(); for q: Vector2 in [a - side * grow_, a + d * 0.66 - side * grow_, tip + d.normalized() * (grow_ - 1.0) * 1.6, a + d * 0.66 + side * grow_ * half, a + side * grow_ * half]: v.append(m + q * s * z); on.draw_colored_polygon(v, col)
+			put.call(1.45, 1.0, Color("1b2350")); put.call(1.0, 1.0, c); put.call(1.0, 0.05, c.lightened(0.5))
+## Purple and gold, a jewel in each lower corner and a crown over the middle.
+static func _royal(on: CanvasItem, r: Rect2, z: float) -> void:
+	var a := _rim(on, r, z, Color("2c0f33"), Color("7a2f9a"), Color("e2a732"), Color("ffdf7a"))
+	for x: float in [0.0, 1.0]: for y: float in [0.0, 1.0]: var m := a.position + a.size * Vector2(x, y); on.draw_colored_polygon(diamond(m, 3.7 * z), Color("2c0f33")); on.draw_colored_polygon(diamond(m, 2.9 * z), Color("f0bd45")); on.draw_colored_polygon(diamond(m, 1.6 * z), Color("e0455a") if y > 0.0 else Color("fff0b8"))
+	var m := Vector2(r.get_center().x, r.position.y + 5.2 * z); on.draw_colored_polygon(crown(m, 7.4 * z), Color("2c0f33")); on.draw_colored_polygon(crown(m + Vector2(0, 0.1) * z, 6.0 * z), Color("f0bd45")); on.draw_colored_polygon(crown(m + Vector2(-0.4, -0.2) * z, 4.0 * z), Color("ffe48c")); on.draw_rect(Rect2(m + Vector2(-4.7, 2.4) * z, Vector2(9.4, 1.9) * z), Color("c98a24")); on.draw_colored_polygon(diamond(m + Vector2(0, 3.2) * z, 1.3 * z), Color("e0455a"))
+## A wooden frame with gold corners and a little lantern in each upper corner.
+static func _lanterns(on: CanvasItem, r: Rect2, z: float) -> void:
+	var a := _rim(on, r, z, Color("2a1710"), Color("9a6230"), Color("cf9550"), Color("efc65c"))
 	for x: float in [0.0, 1.0]: for y: float in [0.0, 1.0]: var m := a.position + a.size * Vector2(x, y); on.draw_colored_polygon(diamond(m, 3.2 * z), Color("2a1710")); on.draw_colored_polygon(diamond(m, 2.4 * z), Color("efc65c"))
 	for x: float in [0.0, 1.0]:
 		var m := Vector2(lerpf(r.position.x + 7.2 * z, r.end.x - 7.2 * z, x), r.position.y + 7.6 * z); on.draw_texture_rect(Pal.glow_tex(), Rect2(m - Vector2(8, 8) * z, Vector2(16, 16) * z), false, Color(1.0, 0.68, 0.25, 0.75)); on.draw_line(m - Vector2(0, 6.0) * z, m - Vector2(0, 2.4) * z, Color("2a1710"), 0.9 * z)

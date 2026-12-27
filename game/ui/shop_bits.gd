@@ -9,16 +9,16 @@ class Many extends HBoxContainer:
 	func _init() -> void:
 		add_theme_constant_override("separation", 10); var l := Kit.text(Shop.words.buy, 14, Pal.MUTED); l.size_flags_vertical = SIZE_SHRINK_CENTER; add_child(l); var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", Kit.flat(Pal.DEEP, 7, Pal.LINE, 2, 2)); add_child(frame); var h := Kit.row(2); frame.add_child(h)
 		for m: Dictionary in Shop.words.modes:
-			var b := Button.new(); b.text = m.name; b.tooltip_text = m.tip; b.set_meta("id", m.id); b.add_theme_font_override("font", Kit.sans(true)); b.add_theme_font_size_override("font_size", 14); b.mouse_default_cursor_shape = CURSOR_POINTING_HAND; b.custom_minimum_size.y = 25; if Phone.on: b.custom_minimum_size = Vector2(48, 38)
+			var b := Button.new(); b.text = m.name; b.tooltip_text = m.tip; b.set_meta("id", m.id); b.add_theme_font_override("font", Kit.sans(true)); b.add_theme_font_size_override("font_size", 14); b.mouse_default_cursor_shape = CURSOR_POINTING_HAND; b.custom_minimum_size.y = 25; if Phone.on: b.custom_minimum_size = Vector2(48, 44); b.add_theme_font_size_override("font_size", 15)
 			h.add_child(b); list.append(b)
 			b.pressed.connect(func() -> void: ShopGoods.mode = m.id; show_it(); chosen.emit())
 		show_it()
 	func show_it() -> void:
 		for b in list:
 			var on: bool = b.get_meta("id") == ShopGoods.mode; var none := Color(0, 0, 0, 0)
-			for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Kit.flat(Pal.HOVER if on else Pal.CARD if s == "hover" else none, 4, Pal.GOLD if on else none, 9, 2))
+			for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Kit.flat(Pal.GOLD if on and Phone.on else Pal.HOVER if on else Pal.CARD if s == "hover" else none, 4, Pal.GOLD if on else none, 9, 2))
 			var ring := Kit.flat(none, 4, Pal.CREAM, 9, 2); ring.draw_center = false; b.add_theme_stylebox_override("focus", ring)
-			for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: b.add_theme_color_override(c, Pal.CREAM if on or c != "font_color" else Pal.FAINT.lightened(0.1))
+			for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: b.add_theme_color_override(c, Pal.ON if on and Phone.on else Pal.CREAM if on or c != "font_color" else Pal.FAINT.lightened(0.1))
 
 
 ## The sections, side by side. A click goes to one, and the one you are looking at is lit.
@@ -75,7 +75,7 @@ class Move extends Button:
 		if ready_:
 			var u := 0.5 + 0.5 * sin(t * 2.4); for i in 3: draw_style_box(Kit.flat(Color(1.0, 0.78, 0.36, 0.05 + 0.05 * u), 9 + i * 3), r.grow(1.0 + i * 2.5))
 			var go: String = Hud.words.prestige.go; var tw := ShopCard.wide(go, true, 16) + (50.0 if size.x > 640.0 else 32.0); var most := size.x - 88 - tw - 28.0; var a := line; while a.contains(" and ") and ShopCard.wide(a, false, 15) > most: a = a.left(a.rfind(" and "))
-			if ShopCard.wide(a, false, 15) > most: a = a.trim_suffix(" for good")        # the narrowest phones
+			if ShopCard.wide(a, false, 15) > most: a = a.replace("permanent ", "")        # the narrowest phones
 			var big_ := 22; while big_ > 15 and Kit.serif().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, big_).x > most: big_ -= 1
 			var low_ := 15; while low_ > 13 and ShopCard.wide(a, false, low_) > most: low_ -= 1
 			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("33457f") if over else Color("2a3a6e"); s.frame = Pal.EMBER; s.up = Color(1.0, 0.86, 0.55, 0.16); draw_style_box(s, r); draw_string(Kit.serif(), Vector2(88, 31), title, HORIZONTAL_ALIGNMENT_LEFT, most, big_, Pal.CREAM); draw_string(Kit.sans(), Vector2(88, 54), a, HORIZONTAL_ALIGNMENT_LEFT, most, low_, Pal.GOLD_L)

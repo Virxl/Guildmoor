@@ -280,7 +280,7 @@ func behind() -> void:
 
 func before() -> void:
 	match k:
-		0: heap(-32, 5, 3, 3.6); heap(29, 5, 3, 3.6); gem(-22, 4.4, 3.0, 8.0, -0.8, Color("ff5d6e")); gem(18.6, 4.4, 3.0, 8.0, 0.8, Color("4fb4ff")); gem(37.4, 4.8, 2.2, 5.6, 0.6, Color("7ce06a"))
+		0: heap(-32, 5, 3, 3.6); heap(29, 5, 3, 3.6); gem(-15, 4.4, 3.0, 8.0, -0.8, Color("ff5d6e")); gem(8.6, 4.4, 3.0, 8.0, 0.8, Color("4fb4ff")); gem(37.4, 4.8, 2.2, 5.6, 0.6, Color("7ce06a"))
 		1: bale(37, 2, 1.0); sack(-37, 2, 0.9); sack(-30, 3, 0.75, Color("e2cda4"))
 		2: edge(-36, -17, 36, -17, 2.2); for i in 3: coin(-9 + i * 9.0, -7.6, 3.4); barrel(-38, 2, 0.75); sack(39, 2, 0.75)
 		3: sack(-38, 2, 0.8); sack(-32, 3, 0.7, Color("e2cda4"))

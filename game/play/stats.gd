@@ -12,7 +12,7 @@ var bosses := {}                     # boss: {hits, best, all}
 var since := 0.0                     # from when on is counted, for a save that is older than this. 0: from the beginning
 var seen := {}                       # the clan as it was at the last look, see _picture
 var then := {}                       # and when you left
-var buy := "next"                    # how many a press on the page Upgrades buys, as it was last chosen
+var buy := "one"                     # how many a press on the page Upgrades buys, as it was last chosen
 var _wait := 0.0
 var _life := 0.0
 var _mats := {}
@@ -21,12 +21,12 @@ var _mats := {}
 func id() -> String: return "stats"
 func reset() -> void:
 	n.clear(); for k in COUNTS: n[k] = 0.0
-	bosses.clear(); since = 0.0; seen = {}; then = {}; _wait = 0.0; _life = 0.0; _mats = {}; buy = "next"
+	bosses.clear(); since = 0.0; seen = {}; then = {}; _wait = 0.0; _life = 0.0; _mats = {}; buy = "one"
 func to_dict() -> Dictionary: return {n = n, bosses = bosses, since = since, seen = seen, buy = buy}
 func from_dict(d: Dictionary) -> void:
 	reset(); _life = game.rules.life; _mats = _have().duplicate(); var c: Dictionary = d.n if d.get("n") is Dictionary else {}
 	for k in COUNTS: n[k] = clampf(Game._n(c, k, 0.0), 0.0, Rules.MAX_VALUE)
-	if d.get("buy") is String and d.buy in ["next", "one", "ten", "max"]: buy = d.buy
+	if d.get("buy") is String and ShopGoods.MODES.has(d.buy): buy = d.buy
 	since = maxf(0.0, Game._n(d, "since", game.last_seen))        # a save without it is from before 0.18
 	if d.get("bosses") is Dictionary: for k: Variant in d.bosses: if str(k).is_valid_int() and int(k) in range(GuildState.bosses()) and d.bosses[k] is Dictionary: var b: Dictionary = d.bosses[k]; bosses[str(int(k))] = {hits = maxf(0.0, Game._n(b, "hits", 0.0)), best = clampf(Game._n(b, "best", 0.0), 0.0, 1e300), all = clampf(Game._n(b, "all", 0.0), 0.0, 1e300)}
 	if d.get("seen") is Dictionary and d.seen.get("id") is String and d.seen.get("stage") is String: seen = {id = d.seen.id, stage = d.seen.stage}; for k: String in ["at", "n", "raid", "share", "level"]: seen[k] = Game._n(d.seen, k, 0.0)

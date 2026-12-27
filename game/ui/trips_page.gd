@@ -117,9 +117,9 @@ class Slot extends Control:
 		if not f.slot_open(i): var x := f.slot_needs(i); state = "shut"; title = u.slots[i]; line = x[2]; small = u.of % [x[0], x[1]]; meter.put(x[0] / float(maxi(1, x[1])), now_[0] == "")
 		elif t.is_empty():
 			state = "again" if f.can_again(i) else "free"; title = u.free if not f.home().is_empty() else u.nobody; line = page.got.get(i, u.choose); small = ""
-			if state == "again": var s: String = u.again % [Trips.place(f.last[i].place).name, Trips.times[f.last[i].time].name]; if button.text != s: button.text = s
+			if state == "again": var s: String = u.again % [Trips.place(f.last[i].place).name, f.clock(f.last[i].time)]; if button.text != s: button.text = s
 		else:
-			var p := Trips.place(t.place); team = t.pets; title = p.name; line = f.says(f.pay(t)); state = "back" if t.left <= 0.0 else "way"; small = "" if t.left <= 0.0 else u.left % Game.span(t.left); var all := float(Trips.times[t.time].seconds); meter.put(1.0 - t.left / all, now_[0] != "way")
+			var p := Trips.place(t.place); team = t.pets; title = p.name; line = f.says(f.pay(t)); state = "back" if t.left <= 0.0 else "way"; small = "" if t.left <= 0.0 else u.left % Game.span(t.left); var all := f.takes(t.time); meter.put(maxf(0.0, 1.0 - t.left / all), now_[0] != "way")
 			if state == "back" and button.text != u.collect: button.text = u.collect
 		if team != who:
 			who = team.duplicate(); for c in pics: c.queue_free()
@@ -153,7 +153,7 @@ class Place extends Button:
 		mat_.position = Vector2(8, size.y - 32.0); mat_.size = Vector2(26, 26); for k in pics.size(): pics[k].position = Vector2(size.x - 6.0 - (pics.size() - k) * 30.0, size.y - 34.0)
 		top.queue_redraw()
 	func show_() -> void:
-		var f := page.f; need = f.place_needs(p); open = f.place_open(p); pay = Trips.some(p.mat, f.many(p, f.time, f.team(p))); clock = Trips.times[f.time].name; var x := [open, need, pay, clock, f.maps.has(p.id), pics.map(func(c: Pet.Portrait) -> bool: return f.pets().has(c.kind))]; if x == was: return
+		var f := page.f; need = f.place_needs(p); open = f.place_open(p); pay = Trips.some(p.mat, f.many(p, f.time, f.team(p))); clock = f.clock(f.time); var x := [open, need, pay, clock, f.maps.has(p.id), pics.map(func(c: Pet.Portrait) -> bool: return f.pets().has(c.kind))]; if x == was: return
 		was = x; disabled = not open; mouse_default_cursor_shape = CURSOR_POINTING_HAND if open else CURSOR_ARROW; view.modulate = Color.WHITE if open else Color("3a4160"); mat_.visible = open; for c in pics: c.visible = open; c.missing(not f.pets().has(c.kind))
 		tooltip_text = "" if not open else "%s\n%s" % [page.note(p), Trips.ui.has_map % int(Trips.data.map) if f.maps.has(p.id) else ""]; tooltip_text = tooltip_text.strip_edges(); top.queue_redraw()
 	func _over() -> void:
@@ -180,7 +180,7 @@ class Large extends HBoxContainer:
 		page = of; p = q; who = of.f.team(p); size = z; custom_minimum_size = z; add_theme_constant_override("separation", 16); var w := floorf(z.x * (0.42 if not Phone.on else 0.34)); var pic := Control.new(); pic.custom_minimum_size = Vector2(w, z.y); pic.clip_contents = true; add_child(pic)
 		var view := View.new(int(p.lair), Vector2(w, z.y)); view.set_anchors_preset(PRESET_FULL_RECT); pic.add_child(view); stand.set_anchors_preset(PRESET_FULL_RECT); stand.mouse_filter = MOUSE_FILTER_IGNORE; pic.add_child(stand); stand.draw.connect(_frame)
 		var v := Kit.col(8 if Phone.on else 12); v.size_flags_horizontal = SIZE_EXPAND_FILL; add_child(v); var h := Kit.row(8); v.add_child(h)
-		for k in Trips.times.size(): var b := Kit.button(Trips.times[k].name, "soft", 15); b.custom_minimum_size = Vector2(60, Phone.tall(38.0, 40.0)); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(func() -> void: page.f.time = k; page.panels.wants.emit("sound", "tick"); show_()); h.add_child(b); clocks.append(b)
+		for k in Trips.times.size(): var b := Kit.button(page.f.clock(k), "soft", 15); b.custom_minimum_size = Vector2(60, Phone.tall(38.0, 40.0)); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(func() -> void: page.f.time = k; page.panels.wants.emit("sound", "tick"); show_()); h.add_child(b); clocks.append(b)
 		var mine: Array = Pets.all.filter(func(x: Dictionary) -> bool: return page.f.pets().has(x.id)); mine.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.id in p.good and b.id not in p.good) if (a.id in p.good) != (b.id in p.good) else Pets.all.find(a) < Pets.all.find(b)); var room := z.x - w - 16.0; var cols := maxi(3, mini(6, int((room + 6.0) / 72.0))); var rows := ceili(mine.size() / float(cols)); var t := PageBits.Tiles.new(cols, 64.0 if not Phone.on else 50.0, 6.0); var list: Array[Control] = []
 		var rest := 236.0 if not Phone.on else 196.0        # what everything else needs
 		for x: Dictionary in mine: var c := Chip.new(); c.setup(self, x.id); chips.append(c); list.append(c)
@@ -196,7 +196,7 @@ class Large extends HBoxContainer:
 		var pic := Control.new(); pic.custom_minimum_size = Vector2(z.x, stand_h); pic.clip_contents = true; v.add_child(pic)
 		var view := View.new(int(p.lair), Vector2(z.x, stand_h)); view.set_anchors_preset(PRESET_FULL_RECT); pic.add_child(view); stand.set_anchors_preset(PRESET_FULL_RECT); stand.mouse_filter = MOUSE_FILTER_IGNORE; pic.add_child(stand); stand.draw.connect(_frame)
 		var h := Kit.row(6); v.add_child(h)
-		for k in Trips.times.size(): var b := Kit.button(Trips.times[k].name, "soft", 15); b.custom_minimum_size = Vector2(56, 44); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(func() -> void: page.f.time = k; page.panels.wants.emit("sound", "tick"); show_()); h.add_child(b); clocks.append(b)
+		for k in Trips.times.size(): var b := Kit.button(page.f.clock(k), "soft", 15); b.custom_minimum_size = Vector2(56, 44); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(func() -> void: page.f.time = k; page.panels.wants.emit("sound", "tick"); show_()); h.add_child(b); clocks.append(b)
 		var mine: Array = Pets.all.filter(func(x: Dictionary) -> bool: return page.f.pets().has(x.id)); mine.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a.id in p.good and b.id not in p.good) if (a.id in p.good) != (b.id in p.good) else Pets.all.find(a) < Pets.all.find(b))
 		var cols := maxi(4, mini(6, int((z.x + 6.0) / 76.0))); var t := PageBits.Tiles.new(cols, 62.0, 6.0); var list: Array[Control] = []
 		for x: Dictionary in mine: var c := Chip.new(); c.setup(self, x.id); chips.append(c); list.append(c)
@@ -218,7 +218,7 @@ class Large extends HBoxContainer:
 		for c in chips: c.show_()
 		var with: String = f.pets().with; hint.text = u.nobody if f.home().is_empty() else u.none if who.is_empty() else u.with % Pets.pet(with).name if with in who else page.note(p); pay.text = Trips.some(p.mat, f.many(p, f.time, who)); gold.text = cash
 		var one := roundi(1.0 / float(Trips.times[f.time].rare)); var x := f.rare(p); luck.text = u.rare_map % [one, int(Trips.data.map)] if x.id == "map" else u.rare % [one, Kit.num(x.gold)]
-		go.disabled = free < 0 or who.is_empty(); go.text = u.busy if free < 0 else u.send % Trips.times[f.time].name
+		go.disabled = free < 0 or who.is_empty(); go.text = u.busy if free < 0 else u.send % f.clock(f.time)
 		if fresh:
 			for c in stand.get_children(): c.queue_free()
 			var sw := stand_w if tall_ else (stand.size.x if stand.size.x > 1.0 else page.custom_minimum_size.x * 0.34); var sh := stand_h if tall_ else page.custom_minimum_size.y

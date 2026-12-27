@@ -24,7 +24,7 @@ From version 0.13 on, the game for Windows and Linux updates itself. When it sta
 
 - **Patrols.** Up to three a day for the whole guild, with attacks of their own. Every attack counts the same, however strong you are.
 - **Help each other.** Ask your guild for materials once a day. Helping costs nothing and gives guild coins.
-- **Town pass.** Thirty steps you reach by playing as always, with a reward at each. It never runs out.
+- **Town pass.** 60 tiers you reach by playing, with a reward at each. It never expires.
 - **Looks.** Change your skin, hair, hat, beard and cloak whenever you like, under Settings.
 - **Faster and bigger.** Every fifth level of a business doubles what it makes, businesses open sooner, and a prestige multiplies your income by 10. You reach your first million in minutes and your first rank in your first session.
 - **More to celebrate.** Your 10th click on the chest is always a lucky one, and so are a few more after it. Lucky clicks pay up to 60 times as much. New businesses and doublings light up the town, and your first million, billion, trillion and so on each come with a gift.

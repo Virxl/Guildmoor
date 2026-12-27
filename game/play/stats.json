@@ -23,7 +23,7 @@
 		"built": "%s is now level %d", "built_many": "%d upgrades in the guild hall", "message": "1 new message", "messages": "%d new messages", "quiet": "Nothing new",
 		"go": {
 			"attack": ["Attack the boss", "%d attacks ready", "1 attack ready"], "pick": ["Choose a raid boss", "Your guild can start a raid"], "supply": ["Bring supplies", "Your guild needs them for the raid"],
-			"chest": ["Open the guild chest", "%d chests are waiting", "1 chest is waiting"], "prestige": ["Prestige", "×%s income for good"],
+			"chest": ["Open the guild chest", "%d chests are waiting", "1 chest is waiting"], "prestige": ["Prestige", "×%s permanent income"],
 			"up": ["Upgrade: %s", "Level %d for %s"], "open": ["Open: %s", "New business for %s"]
 		}
 	}

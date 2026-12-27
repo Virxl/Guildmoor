@@ -15,6 +15,13 @@ var t := 0.0
 var motion := true
 var lid: Lid                 # of the treasure chest
 var pop := 0.0               # how far a click has thrown the lid open
+const Big := preload("res://world/chest.gd")
+var large := false           # the chest of a phone, which stands in front of the town
+var heat := 0.0              # how fast the chest is being tapped, 0 to 1
+var rest := 0.0              # and how long ago the last tap was
+var squash := 0.0            # it gives way under a tap and springs back
+var spring := 0.0
+var hoard: Node2D             # the gold that rises in it
 var full := Vector2.ONE      # its size when nothing moves it
 var rises := 0               # how often it was seen to grow
 var deck := 0                # what hangs on it, a bit for each, and the look of the chest: see world/deck.gd
@@ -58,7 +65,7 @@ func grow(look: int, quiet := false) -> void:
 
 ## It comes up a little, dust flies from its foot and light runs up its walls.
 func _rise() -> void:
-	rises += 1; scale = full * Vector2(1.04, 0.80); create_tween().tween_property(self, "scale", full, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); burst(1.0)
+	rises += 1; squash = 0.0; spring = 0.0; scale = full * Vector2(1.04, 0.80); create_tween().tween_property(self, "scale", full, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); burst(1.0)
 
 
 func burst(much: float) -> void: if motion and is_inside_tree(): var b := Burst.new(); b.much = much; b.tall = [64.0, 72.0, 82.0, 108.0][clampi(k / 5, 0, 3)]; add_child(b)
@@ -85,12 +92,13 @@ class Burst extends Node2D:
 
 ## All that moves or glows on it.
 func _dress() -> void:
-	var top := step == BEST; add_child(Pal.shadow(Vector2(0 if top else 5, 0.5), [70, 80, 88, 98][step], 12, 0.5))
+	var top := step == BEST; hoard = null; add_child(Pal.shadow(Vector2(0 if top else 5, 0.5), [70, 80, 88, 98][step], 12, 0.5))
 	match k:
 		0:
 			var up := -8.0 if top else 0.0; var halo := Pal.glow(Vector2(-4, -26 + up), 64, Color("ffc53d"), [0.26, 0.36, 0.42, 0.50][step]); halo.show_behind_parent = true; add_child(halo); halo.set_meta("s", halo.modulate.a); flick.append(halo)
-			lid = Lid.new(); lid.box_ = box_; lid.iron = step == 0; lid.jewels = top; lid.foot = -30.0 + up; lid.position = Vector2(-4, lid.foot); add_child(lid); _pulse(Vector2(-4, -26 + up), 34, Color("ffcf4a"), 0.5 if step == 0 else 0.80)
+			hoard = Big.Heap.new(); hoard.position = Vector2(-4, -22.6 + up); hoard.scale.y = 0.0; hoard.visible = false; add_child(hoard); lid = Lid.new(); lid.box_ = box_; lid.iron = step == 0; lid.jewels = top; lid.foot = -30.0 + up; lid.position = Vector2(-4, lid.foot); add_child(lid); _pulse(Vector2(-4, -26 + up), 34, Color("ffcf4a"), 0.5 if step == 0 else 0.80)
 			for q: Array in [[-23, -31, 5.0], [15, -27, 4.0], [27, -7, 3.6], [-33, -20, 4.4]].slice(0, step + 1): var s := Twinkle.new(); s.r = q[2]; s.position = Vector2(q[0], q[1] + up); s.beat = q[0]; add_child(s); flick.append(s)
+			_calm()
 		1:
 			if top: _sails(Vector2(-20, -40), 0.86, -0.45)
 			if step == 1: _sails(Vector2(13, -34.4), 0.8, 0.55)
@@ -177,8 +185,28 @@ func _smoke(at: Vector2, w: float, h: float, a := 0.5) -> void: add_child(Pal.pl
 func _flag(at: Vector2, l: float, h: float, hang := false) -> void: var f := Flag.new().make(at, l, h, hang); add_child(f); flags.append(f)
 
 
-## The chest was clicked.
-func kick() -> void: if motion: pop = 1.0
+## Seen from near, the light on the chest would drown it.
+func _calm() -> void:
+	if not large: return
+	var much := 0.42; for g in flick: if not g is Twinkle: g.set_meta("s", (g.get_meta("s") as float) * much); g.modulate.a = g.get_meta("s"); g.scale *= 0.72; much = 0.0
+func enlarge() -> void: if not large: large = true; _calm(); queue_redraw()
+
+
+## The chest was clicked: the lid flies up and the wood gives way. Many clicks one after the other warm it.
+func kick(hard := false) -> void:
+	if not motion: return
+	pop = 1.0; if k > 0: return
+	rest = 0.0; heat = minf(1.0, heat + 0.10); squash = maxf(squash, 0.045); spring += 1.9 if hard else 1.15
+func still() -> void: pop = 0.0; heat = 0.0; squash = 0.0; spring = 0.0; scale = full; if lid: hoard.visible = false; lid.position.y = lid.foot; lid.rotation = 0.0
+## The spring under it, and the gold that rises while it is warm. When it has calmed down nothing is moved any more.
+func _bounce(d: float) -> void:
+	rest += d; if rest > 0.45 and heat > 0.0: heat = maxf(0.0, heat - d * 0.55)
+	if squash != 0.0 or spring != 0.0:
+		var e := minf(d, 0.03); spring += (-620.0 * squash - 19.0 * spring) * e; squash = clampf(squash + spring * e, -0.09, 0.15); if absf(squash) < 0.002 and absf(spring) < 0.03: squash = 0.0; spring = 0.0
+		scale = full * Vector2(1.0 + squash * 0.62, 1.0 - squash)
+	var up := smoothstep(0.12, 1.0, heat); if hoard.visible != (up > 0.0): hoard.visible = up > 0.0
+	if up > 0.0: hoard.scale.y = up * (1.0 + 0.10 * pop)
+	var u := pop * pop * (3.0 - 2.0 * pop); lid.position.y = lid.foot - 0.7 * sin(t * 1.8) - 9.0 * u - 8.0 * up * (1.0 - 0.6 * u); lid.rotation = -0.13 * u - 0.05 * up + 0.012 * up * sin(t * 31.0)
 
 
 func _process(d: float) -> void:
@@ -190,12 +218,30 @@ func _process(d: float) -> void:
 		else: g.modulate.a = (g.get_meta("s") as float) * (0.84 + 0.16 * sin(t * 1.3)) * (1.0 + pop * 1.1)
 	for s in spins: s.rotation += d * (s.get_meta("v") as float)
 	match k:
-		0: pop = move_toward(pop, 0.0, d * 3.2); var u := pop * pop * (3.0 - 2.0 * pop); lid.position.y = lid.foot - 0.7 * sin(t * 1.8) - 9.0 * u; lid.rotation = -0.13 * u
+		0: pop = move_toward(pop, 0.0, d * 3.2); _bounce(d)
 		4: if bob: bob.rotation = 0.05 * sin(t * 0.9)
 		10: if bob: bob.position.y = -66.0 + 2.6 * sin(t * 1.2)
 		11, 12: bob.rotation = 0.026 * sin(t * 0.9); bob.position.y = (1.0 if k == 11 else -3.0) + 0.7 * sin(t * 1.3)
 		18: if token: token.scale.x = cos(t * 0.9)
 		19: (bob as Griffin).beat(t)
+
+
+## The chest is seen from near, so its lines and round shapes are cut finer than those of a house: drawn at four times the size and made smaller again.
+const FINE := 4.0
+static func _fine(p: PackedVector2Array) -> PackedVector2Array: return Transform2D(0.0, Vector2.ONE * FINE, 0.0, Vector2.ZERO) * p
+static func fine_path(ink_: Ink, v: PackedVector2Array, c: Color, w: float, soft: bool) -> void:
+	var was := ink_.at; ink_.turn(was * Transform2D(0.0, Vector2.ONE / FINE, 0.0, Vector2.ZERO)); ink_.path(_fine(v), c, w * FINE, soft); ink_.turn(was)
+static func fine_disc(ink_: Ink, at: Vector2, r: float, c: Color) -> void:
+	var was := ink_.at; ink_.turn(was * Transform2D(0.0, Vector2.ONE / FINE, 0.0, Vector2.ZERO)); ink_.disc(at * FINE, r * FINE, c); ink_.turn(was)
+func band_(v: PackedVector2Array, c: Color, w: float, soft := true) -> void:
+	if k == 0 and ink: fine_path(ink, v, c, w, soft)
+	else: super(v, c, w, soft)
+func line(x1: float, y1: float, x2: float, y2: float, c: Color, w := 2.0) -> void:
+	if k == 0 and ink: fine_path(ink, PackedVector2Array([Vector2(x1, y1), Vector2(x2, y2)]), c, w, true)
+	else: super(x1, y1, x2, y2, c, w)
+func dot(x: float, y: float, r: float, c: Color) -> void:
+	if k == 0 and ink: fine_disc(ink, Vector2(x, y), r, c)
+	else: super(x, y, r, c)
 
 
 func _paint() -> void:
@@ -207,23 +253,33 @@ func _paint() -> void:
 	if deck > 0: Deck.dress(self)
 
 
+static func rivet(on: Build, x: float, y: float, gold: Color, hi: Color) -> void: on.dot(x, y, 1.25, gold.darkened(0.48)); on.dot(x - 0.1, y - 0.15, 0.95, gold); on.dot(x - 0.35, y - 0.4, 0.42, hi.lightened(0.5))
+func _rivets(at: Array, gold: Color, hi: Color) -> void: for q: Array in at: rivet(self, q[0], q[1], gold, hi)
+
+
 func _full() -> void:
 	var top := step == BEST; var W := Pal.WOOD; var D := Pal.WOOD_D; var L := Pal.WOOD_L; var dark := Color("2b2440")
 	match k:
 		0:        # the first thing you touch, so the brightest thing in town
 			var o := Color("3a1d12"); var red := Color("a9562a"); var gold := Color("ffcb4d") if step > 0 else Color("98a1b3"); var hi := Color("ffe48c") if step > 0 else Color("d3dae6")
 			if box_ > 0: var q: Array = Deck.CHEST[box_]; red = q[0]; gold = q[1]; hi = q[2]; o = q[3]
-			box(-32, -36, 56, 16, Color("5a2414")); box(-31, -31, 54, 12, Color("ffd45e")); box(-29, -30, 50, 4, Color("fffbe0"))
+			poly([-32, -20, -31, -40, -27, -43.5, 19, -43.5, 23, -40, 24, -20], o.darkened(0.25)); poly([-30.6, -20, -29.6, -39, -26, -42, 18, -42, 21.6, -39, 22.6, -20], Color("4a1d12"))        # the dark inside, seen when the lid is up
+			box(-31, -31, 54, 12, Color("ffd45e")); box(-29, -30, 50, 4, Color("fffbe0"))
 			for q: Array in [[-24, -23, 5], [-15, -25, 5.5], [-5, -24, 5], [5, -26, 5.5], [14, -23, 5]]: coin(q[0], q[1], q[2])
 			box(-33, -23, 58, 24, o); grad(-31.6, -21.6, 55.2, 21.2, red.lightened(0.18), red.darkened(0.20))
 			for y: float in [-14.4, -7.4]: line(-31, y, 23, y, red.darkened(0.42), 1.0); line(-31, y + 1, 23, y + 1, red.lightened(0.20), 0.6)
+			if box_ == 0:        # the grain of the wood, and a knot here and there
+				for i in 24: var y := [-19.0, -17.0, -11.8, -9.6, -5.2, -3.4][i % 6] as float + 0.7 * Pal.hash1(i * 2.7); var x := -27.0 + 48.0 * Pal.hash1(i * 7.3); var n := minf(3.0 + 7.0 * Pal.hash1(i * 4.1), 23.0 - x); band_(PackedVector2Array([Vector2(x, y), Vector2(x + n * 0.5, y - 0.35), Vector2(x + n, y + 0.1)]), red.darkened(0.24) if i % 3 > 0 else red.lightened(0.22), 0.34)
+				for q: Array in [[-24.6, -10.6], [15.6, -4.6], [10.4, -17.6]]: oval(q[0], q[1], 1.15, 0.62, red.darkened(0.40)); oval(q[0], q[1], 0.55, 0.28, red.darkened(0.12))
 			grad(8, -21.6, 15.6, 21.2, Color(0.15, 0.05, 0.25, 0.05), Color(0.15, 0.05, 0.25, 0.30))
-			for x: float in [-32.4, -18.0, 6.0, 19.6]: grad(x, -22.4, 5.0, 22.6, gold.lightened(0.25), gold.darkened(0.28)); box(x, -22.4, 1.1, 22.6, hi.lightened(0.35))
-			grad(-33, -23.4, 58, 3.4, hi, gold.darkened(0.12)); box(-32.4, -2.4, 56.8, 2.6, gold.darkened(0.22))
+			for x: float in [-32.4, -18.0, 6.0, 19.6]: grad(x, -22.4, 5.0, 22.6, gold.lightened(0.25), gold.darkened(0.28)); box(x, -22.4, 1.1, 22.6, hi.lightened(0.35)); line(x + 5.1, -20, x + 5.1, -0.6, o, 0.5)
+			grad(-33, -23.4, 58, 3.4, hi, gold.darkened(0.12)); line(-32.6, -19.9, 24.6, -19.9, o, 0.45); box(-32.4, -2.4, 56.8, 2.6, gold.darkened(0.22))
 			box(-12, -21, 16, 15, o); grad(-11, -20.4, 14, 13.4, hi, gold.darkened(0.15)); dot(-4, -15.4, 2.3, o); poly([-5, -15, -3, -15, -2.2, -9.4, -5.8, -9.4], o); if box_ > 0: Deck.front(self, box_)
+			_rivets([[-29.9, -17.4], [-29.9, -11.0], [-29.9, -4.8], [-15.5, -4.8], [8.5, -17.4], [8.5, -11.0], [8.5, -4.8], [22.1, -17.4], [22.1, -11.0], [22.1, -4.8]], gold, hi); line(-11, -20.0, 3, -20.0, hi.lightened(0.45), 0.6); line(-10.8, -20, -10.8, -7.4, hi.lightened(0.35), 0.5)
+			for q: Array in [[-9.4, -18.6], [1.4, -18.6], [-9.4, -8.6], [1.4, -8.6]]: dot(q[0], q[1], 0.62, gold.darkened(0.45)); dot(q[0] - 0.12, q[1] - 0.14, 0.34, hi.lightened(0.4))
 			if step == 1: for q: Array in [[29, 0.4, 4.2], [35, 1.4, 3.8], [-37, 1.0, 3.8]]: coin(q[0], q[1], q[2])
 			if step == 2:
-				sack(31, 0.6, 1.35, Color("c79a5e")); sack(-37, 0.6, 1.2, Color("c79a5e")); coin(31, -17.4, 3.4); coin(34, -16.0, 3.0); coin(-37, -15.4, 3.2); heap(33, 2.6, 3, 3.8); heap(-34, 3.0, 2, 4.0); coin(-25, 3.6, 3.6); gem(24.0, 2.4, 2.6, 6.0, 0.6, Color("4fb4ff")); gem(-27, 4.0, 2.4, 6.4, -0.4, Color("ff5d6e"))
+				sack(31, 0.6, 1.35, Color("c79a5e")); sack(-37, 0.6, 1.2, Color("c79a5e")); coin(31, -17.4, 3.4); coin(34, -16.0, 3.0); coin(-37, -15.4, 3.2); heap(33, 2.6, 3, 3.8); heap(-34, 3.0, 2, 4.0); coin(-25, 3.6, 3.6); gem(24.0 if not large else 8.6, 2.4 if not large else 4.6, 2.6, 6.0, 0.6, Color("4fb4ff")); gem(-27 if not large else -15, 4.0, 2.4, 6.4, -0.4, Color("ff5d6e"))
 		1:        # a windmill, a thatched barn and ripe wheat
 			if top:
 				var red := Color("b8483a"); wall(-40, 0, 32, 16, red, 1, CREAM); gable(-43, -5, -14, 17, SLATE, red, 3.4); box(-30, -12, 12, 12, CREAM); box(-29, -11, 10, 11, red.darkened(0.28)); line(-29, 0, -19, -11, CREAM, 1.2); line(-19, 0, -29, -11, CREAM, 1.2); box(-26.6, -23, 5.2, 5.4, CREAM); box(-25.6, -22, 3.2, 3.8, NIGHT)
@@ -385,14 +441,20 @@ class Wheel extends Art:
 ## The lid of the chest: gold-bound wood, light falling out under it.
 class Lid extends Build:
 	var iron := false; var jewels := false; var foot := -30.0; var box_ := 0
+	func band_(v: PackedVector2Array, c: Color, w: float, soft := true) -> void: Station.fine_path(ink, v, c, w, soft)
+	func line(x1: float, y1: float, x2: float, y2: float, c: Color, w := 2.0) -> void: Station.fine_path(ink, PackedVector2Array([Vector2(x1, y1), Vector2(x2, y2)]), c, w, true)
+	func dot(x: float, y: float, r: float, c: Color) -> void: Station.fine_disc(ink, Vector2(x, y), r, c)
 	func _paint() -> void:
 		var o := Color("3a1d12"); var red := Color("b4602f"); var gold := Color("98a1b3") if iron else Color("ffcb4d"); var hi := Color("d3dae6") if iron else Color("ffe9a0"); if box_ > 0: var q: Array = Deck.CHEST[box_]; red = (q[0] as Color).lightened(0.06); gold = q[1]; hi = q[2]; o = q[3]
 		var lid_ := func(g: float) -> PackedVector2Array: return PackedVector2Array([Vector2(-31 - g, 0 + g), Vector2(-31 - g, -7), Vector2(-28 - g * 0.8, -14 - g * 0.6), Vector2(-21, -18.6 - g), Vector2(21, -18.6 - g), Vector2(28 + g * 0.8, -14 - g * 0.6), Vector2(31 + g, -7), Vector2(31 + g, 0 + g)])
 		flat_(lid_.call(1.4), o); shades(lid_.call(-0.2), PackedColorArray([red.darkened(0.1), red, red.lightened(0.25), red.lightened(0.42), red.lightened(0.30), red, red.darkened(0.15), red.darkened(0.25)]))
 		for y: float in [-6.4, -12.6]: line(-29.6, y, 29.6, y, red.darkened(0.40), 1.0)
+		if box_ == 0:
+			for i in 20: var y := [-4.6, -8.6, -10.6, -14.6, -16.4][i % 5] as float + 0.8 * Pal.hash1(i * 3.1); var x := -26.0 + 46.0 * Pal.hash1(i * 6.7); var n := 3.0 + 6.0 * Pal.hash1(i * 5.3); band_(PackedVector2Array([Vector2(x, y), Vector2(x + n * 0.5, y - 0.35), Vector2(x + n, y)]), red.darkened(0.22) if i % 3 > 0 else red.lightened(0.55), 0.34)
+			line(-20, -17.5, 20, -17.5, red.lightened(0.62), 0.8)
 		if box_ > 0: Deck.top(self, box_)
-		for x: float in [-24.0, 0.0, 24.0]: var h := 18.4 if x == 0.0 else 15.8; grad(x - 2.6, -h, 5.2, h, hi, gold.darkened(0.2)); box(x - 2.6, -h, 1.1, h, hi.lightened(0.4))
-		grad(-32, -3.4, 64, 4.4, hi, gold.darkened(0.18)); poly([-5, -5, 5, -5, 5, 1, 0, 5, -5, 1], gold.darkened(0.35)); poly([-4, -4.4, 4, -4.4, 4, 0.6, 0, 3.8, -4, 0.6], hi)
+		for x: float in [-24.0, 0.0, 24.0]: var h := 18.4 if x == 0.0 else 15.8; grad(x - 2.6, -h, 5.2, h, hi, gold.darkened(0.2)); box(x - 2.6, -h, 1.1, h, hi.lightened(0.4)); line(x + 2.5, -h + 0.4, x + 2.5, -3.4, o, 0.5); if not jewels: for y: float in [-12.8, -7.4]: Station.rivet(self, x, y, gold, hi)
+		grad(-32, -3.4, 64, 4.4, hi, gold.darkened(0.18)); poly([-5, -5, 5, -5, 5, 1, 0, 5, -5, 1], gold.darkened(0.35)); line(-31.6, -3.4, 31.6, -3.4, o, 0.45); poly([-4, -4.4, 4, -4.4, 4, 0.6, 0, 3.8, -4, 0.6], hi)
 		if jewels: for q: Array in [[-24, "ff5d6e"], [0, "4fb4ff"], [24, "ff5d6e"]]: poly([q[0], -13.4, q[0] + 3.4, -9.6, q[0], -5.8, q[0] - 3.4, -9.6], Color("6b3a12")); poly([q[0], -12.4, q[0] + 2.5, -9.6, q[0], -6.8, q[0] - 2.5, -9.6], Color(q[1])); poly([q[0], -12.4, q[0], -9.6, q[0] - 2.5, -9.6], Color(q[1]).lightened(0.5))
 
 

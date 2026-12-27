@@ -4,10 +4,10 @@
 	"heads": {"clicks": "Clicks", "gear": "Raid training", "business": "Businesses", "perks": "Perks"},
 	"buy": "Buy",
 	"modes": [
-		{"id": "next", "name": "Next bonus", "tip": "Buys up to the next bonus, or as many levels as you can pay for"},
 		{"id": "one", "name": "×1", "tip": "Buys 1 level at a time"},
+		{"id": "five", "name": "×5", "tip": "Buys 5 levels at a time"},
 		{"id": "ten", "name": "×10", "tip": "Buys 10 levels at a time"},
-		{"id": "max", "name": "Max", "tip": "Buys as many levels as you can pay for"}
+		{"id": "max", "name": "Max", "tip": "Buys as many levels as you can afford"}
 	],
 	"level": "Lv %d",
 	"best": "Best value",

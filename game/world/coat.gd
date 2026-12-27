@@ -1,8 +1,8 @@
 class_name Coat
-## What a pet wears: 1 a winter coat, 2 a scarf, 3 a hat, 4 a collar with a bell, 0 nothing. Only a look. Drawn together with the parts of the animal in world/pet.gd, so it moves with them and costs nothing while it moves.
+## What a pet wears: 1 a winter coat, 2 a scarf, 3 a hat, 4 a collar with a bell, 5 a ribbon with many bells, 6 a cape, 7 a little crown, 0 nothing. Only a look. Drawn together with the parts of the animal in world/pet.gd, so it moves with them and costs nothing while it moves.
 
-const WINTER := 1; const SCARF := 2; const HAT := 3; const COLLAR := 4
-const MOST := 4
+const WINTER := 1; const SCARF := 2; const HAT := 3; const COLLAR := 4; const BELLS := 5; const CAPE := 6; const CROWN := 7
+const MOST := 7
 const CREAM := Color("fff1d8")
 const FELT := Color("4f8a4a")
 ## Wool that stands out from the fur of each.
@@ -26,9 +26,22 @@ const NECK := {dog = [-1.6, 4.4, 4.8, 2.7, 0.18], cat = [-0.8, 4.0, 4.6, 2.3, 0.
 ## The top of the head: where the hat sits, how large and how much it leans.
 const TOP := {dog = [0.4, -5.0, 1.0, -0.10], cat = [0.5, -5.0, 0.84, -0.04], goat = [1.4, -4.4, 0.72, -0.06], fox = [0.3, -4.4, 0.90, -0.08], boar = [1.0, -4.4, 0.92, 0.10], wolf = [0.4, -5.0, 0.98, -0.06], dragon = [0.8, -4.9, 0.86, -0.04], hen = [0.0, -3.6, 0.72, -0.08], raven = [0.0, -3.4, 0.80, -0.10], owl = [0.1, -4.9, 1.0, 0.0], serpent = [0.6, -15.9, 0.86, -0.12], spider = [3.4, -4.3, 0.86, 0.04]}
 
+## Where the ribbon with the bells runs over the body, and where on it they hang (0 is its beginning, 1 its end).
+const STRAP := {
+	dog = [[-8.6, -1.9, 0, -1.1, 8.6, -2.6], [0.14, 0.33, 0.52, 0.71]], cat = [[-7.8, -1.6, 0, -0.8, 7.6, -2.0], [0.14, 0.33, 0.52, 0.71]], goat = [[-8.4, -1.9, 0, -1.0, 8.4, -2.6], [0.14, 0.33, 0.52, 0.71]], fox = [[-8.0, -1.6, 0, -0.9, 8.2, -2.0], [0.14, 0.33, 0.52, 0.71]],
+	boar = [[-9.6, -1.8, 0, -1.3, 9.0, -2.4], [0.12, 0.28, 0.44, 0.60]], wolf = [[-10.2, -1.8, 0, -1.4, 10.8, -2.8], [0.14, 0.32, 0.50, 0.68]], dragon = [[-8.2, -1.5, 0, -1.2, 9.0, -2.4], [0.12, 0.30, 0.48, 0.66]],
+	hen = [[0.2, -3.6, 2.6, -0.4, 5.0, 0.6, 8.0, -0.6], [0.34, 0.62, 0.86]], raven = [[-0.4, -4.6, 2.0, -0.9, 4.6, 0.2, 8.0, -1.0], [0.34, 0.60, 0.84]], owl = [[-6.0, -1.8, -2.8, 0.2, 0.4, 0.8, 3.6, 0.2, 6.8, -1.8], [0.25, 0.5, 0.75]], spider = [[-9.2, -3.6, -4.4, -1.9, 1.8, -3.4], [0.16, 0.36, 0.56]]}
+## A cape: from the neck over the back, its end behind the rump, and back along the hem. The last number says where the hem begins.
+const BACK := {
+	dog = [[4.4, -5.2, 0, -5.2, -6.8, -5.0, -9.4, -1.6, -10.2, 2.2, -7.2, 1.6, -3.4, 2.6, 0.6, 0.8, 4.2, -0.6], 4], cat = [[3.6, -4.6, -0.4, -4.2, -6.2, -4.6, -8.6, -1.4, -9.4, 1.9, -6.6, 1.4, -3.0, 2.2, 0.4, 0.6, 3.6, -0.6], 4], goat = [[4.6, -5.4, 0, -5.4, -6.8, -5.2, -9.4, -1.4, -10.8, 3.6, -7.0, 2.0, -3.4, 2.8, 0.6, 1.0, 4.4, -0.6], 4], fox = [[4.0, -4.8, 0, -4.2, -6.2, -4.4, -8.8, -1.4, -9.6, 2.0, -6.8, 1.4, -3.2, 2.2, 0.4, 0.6, 3.8, -0.6], 4],
+	boar = [[3.8, -6.6, -1.0, -6.8, -7.6, -5.4, -10.6, -1.0, -11.8, 3.4, -7.8, 2.0, -3.8, 2.8, 0.0, 1.0, 3.6, -0.8], 4], wolf = [[5.4, -6.8, -0.4, -5.6, -8.2, -5.2, -11.2, -1.4, -12.8, 3.8, -8.6, 2.0, -4.2, 3.0, 0.6, 1.0, 5.0, -0.8], 4], dragon = [[3.6, -4.9, -0.6, -5.0, -6.4, -4.4, -9.2, -1.0, -10.4, 3.4, -6.8, 1.8, -3.2, 2.6, 0.4, 0.8, 3.6, -0.6], 4],
+	hen = [[1.8, -4.4, -0.6, -3.4, -4.4, -3.2, -7.4, -1.4, -9.0, 3.0, -5.8, 2.2, -2.8, 3.4, 0.2, 1.8, 2.0, -0.6], 4], raven = [[2.2, -4.8, -0.8, -3.6, -4.6, -3.2, -7.8, -0.8, -9.6, 3.6, -6.2, 2.6, -3.0, 3.6, 0.2, 1.8, 2.2, -0.8], 4], spider = [[0.8, -6.6, -2.4, -8.6, -7.4, -7.6, -10.2, -3.0, -11.0, 2.6, -7.6, 1.2, -4.6, 2.4, -1.8, 0.8, 0.2, -1.6], 4],
+	serpent = [[1.8, -7.4, -1.4, -8.4, -4.0, -6.6, -6.6, -2.2, -8.8, 2.4, -5.6, 1.2, -3.0, 2.0, -1.0, -1.0, 2.0, -4.6], 4]}
+
 
 ## Before the part of the animal is drawn, and after it. Pet.Piece calls both, but only if there is something to wear.
 static func under(p: Pet.Piece) -> void:
+	if p.coat == CAPE and p.kind == "owl" and p.part == "body": _mantle(p); return        # it is seen from the front, so its cape hangs behind it
 	if p.part != "head" or p.kind in ["serpent", "spider"] or (p.kind == "goat" and p.made.is_empty()): return        # a goat has a neck, which is drawn first
 	if p.coat == SCARF: _scarf(p)
 	elif p.coat == COLLAR: _collar(p)
@@ -39,6 +52,12 @@ static func over(p: Pet.Piece) -> void:
 		SCARF: if (p.kind == "serpent" and p.part == "head") or (p.kind == "spider" and p.part == "body"): _scarf(p)
 		COLLAR: if (p.kind == "serpent" and p.part == "head") or (p.kind == "spider" and p.part == "body"): _collar(p)
 		HAT: if p.part == "head" or (p.kind == "spider" and p.part == "body"): _hat(p)
+		CROWN: if p.part == "head" or (p.kind == "spider" and p.part == "body"): _crown(p)
+		BELLS: if p.part == "body" or (p.kind == "serpent" and p.part == "ring"): _bells(p)
+		CAPE:
+			if p.kind == "owl" and p.part == "body": _clasp(p, Vector2(0.4, -0.7), 1.1)
+			elif p.kind != "owl" and p.part == ("head" if p.kind == "serpent" else "body"): _cape(p, Vector2.ZERO)
+			elif p.kind != "owl" and p.part == "folded": _cape(p, -(Pet.RIGS[p.kind].wing as Vector2))        # a bird that stands has its wing over its back, and the cape over that
 
 
 ## Cloth over a piece of the animal: a little thicker than what is under it, with light and shade of its own.
@@ -103,3 +122,31 @@ static func _hat(p: Pet.Piece) -> void:
 	p.form(put.call([-1.2, -2.0, -3.6, -6.4, -5.6, -8.2, -4.6, -4.4, -2.6, -1.0]), Color("d9493c"), 0.5, 0.6); p.draw_line(t * Vector2(-1.8, -1.8), t * Vector2(-4.8, -7.0), CREAM, 0.4)
 	p.form(put.call([-3.4, 0.4, -2.8, -3.6, -0.8, -5.4, 1.0, -4.6, 2.6, -4.6, 3.5, 0.4]), FELT, 0.9, 0.65)
 	p.form(put.call([-5.6, 0.9, -3.6, -0.7, 0, -1.0, 3.8, -0.7, 5.8, 0.5, 3.4, 1.3, 0, 1.6, -3.4, 1.5]), FELT.darkened(0.12), 0.5, 0.65); p.draw_polyline(t * Pet.Piece.smooth_line([-3.2, -1.5, 0, -1.8, 3.4, -1.5]), Color("6b3a22"), 1.2 * float(q[2])); p.spot((t * Vector2(-1.9, -1.7)).x, (t * Vector2(-1.9, -1.7)).y, 0.6, Color("ffd36b"))
+
+
+# ---- from the later steps of the Town pass
+
+const BRASS := Color("f2b737")
+static func _bell(p: Pet.Piece, m: Vector2, r: float) -> void: p.spot(m.x, m.y, r + 0.55, Pet.EDGE); p.spot(m.x, m.y, r, BRASS); p.spot(m.x - r * 0.3, m.y - r * 0.34, r * 0.42, Color("fff2b8")); p.draw_line(m + Vector2(-0.62, 0.42) * r, m + Vector2(0.62, 0.42) * r, Color("6e420f"), 0.36)
+static func _bells(p: Pet.Piece) -> void:
+	var c: Color = YARN[p.kind]
+	if p.kind == "serpent":        # one on every second ring
+		if p.n > 6 or p.n % 2 == 1: return
+		var r := 2.5 * (1.0 - pow(p.n / float(Pet.RINGS), 2.2) * 0.72); p.mark(Pet.Piece.oval(0, 0, r, r), Pet.Piece.plain([-0.8, -4, 0.8, -4, 0.8, 4, -0.8, 4]), c); _bell(p, Vector2(0, r * 0.30), 1.25); return
+	var trunk: PackedVector2Array = p.made[0] if p.kind in ["spider", "owl"] else p.made[-1]; var q: Array = STRAP[p.kind]; var line := Pet.Piece.smooth_line(q[0])
+	for w: Array in [[Pet.EDGE, 2.3], [c, 1.35]]: _along(p, [trunk], q[0], w[0], w[1])
+	for u: float in q[1]: var m := line[roundi(u * (line.size() - 1))]; _bell(p, m + Vector2(0, 1.0), 1.15)
+static func _cape(p: Pet.Piece, at: Vector2) -> void:
+	var q: Array = BACK[p.kind]; var c: Color = WOOL[p.kind] if p.kind != "spider" else YARN.spider; var on := Transform2D(0.0, at); var v := on * Pet.Piece.smooth(q[0]); p.form(v, c, 1.1, 0.7)
+	var hem: Array = q[0].slice(int(q[1]) * 2); _along(p, [v], _moved(hem, at + Vector2(0.1, -0.5)), BRASS, 0.95)
+	for i in 2: var a: Vector2 = v[(i + 1) * 9] + Vector2(-0.6, 2.2); p.draw_line(a, a + Vector2(-1.5, 3.0), c.darkened(0.24), 0.55)        # folds
+	_clasp(p, at + Vector2(float(q[0][0]) - 0.5, (float(q[0][1]) + float(q[0][-1])) * 0.5 + 0.4), 0.95)
+static func _moved(a: Array, by: Vector2) -> Array: return range(a.size()).map(func(i: int) -> float: return float(a[i]) + (by.x if i % 2 == 0 else by.y))
+static func _clasp(p: Pet.Piece, m: Vector2, r: float) -> void: p.spot(m.x, m.y, r + 0.5, Pet.EDGE); p.spot(m.x, m.y, r, BRASS); p.spot(m.x - 0.25, m.y - 0.3, r * 0.45, Color("fff2b8"))
+static func _mantle(p: Pet.Piece) -> void:
+	var c: Color = WOOL.owl; var v := p.form(Pet.Piece.smooth([-5.8, -5.6, 0.4, -7.6, 6.6, -5.6, 9.0, 0.0, 9.8, 7.0, 6.0, 6.2, 3.2, 7.6, 0.4, 6.6, -2.4, 7.6, -5.2, 6.2, -9.0, 7.0, -8.2, 0.0]), c, 1.1); _along(p, [v], [9.8, 6.3, 6.0, 5.5, 3.2, 6.9, 0.4, 5.9, -2.4, 6.9, -5.2, 5.5, -9.0, 6.3], BRASS, 0.95)
+static func _crown(p: Pet.Piece) -> void:
+	var q: Array = TOP[p.kind]; var t := Transform2D(q[3], Vector2.ONE * float(q[2]), 0.0, Vector2(q[0], q[1])); var z: float = q[2]
+	p.form(t * Pet.Piece.plain([-3.9, 0.9, -4.7, -4.4, -2.2, -2.2, 0, -5.8, 2.2, -2.2, 4.7, -4.4, 3.9, 0.9]), BRASS, 0.7, 0.65); p.form(t * Pet.Piece.plain([-4.0, 1.2, -4.2, -0.5, 4.2, -0.5, 4.0, 1.2]), Color("d9912a"), 0.0, 0.35)
+	for m: Vector2 in [Vector2(-4.7, -4.6), Vector2(0, -6.0), Vector2(4.7, -4.6)]: var a := t * m; p.spot(a.x, a.y, 1.15 * z, Pet.EDGE); p.spot(a.x, a.y, 0.72 * z, Color("fff2b8"))
+	var g := t * Vector2(0, 0.3); p.spot(g.x, g.y, 0.85 * z, Color("d8344a")); p.spot(g.x - 0.2, g.y - 0.25, 0.32 * z, Color("ffb3bd"))

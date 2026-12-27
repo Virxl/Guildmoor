@@ -66,6 +66,18 @@ func _grow(points: float) -> void:
 	serial += 1; _due = true; if level(with) >= top(): news.append([ui.grown % pet(with).name, ui.grown_line])
 
 
+## Everything a pet learns by itself is more with a lasting perk of the Town pass.
+func _fast() -> float: var p := game.feature("pass") as TownPass if game else null; return 1.0 + p.worth("pets") / 100.0 if p else 1.0
+## Who learns from a gift: the one with you, and once it is fully grown any other that is not.
+func learner() -> String:
+	for k: String in [with] + have.keys(): if have.has(k) and have[k] < most(): return k
+	return ""
+func learn(points: float) -> void:
+	var mine := with
+	while points > 0.0 and learner() != "": with = learner(); var x := minf(points, most() - have[with]); points -= x; _grow(x)
+	with = mine
+
+
 ## Another one comes with you. The one before keeps its level.
 func take(id_: String) -> void: if have.has(id_) and id_ != with: with = id_; serial += 1
 
@@ -112,8 +124,8 @@ func _roll(kind: String, times: int) -> void:
 func passed(seconds: float, _here: bool) -> void:
 	var from := _clicks; _clicks = game.clicks; if not open(): return
 	if from >= 0 and _clicks > from: _roll("chest", _clicks - from)
-	_grow(seconds / 60.0)
-func shifts(n: int) -> void: if open(): _roll("quest", n); _grow(float(data.quest) * n)
+	_grow(seconds / 60.0 * _fast())
+func shifts(n: int) -> void: if open(): _roll("quest", n); _grow(float(data.quest) * n * _fast())
 func raided(e: Dictionary) -> void:
 	for p: Dictionary in all: if p.from == "boss" and not have.has(p.id) and _fits(p, int(e.n)) and rng.randf() * float(p.one_in) < 1.0: _get_pet(p)
 

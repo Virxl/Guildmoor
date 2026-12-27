@@ -111,7 +111,7 @@
 		{
 			"id": "shift",
 			"title": "Do a quest",
-			"help": "Click the Quest button. It pays 3 minutes of income at once."
+			"help": "Click the Quest button to get 3 minutes of income."
 		},
 		{
 			"id": "bakery",

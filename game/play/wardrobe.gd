@@ -7,7 +7,7 @@ static var data: Dictionary = Phone.read("res://play/looks.json")
 const MANY := "town"                 # here several are on together, and worn() is a bit for each
 ## What you were made with: how many there are of each, see ui/start.gd.
 const BASE := {skin = 7, hair = 7, tint = 8, hat = 5, beard = 3, cloak = 12, flame = 12}
-const PAINTS: Array[Color] = [Color("f7efdc"), Color("ffcf5c"), Color("7ec2ff"), Color("94e3a4")]        # 0 is the usual one. All of them can be read on every card and page
+const PAINTS: Array[Color] = [Color("f7efdc"), Color("ffcf5c"), Color("7ec2ff"), Color("94e3a4"), Color("cdb4ff"), Color("ffabc8")]        # 0 is the usual one. All of them can be read on every card and page
 
 var serial := 0                      # goes up with every change of what is worn or can be worn
 var on := {}                         # slot: the ids chosen for it

@@ -135,7 +135,7 @@ func looks() -> void:
 	for k: String in ["trim", "paint", "tag"]:
 		ok(k in GuildState.LOOK and GuildState.OWN.has(k), "known: " + k); var most := int(GuildState.OWN[k]); ok(GuildState._look({k: most})[k] == most and GuildState._look({k: most + 1})[k] == 0, "up to %d" % most)
 		for v: Variant in [null, "x", -3, 1e30, NAN, [], {}]: ok(GuildState._look({k: v})[k] == 0, "damaged is nothing: %s" % [v])
-	ok([GuildState.OWN.trim, GuildState.OWN.paint, GuildState.OWN.tag] == [9, 3, 3], "nine, three and three"); var s := ClanServer.new(); var look := {skin = 2, trim = 2, paint = 1, tag = 3}
+	ok([GuildState.OWN.trim, GuildState.OWN.paint, GuildState.OWN.tag] == [13, 5, 5], "thirteen, five and five"); var s := ClanServer.new(); var look := {skin = 2, trim = 2, paint = 1, tag = 3}
 	ok(s._own_looks("a", look) == {skin = 2, trim = 0, paint = 0, tag = 0}, "a server without a shop takes them away"); ok(look.trim == 2, "and leaves what it was given"); s.store = Till.new(); ok(s._own_looks("a", look) == {skin = 2, trim = 2, paint = 0, tag = 0} and s._own_looks("b", look).trim == 0, "with one, what this player has"); for v: Variant in [null, 5, "x", []]: ok(s._own_looks("a", v) == {trim = 0, paint = 0, tag = 0}, "whatever comes")
 
 
