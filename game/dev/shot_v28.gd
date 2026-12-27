@@ -9,6 +9,11 @@ func _ready() -> void:
 	var x := a.closest(); for y: Dictionary in Armory.all: if a.crafted(y.id) and not a.owned(y.id) and int(y.tier) >= 4: x = y.id; break
 	a.set_goal(x); await wait(0.6); await snap("goal")
 	(main.panels.find_children("*", "GearPage", true, false)[0] as GearPage).show_piece(Armory.by_id[x]); await wait(0.7); await snap("piece")
-	main._go("company"); await wait(0.5); (main.panels.find_children("*", "GuildPage", true, false)[0] as GuildPage).turn("chat"); await wait(0.7); await snap("chat")
+	main._go("yard"); await wait(0.4); main.game.rules.rank = Game.GUIDED
+	for q: Dictionary in main.game.first.goals:
+		var kept: Array = main.game.met.duplicate(); main.game.met.erase(q.id)
+		if main.game.goal_now().get("id") == q.id: break
+		main.game.met.assign(kept)
+	main.done_step = {}; await wait(2.5); await snap("hint")
 	main.panels.open("away", {hours = 9.0, supplies = 4.2e18}); await wait(1.6); await snap("away")
 	get_tree().quit()

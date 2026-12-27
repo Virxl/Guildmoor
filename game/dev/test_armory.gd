@@ -12,6 +12,7 @@ func fill(a: Armory, x: Dictionary) -> void: for m: String in x.needs: a._add(m,
 func boost_of(a: Armory) -> float: return a.rate_factor(3) * a.shift_factor() * a.click_factor()
 func _init() -> void:
 	if "pace" in OS.get_cmdline_user_args(): pace(); quit(); return
+	wished()
 	_list(); _craft(); _quests(); _bosses(); _wear(); _improve(); _melt(); _sets(); _saves(); _figure(); _whole(); print("RESULT %d checks, %d failed" % [n, bad]); quit()
 
 
@@ -234,3 +235,13 @@ func pace() -> void:
 		print(who[0], ": day each tier is complete ", done, ", first wins ", firsts, ", %d raids, gold for %.0f minutes of income" % [raids, minutes])
 func gear(a: Armory, day: float) -> Array: return range(3).map(func(b: int) -> int: return int(at_day(day, TRAINED)) + a.raid_points(b))
 func dmg(a: Armory, s: GuildState, day: float, b: int) -> float: return GuildState.damage_of(gear(a, day), b) * s.bonus(int(GuildState.num.yard))
+
+## One item to work towards, and the first boss gives enough for a first item.
+func wished() -> void:
+	var g := fresh(); var a := arm(g); a.set_goal("nothing"); ok(a.goal == "", "no goal that does not exist"); a.set_goal("weapon3"); ok(a.goal == "weapon3", "a goal"); var b := arm(fresh()); b.from_dict(json(a.to_dict())); ok(b.goal == "weapon3", "the goal is saved")
+	for odd: Variant in [null, 5, "nothing", []]: b = arm(fresh()); b.from_dict({"own": [], "goal": odd}); ok(b.goal == "", "damaged goal %s" % [odd])
+	for m: String in Armory.by_id.weapon3.needs: a._add(m, int(Armory.by_id.weapon3.needs[m]))
+	g.rules.bank = 1e200; ok(a.craft("weapon3") and a.goal == "", "made, so the goal is done"); a.set_goal("weapon3"); ok(a.goal == "", "no goal you already own"); a.set_goal("boots3"); a.set_goal(""); ok(a.goal == "", "and it can be cleared")
+	b = arm(fresh()); ok(Armory.by_id.has(b.closest()) and b.crafted(b.closest()), "somebody new is shown something to make"); for x: Dictionary in Armory.all: b.own[x.id] = true
+	ok(b.closest() == "", "nothing left to suggest"); b = arm(fresh()); b.raided({n = 0, roll = 5, drops = []}); ok(b.count("leather") >= int(Armory.num.first_leather) and b.has_materials("weapon1"), "the first win is enough for a first weapon")
+	var l := b.count("leather"); b.raided({n = 0, roll = 6, drops = []}); ok(b.count("leather") == l, "only the first win")

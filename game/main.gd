@@ -93,6 +93,7 @@ var base := ""                           # the first save file; the others are n
 static var inside := false               # past the title: changing the view does not bring it back
 var front: Start
 var sound: Sound
+static var depths_page: GDScript        # kept, so the first visit to The Depths does not have to read it
 var plaque: StationCard.Plaque
 var tracker: GoalsTracker                 # the nearest goal, beside the quests
 var fest: FestivalSign                    # the town event, see play/festival.gd
@@ -131,6 +132,7 @@ func _ready() -> void:
 	var fresh := not FileAccess.file_exists(game.path)
 	game.start(); if fresh and "--strip" in args: game.settings.strip = true
 	if Phone.on or not inside and game.loaded and not game.made: game.settings.strip = false        # a phone has no desktop. Somebody from before: ask who they are first
+	if Phone.on: depths_page = load("res://ui/depths_page.gd")        # takes a moment to read, better now than on the first visit
 	Account.settings = game.settings; sound = Sound.new(); add_child(sound); sound.setup(game, "--offscreen" in args); big = not game.settings.strip; _window(); _build(); _apply(); arrived = _due(); if big: get_window().size_changed.connect(_sized); vista.set_road(game.road.size())
 	sound.hour = func() -> float: return vista.day.at if vista and vista.day and vista.day.on else -1.0
 	Platform.begin(get_tree()); Updater.begin(get_tree(), game.settings.updates); if Updater.one and not Updater.one.changed.is_connected(_update): Updater.one.changed.connect(_update)

@@ -15,7 +15,7 @@
 	},
 	"bosses": {"title": "Bosses", "name": "Boss", "wins": "Beaten", "best": "Best attack", "all": "Damage in all"},
 	"away": {
-		"gold": "earned by your town",
+		"gold": "Earned by your town",
 		"slow": "Your town earns in full for %s, then a quarter of it.",
 		"waits": "Rewards", "waits_line": "Continue collects all of them.", "guild": "Your guild meanwhile", "ready": "Ready now",
 		"health": "%s: health", "from_to": "%d%% → %d%%", "still": "%d%%", "supplies": "Supplies for the %s", "fight": "The fight against the %s has started", "start": "A raid on the %s has started", "won": "Your guild beat the %s",

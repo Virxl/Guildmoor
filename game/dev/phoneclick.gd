@@ -260,7 +260,21 @@ func touches() -> void:
 	main._go("yard"); await wait(0.8); g.rules.bank = 1e60; main.side.shop.point("s1"); await wait(0.6); before = g.rules.lv[1]; await touch(chest, true, 0); await touch(mid(main.side.shop.cards.s1), true, 1); await touch(mid(main.side.shop.cards.s1), false, 1); await touch(chest, false, 0); await wait(0.2); ok(g.rules.lv[1] > before, "a second finger buys while the first is on the chest")
 
 
+## The opening steps can be hidden and brought back. The guild page opens where it was left, or on the guild when something asks for it.
+func hints() -> void:
+	var g: Game = main.game; var f: Goals = g.feature("goals"); var kept: Array = g.met.duplicate(); var road: Array = g.road.duplicate(true); var id := "fight"
+	g.road.clear(); g.met.erase(id); ok(g.goal_now().get("id") == id, "an opening step to show: %s" % g.goal_now().get("id")); main._go("yard"); main.done_step = {}; await wait(2.0)
+	for t: Toasts.Toast in main.toasts.all: t.left = 0.0
+	await wait(0.4); ok(main.plaque.visible and main.plaque.later.is_visible_in_tree() and main.plaque.later.size.y >= 44.0, "Hide hints is there %s, step %s" % [main.plaque.later.size, main.goal_shown]); await look("town, hint")
+	await press(main.plaque.later); await wait(0.6); ok(not f.hints and (not main.plaque.visible or main.next_action != ""), "a tap hides them")
+	await press(main.icons.goals); await wait(0.7); var back: Array = main.panels.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Show hints" and b.is_visible_in_tree()); ok(back.size() == 1, "Goals can bring them back")
+	if back: await press(back[0]); await wait(0.4); ok(f.hints and not back[0].visible, "and does")
+	main._go("yard"); await wait(0.8); ok(main.plaque.visible and main.goal_shown == id, "the step is back"); g.met.assign(kept); g.road.assign(road)
+	main._go("company"); await wait(0.5); guild().turn("chat"); await wait(0.4); main._go("yard"); await wait(0.4); main._go("company"); await wait(0.5); ok(guild().tab == "chat", "the guild page opens where you left it"); main.panels.clan_home(); await wait(0.4); ok(guild().tab != "chat", "unless something asks for the guild itself"); main._go("yard"); await wait(0.4)
+
+
 func start() -> void:
+	await hints()
 	main.queue_free(); await wait(0.3); (load("res://main.gd") as GDScript).set("inside", false); main = load("res://main.tscn").instantiate(); add_child(main); get_window().size = glass; await wait(1.4); if main.front == null: ok(false, "the title"); return
 	ok(main.front.stage.get_children().any(func(node: Node) -> bool: return node is Label and node.visible and node.text == Game.display_name), "the title shows the game name")
 	ok(str(Hud.words.settings.version) % Updater.now_() == Game.display_name + " " + Updater.now_(), "the same name in About")
