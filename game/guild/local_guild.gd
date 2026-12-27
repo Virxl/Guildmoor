@@ -9,7 +9,7 @@ func from_extra(d: Variant) -> void: rest = d.rest if d is Dictionary and d.get(
 
 ## This PC keeps the one true copy, so it says what is known. An online link comes here only while the guild is not on the server.
 func tick(t: float) -> void: if guild: guild.keep(); super(t)
-func can(what: String) -> bool: return what in ["skill", "banner_set"] or super(what)
+func can(what: String) -> bool: return what in ["skill", "banner_set", "lantern"] or super(what)
 func send(op: String, a: Dictionary, now: float) -> Dictionary:
 	if guild == null: return GuildState._no("not_member")
 	if op == "banner_set" and not guild.banner_set:        # here this device is the one that knows

@@ -98,7 +98,7 @@ static func week_left(now: float) -> float: return week_start(week_of(now) + 1) 
 
 # ---- requests: act() is the only way to change anything. It answers {ok = true, ...}, or {ok = false, why = "a key in guild.json"}
 
-const OPS: Array[String] = ["banner_set", "join", "ask", "cancel", "refuse", "accept", "decline", "invite", "leave", "remove", "promote", "demote", "hand_over", "edit", "profile", "donate", "start", "stop", "supply", "hit", "progress", "take", "say", "unsay", "mute", "unmute", "buy", "title", "chest", "patrol", "wish", "help"]
+const OPS: Array[String] = ["banner_set", "join", "ask", "cancel", "refuse", "accept", "decline", "invite", "leave", "remove", "promote", "demote", "hand_over", "edit", "profile", "donate", "start", "stop", "supply", "hit", "progress", "take", "say", "unsay", "mute", "unmute", "buy", "title", "chest", "patrol", "wish", "help", "lantern", "light"]
 func act(who: String, op: String, a: Dictionary, now: float) -> Dictionary:
 	if op not in OPS or who == "": return _no("unknown")
 	tick(now)
@@ -154,7 +154,7 @@ static func own_look(k: String, v: Variant) -> int: var x := _whole(v); return x
 static func _three(v: Variant) -> Array: return range(3).map(func(i: int) -> int: return _whole(v[i], 1000000) if v is Array and i < v.size() else 0)
 ## What a member has besides who they are. d is an older copy, or empty.
 func _own(d: Dictionary) -> Dictionary:
-	var x := {week_points = _whole(d.get("week_points")), coins = _whole(d.get("coins")), owned = [], title = "", day = {d = 0, n = {}}, power = _three(d.get("power")), worn = _three(d.get("worn")), can = [], pace = {}, idle = d.get("idle") is bool and d.idle, extra = _whole(d.get("extra"), int(num.extra_most)), charge = _whole(d.get("charge"), int(num.skill_every)), talk = [], back = _whole(d.get("back"), 1), refilled = is_same(d.get("refilled"), true)}        # back: has helped win a raid, in any guild
+	var x := {week_points = _whole(d.get("week_points")), coins = _whole(d.get("coins")), owned = [], title = "", day = {d = 0, n = {}}, power = _three(d.get("power")), worn = _three(d.get("worn")), can = [], pace = {}, idle = d.get("idle") is bool and d.idle, extra = _whole(d.get("extra"), int(num.extra_most)), charge = _whole(d.get("charge"), int(num.skill_every)), talk = [], back = _whole(d.get("back"), 1), refilled = is_same(d.get("refilled"), true), lamp = _whole(d.get("lamp"), 4096)}        # back: has helped win a raid, in any guild
 	if d.get("owned") is Array: for i: Variant in d.owned: if not item(str(i)).is_empty() and str(i) not in x.owned: x.owned.append(str(i))
 	if str(d.get("title", "")) in x.owned: x.title = str(d.title)
 	if d.get("day") is Dictionary: x.day = {d = _whole(d.day.get("d")), n = _by(d.day.get("n"))}
@@ -703,6 +703,28 @@ func _wish(who: String, _a: Dictionary, now: float) -> Dictionary:
 	wishes.erase(who); if wishes.size() >= MOST_WISHES: wishes.erase(wishes.keys()[0])
 	wishes[who] = {day = floori(now / DAY), at = now, by = {}}; return {ok = true}
 const MOST_WISHES := 100
+
+## The most recent lantern stays lit. Only the first three different visitors each
+## UTC day pay the owner, even if the owner changes guilds or moves the lantern.
+func _lantern(who: String, a: Dictionary, _now: float) -> Dictionary:
+	var f := _whole(a.get("floor"))
+	if f < 1 or f > 4096: return _no("unknown")
+	members[who].lamp = f
+	return {ok = true}
+
+func _light(who: String, a: Dictionary, now: float) -> Dictionary:
+	var owner := str(a.get("who", ""))
+	var f := _whole(a.get("floor"))
+	if owner == who or not members.has(owner) or f < 1 or members[owner].lamp != f: return _no("not_there")
+	var today_ := _day(owner, now)
+	var key := "lamp_" + who.left(59)
+	var paid := int(today_.get("thanks", 0))
+	if paid < 3 and not today_.has(key):
+		today_[key] = 1; today_.thanks = paid + 1
+		_send([owner], {what = "lantern", kind = members[who].name, minutes = 2.0, at = now,
+			roll = _roll_of(["lantern", owner, who, floori(now / DAY)])})
+	return {ok = true}
+
 ## {who = the id of whoever has asked}
 func _help(who: String, a: Dictionary, now: float) -> Dictionary:
 	var x := str(a.get("who", "")); if not knows(): return _no("unknown")
@@ -903,7 +925,7 @@ static func from_dict(d: Variant) -> GuildState:
 	return g
 ## A list of mail as it may be read by anybody.
 static func letters_(v: Variant) -> Array:
-	var out := []; if v is Array: for m: Variant in v.slice(-400): if m is Dictionary and m.get("what") in ["quarter", "raid", "goal", "shop", "chest", "rank", "patrol", "help"]: out.append({what = m.what, n = _whole(m.get("n"), bosses() - 1 if m.what != "rank" else MOST), minutes = clampf(_n(m.get("minutes")), 0.0, 6000.0), at = _n(m.get("at")), kind = str(m.get("kind", "")).left(40), damage = _by(m.get("damage"), false), hits = _by(m.get("hits")), roles = _by(m.get("roles")), supplies = _by(m.get("supplies")), coins = _whole(m.get("coins")), mats = _whole(m.get("mats"), 10000), late = m.get("late") is bool and m.late, roll = _whole(m.get("roll"), 0x7fffffff)})
+	var out := []; if v is Array: for m: Variant in v.slice(-400): if m is Dictionary and m.get("what") in ["quarter", "raid", "goal", "shop", "chest", "rank", "patrol", "help", "lantern"]: out.append({what = m.what, n = _whole(m.get("n"), bosses() - 1 if m.what != "rank" else MOST), minutes = clampf(_n(m.get("minutes")), 0.0, 6000.0), at = _n(m.get("at")), kind = str(m.get("kind", "")).left(40), damage = _by(m.get("damage"), false), hits = _by(m.get("hits")), roles = _by(m.get("roles")), supplies = _by(m.get("supplies")), coins = _whole(m.get("coins")), mats = _whole(m.get("mats"), 10000), late = m.get("late") is bool and m.late, roll = _whole(m.get("roll"), 0x7fffffff)})
 	return out
 ## One that cannot be right is finished for nobody: _patrols() makes another in its place, with a number that was not there yet.
 static func _patrol_from(v: Dictionary) -> Dictionary:

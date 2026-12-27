@@ -235,6 +235,41 @@ func start() -> void:
 	await press(main.front.go); await wait(1.4); ok(main.front.page == "opening", "Start goes on"); await look("opening", main.front); var s: String = main.front.told.text; await wait(0.6); await tap(Vector2(main.W * 0.5, main._tall() * 0.6)); await wait(1.0); ok(main.front.told.text != s, "a tap goes on")
 
 
+func depths() -> void:
+	# The late screenshot character still has the guided promotion prompt.
+	main.game.rules.rank = Game.GUIDED
+	await wait(0.6)
+	ok(main.next_action == "depths" and main.plaque.visible, "town suggests the unlocked descent after guidance: %s / %s" % [main.goal_shown, main.next_action])
+	if main.next_action == "depths":
+		await press(main.plaque); await wait(0.5)
+		ok(main.pop.kind == "depths", "the town shortcut opens the same camp")
+		main.pop.shut(); await wait(0.3)
+	await press(main.icons.raid); await wait(0.6)
+	var door: Button = main.panels.find_child("Depths", true, false)
+	ok(door != null, "the raid page opens The Depths")
+	if door == null: return
+	await press(door); await wait(0.5)
+	var pop: Panels = main.pop
+	await look("Depths camp", pop)
+	await press(pop.find_child("Begin", true, false)); await wait(0.4)
+	await look("Depths doors", pop)
+	var first: Control = pop.find_child("Door0", true, false)
+	ok(first.size.y >= 160 and first.size.x > 120, "door artwork, cost and loot have room")
+	for label: Label in first.find_children("*", "Label", true, false):
+		ok(first.get_global_rect().encloses(label.get_global_rect()), "visible door text: " + label.text)
+	await press(first); await wait(0.25)
+	var enter: Button = pop.find_child("Enter", true, false)
+	ok(not enter.disabled, "select a door")
+	if "--depth-shot" in OS.get_cmdline_user_args(): get_viewport().get_texture().get_image().save_png("user://depths.png")
+	await press(enter); await wait(0.4)
+	var d: Variant = main.game.feature("depths")
+	ok(d.record == 1 and d.run.at == 2, "entered floor one")
+	await press(pop.find_child("Home", true, false)); await wait(0.4)
+	await look("Depths return", pop)
+	ok(d.run.is_empty() and d.last.at == 1, "home with the loot")
+	await press(pop.find_child("Home", true, false)); await wait(0.3)
+	ok(not pop.visible, "back to raids")
+
 func _ready() -> void:
 	var a := {}; for x in OS.get_cmdline_user_args(): if x.contains("=") and not x.begins_with("--"): a[x.get_slice("=", 0)] = x.get_slice("=", 1)
 	if a.has("only"): only = str(a.only).split(",")
@@ -253,6 +288,7 @@ func _ready() -> void:
 			else:
 				if part in ["", "pages"]: await pages()
 				if part == "gear": main._go("yard"); await wait(0.9); await press(main.icons.gear); await wait(0.7); ok(main.opener == "gear" and main.panels.visible, "gear opens with a tap"); await old_gear()
+				if part == "depths": await depths()
 				if part == "back": await came_back()
 				if part in ["", "upright"] and Phone.tall_: await upright()
 				if part in ["", "touch"]: await touches()

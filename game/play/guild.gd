@@ -100,6 +100,11 @@ func settle() -> void:
 	for m: Dictionary in all:
 		match m.what:
 			"patrol": waiting.append({kind = "patrol", minutes = m.minutes, at = m.at, coins = 0, mats = int(m.mats)}); news.emit("patrol", {n = int(m.n), minutes = float(m.minutes)})
+			"lantern":
+				var amount := goal_gold(float(m.minutes)); game.rules._credit(amount)
+				var message := "Your lantern helped %s" % m.kind
+				game.feature("depths").thanks = message + "  +" + Kit.cash(amount)
+				news.emit("lantern", {title = message, gold = amount})
 			"help": from[m.kind] = true; gave += int(m.mats)
 			"goal": waiting.append({kind = m.kind, minutes = m.minutes, at = m.at, coins = int(m.coins), mats = 0}); news.emit("goal", m.kind)
 			"quarter": var raid: Raid = game.feature("raid"); var x := raid.gold(float(m.minutes)); game.rules._credit(x); news.emit("quarter", {n = int(m.n), gold = x, left = g.raid.hp / g.raid.most if g and not g.raid.is_empty() else 0.0})

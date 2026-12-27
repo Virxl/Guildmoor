@@ -10,7 +10,7 @@ var name_ := ""; var line := ""; var lit := false; var pic: LogIcon; var flags: 
 
 func setup(m: Control) -> void:
 	main = m; f = m.game.feature("festival"); Hud._bare(self); focus_mode = FOCUS_NONE; mouse_default_cursor_shape = CURSOR_POINTING_HAND; visible = false; size = Vector2(196, TALL); tooltip_text = Festival.ui.sign; m.act.add_child(self); pic = LogIcon.new("find:fest_harvest", Vector2(36, 36)); add_child(pic)
-	flags = Bunting.new(); flags.visible = false; m.vista.banner.get_parent().add_child(flags); mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
+	flags = Bunting.new(); flags.visible = false; m.vista.banner.get_parent().add_child(flags)        # Hud._bare already connects hover signals
 	pressed.connect(func() -> void: if main.watching.is_empty(): main.game.touch(); main.sound.say("tick"); main.panels.open("festival"))
 	f.began.connect(func() -> void: if main.watching.is_empty() and main.front == null: main.note("bags", Festival.ui.began % f.on.name, f.on.short, "", 9.0))
 	f.paid.connect(func(x: float) -> void: main.note("cash", Festival.ui.paid, "+" + Kit.cash(x)))

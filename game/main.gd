@@ -206,6 +206,7 @@ func _news(what: String, arg: Variant) -> void:
 		"goal": note(str(GuildState.data.goals[arg].icon) if GuildState.data.goals[arg].icon != "guns" else "e:sword", w.goal, w.goal_pay % Kit.cash((game.feature("guild") as Guild).goal_gold()), "company"); sound.say("goal")
 		"hall": var h: Hall = game.feature("hall"); note("level", w.hall % [Hall.name_(int(arg)), h.level(int(arg))], h.now_(int(arg)), "company"); sound.say("level")
 		"patrol": note("e:sword", GuildState.data.ui.news_patrol, GuildState.data.ui.news_patrol_line % Kit.cash((game.feature("guild") as Guild).goal_gold(arg.minutes)), "company"); sound.say("goal")
+		"lantern": note("bags", arg.title, "+" + Kit.cash(arg.gold), "raid"); sound.say("bag")
 		"help": note("bags", GuildState.data.ui.news_help % arg.who if arg.who != "" else GuildState.data.ui.news_help_all, GuildState.data.ui.news_help_line % [arg.n, Armory.name_of(arg.mat).to_lower()], "company"); sound.say("bag")
 		"level": note("moves", w.level % int(arg), GuildState.data.ui.level_gives % roundi(((game.feature("guild") as Guild).state().level_factor() - 1.0) * 100.0), "company"); sound.say("level")
 		"rank": note("gang", w.rank % GuildMarks.place(int(arg.n)), w.rank_line % int(arg.coins), "company"); sound.say("goal")
@@ -448,7 +449,7 @@ func _unlock() -> void:
 	purse.visible = game.clicks > 0 or r.bank > 0.0 or r.lv[0] > 1 or old; rate.visible = "stone" in game.met or r.lv[0] > 1 or r.best > 0 or old
 	for k: String in dock.items: n += 1; if dock.offer(k, _has(k)) and k != "yard": note({raid = "e:sword", company = "moves", gear = "e:shield", goals = "jobs"}[k], Hud.words.toast.new % (dock.items[k] as Dock.Item).word, Hud.words.toast.about[k], k, 9.0)
 	if dock.visible != dock.any() or side.visible != (_side_on() and opener == "yard"): dock.visible = dock.any(); _layout(true)
-	plaque.visible = not game.goal_now().is_empty() or not done_step.is_empty(); if arrived and not shifts.visible and dock.settled and game.shifts_worked == 0 and "quest" in game.met: note("jobs", Hud.words.toast.new % Hud.words.jobs.get_slice(" ", 0), Hud.words.toast.about.quests, "", 9.0)
+	plaque.visible = next_action != "" or not game.goal_now().is_empty() or not done_step.is_empty(); if arrived and not shifts.visible and dock.settled and game.shifts_worked == 0 and "quest" in game.met: note("jobs", Hud.words.toast.new % Hud.words.jobs.get_slice(" ", 0), Hud.words.toast.about.quests, "", 9.0)
 	shifts.visible = arrived; tap.visible = watching.is_empty() and opener == "yard"
 
 
@@ -457,7 +458,20 @@ func _has(k: String) -> bool: return game.page_open(k)
 
 
 ## Show where the current step is done.
+var next_action := ""
 func _lead() -> void:
+	if next_action != "":
+		game.touch()
+		match next_action:
+			"depths": panels.open("depths")
+			"rebuild": panels.open("rebuild")
+			"trips":
+				(game.feature("pets") as Pets).ask = true
+				(game.feature("trips") as Trips).ask = true
+				_go("goals")
+			"shift": _do("shifts", null)
+			_: _go(next_action)
+		return
 	game.touch(); var id := _wanted(); var step: String = game.goal_now().get("id", "")
 	if step == "stone": _gather()
 	elif step in ["supply", "fight"] and id == "raid": _close_page(); sound.say("tick"); head.motion = game.settings.motion; head.call_out()
@@ -491,12 +505,35 @@ func _goals() -> void:
 		var met := game.goal_step(); done_step = met if met.get("id", "") == goal_shown else {}
 		if not done_step.is_empty(): done_until = t + 2.2; sound.say("goal")
 	var g := game.goal_now() if done_step.is_empty() else done_step
-	goal_shown = g.get("id", ""); plaque.wait(goal_shown == "guild" and done_step.is_empty()); if g.is_empty(): return
+	goal_shown = g.get("id", ""); plaque.wait(goal_shown == "guild" and done_step.is_empty())
+	next_action = ""
+	if Phone.on and done_step.is_empty() and goal_shown in ["", "aim", "buy"]:
+		var depth: Variant = game.feature("depths")
+		if depth.open():
+			depth.refresh()
+			var trips: Trips = game.feature("trips"); var raid: Raid = game.feature("raid")
+			if not depth.run.is_empty(): _next("depths", "Continue on floor %d" % depth.run.at)
+			elif trips.open() and range(trips.out.size()).any(trips.ready): _next("trips", "Collect your pet's finds")
+			elif depth.runs > 0: _next("depths", "Explore The Depths")
+			elif g.is_empty():
+				if game.can_prestige(): _next("rebuild", "Claim your next rank")
+				elif raid.ready(): _next("raid", "Use your raid attacks")
+				elif raid.due() and raid.may_start(): _next("raid", "Choose a raid boss")
+				elif game.quests_open() and game.rules.charges >= 1: _next("shift", "Take a quest")
+				elif raid.phase() == "fight" and raid.next_hit() > 0: _next("raid", "Raid attack in " + Game.span(raid.next_hit()))
+				else: _next("gear", "Check your equipment")
+			if next_action != "": return
+	if g.is_empty(): return
 	if goal_shown != "guild": asked_since = t
 	elif opener == "company": looked = true
 	elif looked or t - asked_since > 180.0: looked = false; asked_since = t; game.put_off("guild")        # they have looked and closed the page, or do not want to: on with something else
 	plaque.put(game.goal_title(g), "Done" if not done_step.is_empty() else _help(g), 1.0 if not done_step.is_empty() else game.goal_share(g.id), not done_step.is_empty())
 
+
+func _next(action: String, line: String) -> void:
+	next_action = action
+	plaque.visible = true
+	plaque.put("Next   " + line, "", 0.0, false)
 
 func _help(g: Dictionary) -> String:
 	var c: ShopCard = side.shop.cards.get(game.goal_card(g)) if side.visible and side.shop else null
@@ -602,6 +639,7 @@ func _place_act() -> void:
 	if Phone.on: x = f.position.x + 8.0; y = TOP + 8.0; foot = f.end.y - 63.0; clan.slim = _side_on(); shifts.custom_minimum_size.x = clampf(f.size.x * 0.44, 140.0, 176.0); GoalsTracker.WIDE = clampf(f.size.x - 24.0 - shifts.custom_minimum_size.x, 130.0, 214.0)
 	plaque.custom_minimum_size.x = clampf(f.size.x - 28.0, 380.0, 520.0); if Phone.on: plaque.custom_minimum_size = Vector2(clampf(f.size.x - 16.0, 260.0, 460.0), 72.0)
 	if Phone.tall_: clan.slim = true; plaque.custom_minimum_size = Vector2(W - 16.0, 72.0); shifts.custom_minimum_size.x = 168.0; GoalsTracker.WIDE = W - 24.0 - (168.0 if shifts.visible else 0.0)
+	if next_action != "": plaque.custom_minimum_size.y = 48.0
 	plaque.size = plaque.custom_minimum_size; plaque.position = Vector2(x, y); if plaque.visible: y += plaque.size.y + 8.0
 	shifts.size = Vector2(shifts.custom_minimum_size.x, 56); shifts.position = Vector2(x, foot); tracker.position = Vector2(x + (shifts.size.x + (8.0 if Phone.on else 10.0) if shifts.visible else 0.0), foot)
 	var beast := world.tower.top() * world.tower.scale.y; var at := _to_ui(Vector2(world.tower_x, world.base - beast)); head.position = Vector2(clampf(at.x - head.size.x / 2, f.position.x + 12.0, f.end.x - head.size.x - 12.0), maxf(at.y - head.size.y - 16.0, y)).round(); if absf(head.tip - at.x + head.position.x) > 0.5: head.tip = at.x - head.position.x; head.queue_redraw()
@@ -677,6 +715,7 @@ func _toggle(k: String) -> void:
 
 
 func _place() -> void:
+	if is_instance_valid(milestone): milestone.visible = opener == "yard" and not over().visible
 	if big:
 		shade.visible = pop.visible; if not pop.visible: popped = ""; fell = 0.0; return
 		if Phone.tall_:
@@ -897,7 +936,7 @@ func _cheer(k: int, s: String) -> void:
 func _height() -> void:
 	if not big or front or crown or not watching.is_empty() or over().visible or opener != "yard" or (Phone.tall_ and stop == 2): return        # it waits until you see the town
 	var h := game.reach(); if h.is_empty(): return
-	var w := Hud.Height.new("Your first %s!" % h.name, "A gift: +" + Kit.cash(h.gold), game.settings.motion); add_child(w); w.z_index = 12; var end := side.position.x if side.visible and not Phone.tall_ else area.end.x; w.size = Vector2(minf(end - area.position.x, 620.0), 190); w.position = Vector2((area.position.x + end - w.size.x) / 2, area.position.y + clampf(area.size.y * 0.30, 70.0, 190.0)).round()
+	var w := Hud.Height.new("Your first %s!" % h.name, "A gift: +" + Kit.cash(h.gold), game.settings.motion); milestone = w; add_child(w); w.z_index = 12; var end := side.position.x if side.visible and not Phone.tall_ else area.end.x; w.size = Vector2(minf(end - area.position.x, 620.0), 190); w.position = Vector2((area.position.x + end - w.size.x) / 2, area.position.y + clampf(area.size.y * 0.30, 70.0, 190.0)).round()
 	for c: Control in [head, clan]: var a := c.create_tween(); a.tween_property(c, "modulate:a", 0.0, 0.15); a.tween_interval(Hud.Height.LONG - 0.5); a.tween_property(c, "modulate:a", 1.0, 0.35)        # out of the way of the words
 	sound.say("rank"); Phone.buzz("good"); if game.settings.motion: for i in 5: coins.fly(w.position + Vector2(w.size.x * (0.2 + 0.15 * i), 110), purse.get_global_rect().position + Vector2(22, 30), 8)
 
@@ -1107,6 +1146,7 @@ func _recoil(out: Dictionary) -> void:
 
 
 ## A new rank has the screen to itself for a moment. The strip has no room for that.
+var milestone: Hud.Height
 var crown: PrestigePage.Moment
 func _crown(give: Dictionary) -> void:
 	if not big or crown: return

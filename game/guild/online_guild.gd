@@ -18,7 +18,7 @@ var raw := {}; var waiting: Array = []     # what the server has said, and what 
 var q := 0; var taken := {}                # the mail that is in your save already, by its roll
 var done: Array = []                       # the last of it that the server has let go of: if it ever comes again, because the server lost a few seconds, it counts for nothing
 var knows: Array = []                      # what this server can do, see can()
-const LEVEL := 5                           # what this game understands: 2 is "owed" and "you", 3 the letter "rank", 4 the letters "patrol" and "help", 5 the reason "left_many"
+const LEVEL := 6                           # what this game understands: 2 is "owed" and "you", 3 the letter "rank", 4 the letters "patrol" and "help", 5 the reason "left_many", 6 lanterns
 const DONE := 100
 const MANY := 600                          # so much of a task the server counts at once
 var pass_ := ""        # in an account: what this device is logged in with. It takes the place of the key

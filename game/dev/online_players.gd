@@ -92,6 +92,15 @@ func raid() -> void:
 	await until(func() -> bool: return four.all(func(p: P) -> bool: return p.g().raid.is_empty() and p.g().won.get("0", 0) == 1), "the boss falls for everybody"); await turn()
 	for p: P in four: p.take(); ok(p.mail.filter(func(m: Dictionary) -> bool: return m.what == "raid").size() == 1, "%s is paid once" % p.name); p.take()
 	await turn(); ok(four.all(func(p: P) -> bool: return real.mail[p.link.me].is_empty() and p.mail.filter(func(m: Dictionary) -> bool: return m.what == "raid").size() == 1 and p.link.taken.is_empty()), "the server lets go of it when it is saved"); await same("the win")
+	var friend: P = all[1]
+	ok(a.link.can("lantern") and a.act("lantern", {floor = 8}).ok, "leave a lantern")
+	await until(func() -> bool: return friend.g().members[a.link.me].lamp == 8, "a guild mate sees it")
+	for i in 2: friend.act("light", {who = a.link.me, floor = 8})
+	await until(func() -> bool: return a.g().mail[a.link.me].any(func(m: Dictionary) -> bool: return m.what == "lantern"), "the owner gets thanks")
+	a.take(); await turn(); a.take()
+	var thanks := a.mail.filter(func(m: Dictionary) -> bool: return m.what == "lantern")
+	ok(thanks.size() == 1 and thanks[0].kind == friend.name and thanks[0].minutes == 2, "the same visitor pays once")
+	await same("lanterns")
 
 
 ## Connections that break, a server that starts again, a game that crashes.
