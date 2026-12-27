@@ -1302,8 +1302,8 @@ var milestone: Hud.Height
 var tale: Start
 func _ending() -> void:
 	var raid: Raid = game.feature("raid"); if tale or not raid.ending_due() or game.unseen >= 0 or not big or not inside or front or away_ or _shuts() or _low(get_window()): return
-	tale = Start.new(); add_child(tale); tale.z_index = 20; tale.size = size; tale.setup(game, []); tale.tells = raid.story.ending; tale.who = {name = game.me.name}; tale.open("ending"); await tale.chosen
-	raid.ended = true; _save(); var t := create_tween(); t.tween_property(tale, "modulate:a", 0.0, 0.6); await t.finished; tale.queue_free(); tale = null
+	tale = Start.new(); add_child(tale); tale.z_index = 20; tale.size = size; tale.setup(game, []); tale.tells = raid.story.ending; tale.who = {name = game.me.name}; tale.open("ending"); sound.title(true); await tale.chosen
+	raid.ended = true; _save(); sound.title(false); var t := create_tween(); t.tween_property(tale, "modulate:a", 0.0, 0.6); await t.finished; tale.queue_free(); tale = null
 
 var crown: PrestigePage.Moment
 func _crown(give: Dictionary) -> void:
