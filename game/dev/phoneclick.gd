@@ -277,6 +277,7 @@ func depths() -> void:
 	await press(main.icons.depths); await wait(0.6); ok(main.panels.kind == "depths", "The Depths have their own tab")
 	var pop: Panels = main.panels; var d: Variant = main.game.feature("depths"); var page: GDScript = load("res://ui/depths_page.gd")
 	await look("Depths new", pop); await depth_shot("new")
+	d.gift(2); d.record = 34; main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.5); depth_fits(pop); await look("Depths fresh", pop); await depth_shot("fresh"); ok(pop.find_child("Times1", true, false) == null and (pop.find_child("Loot", true, false) as Label).text.contains("new"), "a fresh climb doesn't ask for a loot run"); d.runs -= 2
 	d.gift(3); d.best = 34; d.record = 34; d.paid = range(1, 35); d.pending = {"30": 1}; main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.5); depth_fits(pop)
 	await look("Depths climb", pop); await depth_shot("climb"); ok(int(d.waiting()) >= 1, "a reward waits")
 	var pay: Button = pop.find_child("Collect", true, false); ok(pay != null, "and has a button")

@@ -142,6 +142,7 @@
 		"xp": 120,
 		"step_xp": 27,
 		"guardian_xp": 5,
+		"again": {"gold": 8},
 		"daily": {
 			"xp": 20
 		},

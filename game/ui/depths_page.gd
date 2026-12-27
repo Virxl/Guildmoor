@@ -88,11 +88,12 @@ func _climb() -> void:
 		var m: Dictionary = all[i]; var z := ZoneRow.new(d, m, i, best, told); v.add_child(z); if best / Depths.ZONE == i: here = z
 		if m.done and not m.got: z.add_collect(func() -> void: if d.collect_milestone(m.floor).ok: Phone.buzz("good"); panels.wants.emit("save", null); _keep("coin"))
 	if best >= Depths.ZONE and d.last.is_empty(): _bring.call_deferred(here)
-	var foot := Kit.col(7); add_child(foot); var most := mini(Depths.TIMES, d.runs); times = clampi(times, 0, most)
+	var foot := Kit.col(7); add_child(foot); var most := 0 if d.fresh() else mini(Depths.TIMES, d.runs); times = clampi(times, 0, most)
 	if d.record > 0:
-		_line(foot, told.loot % [d.runs, d.cap()] if d.runs <= d.cap() else told.loot_many % d.runs, 14)
-		var row := Kit.row(8); foot.add_child(row)
-		for n in Depths.TIMES + 1:
+		var have: String = told.have % [d.runs, d.cap()] if d.runs <= d.cap() else told.have_many % d.runs
+		_line(foot, (told.all_new + "\n" if d.fresh() else told.loot + " ") + have, 14).name = "Loot"
+		var row := Kit.row(8); if not d.fresh(): foot.add_child(row)
+		for n in 0 if d.fresh() else Depths.TIMES + 1:
 			var b := Kit.button(told.uses[n], "pay" if n == times else "soft", 15); b.name = "Times%d" % n; b.custom_minimum_size.y = 46; b.size_flags_horizontal = SIZE_EXPAND_FILL; b.disabled = n > most; row.add_child(b)
 			b.pressed.connect(func() -> void: times = n; _keep("tick"))
 	var go := Kit.button(told.begin, "go", 18); go.name = "Begin"; go.custom_minimum_size.y = 56; foot.add_child(go)

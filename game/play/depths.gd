@@ -68,9 +68,13 @@ func refresh() -> void:
 func gift(n: int) -> void: refresh(); runs = mini(MOST_RUNS, runs + maxi(0, n))
 func extra_pick(n: int) -> void: picks = mini(9, picks + maxi(0, n))
 func team() -> String: return guild().state().id if guild().has() else "solo"
+## Nothing cleared yet in this climb. Every floor pays by itself then, so a loot run is kept for later.
+func fresh() -> bool: return paid.is_empty()
 func begin(times := 0) -> bool:
 	refresh()
-	if not open() or times < 0 or times > TIMES or runs < times or not run.is_empty(): return false
+	if not open() or times < 0 or times > TIMES or not run.is_empty(): return false
+	if fresh(): times = 0
+	if runs < times: return false
 	runs -= times; last = {}; thanks = ""; sum.trips += 1
 	run = {at = 1, seed = "%s/%d" % [team(), day], bag = {}, gold = 0.0, found = [], note = "", start = 0, was = best,
 		relics = [], due = _perk("relic"), torch = false, times = times, vault = false, stage = "", potions = int(num.potions) + _perk("potions"),
@@ -79,7 +83,7 @@ func begin(times := 0) -> bool:
 	_arrive(); _save(); return true
 func rebuilt() -> void:
 	if not run.is_empty(): _end(words.prestige, false)
-	for k: String in pending: for i in int(pending[k]): _reward(data.milestones[int(k) / ZONE - 1], true)        # what was won and not collected yet
+	for k: String in pending: while int(pending[k]) > 0: _milestone(int(k), true)        # what was won and not collected yet
 	best = 0; paid = []; pending = {}; changed.emit()
 
 # ---- relics and rooms
@@ -493,16 +497,23 @@ func _reward(items: Dictionary, give := false) -> Array:
 				out.append(words.gem if m == "gem" and n == 1 else "%d %s" % [n, Armory.name_of(m).to_lower() if m == "gem" else Armory.name_of(m)])
 				if give: arm().give(m, n)
 	return out
+## At the highest rank a climb can be repeated without a prestige. The loot run comes with the first one, the next ones pay gold in its place.
+func _milestone(f: int, give := false) -> Array:
+	var items: Dictionary = data.milestones[f / ZONE - 1]; var k := str(f); var left := int(pending.get(k, 0))
+	var had := extra + int(best >= f) - left        # how many were collected since the last prestige
+	if left == 0 and best >= f: had -= 1            # this one is, and it still says what it was
+	if items.has("runs") and had > 0: items = num.again
+	if give: pending[k] = left - 1
+	return _reward(items, give)
 func milestones() -> Array:
 	var out := []
 	for i in data.milestones.size():
 		var f: int = (i + 1) * ZONE; var ready := int(pending.get(str(f), 0)) > 0
-		out.append({floor = f, done = best >= f or ready, got = best >= f and not ready, words = _reward(data.milestones[i])})
+		out.append({floor = f, done = best >= f or ready, got = best >= f and not ready, words = _milestone(f)})
 	return out
 func collect_milestone(f: int) -> Dictionary:
 	if not open() or not guardian(f) or f > LIMIT or int(pending.get(str(f), 0)) <= 0: return {ok = false, words = []}
-	pending[str(f)] -= 1
-	var out := _reward(data.milestones[f / ZONE - 1], true)
+	var out := _milestone(f, true)
 	_save(); return {ok = true, words = out}
 func challenges() -> Array:
 	refresh()

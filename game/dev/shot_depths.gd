@@ -1,5 +1,5 @@
 extends Control
-## The page The Depths in all its states: shot_depths.tscn -- --offscreen --save=user://shot_depths.json --phone --window=1080x2400 --dpi=420 [show=new,climb,fight,guardian,room,relic,fell,challenges,upgrades,journal]. Writes user://depths_*.png
+## The page The Depths in all its states: shot_depths.tscn -- --offscreen --save=user://shot_depths.json --phone --window=1080x2400 --dpi=420 [show=new,fresh,climb,fight,guardian,room,relic,fell,challenges,upgrades,journal]. Writes user://depths_*.png
 func wait(s: float) -> void: await get_tree().create_timer(s).timeout
 func snap(n: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("user://depths_%s.png" % n); print("SHOT ", n)
 func _ready() -> void:
@@ -9,6 +9,7 @@ func _ready() -> void:
 	(load("res://main.gd") as GDScript).set("inside", true); var main: Node = load("res://main.tscn").instantiate(); add_child(main); await wait(1.2); var d: Variant = main.game.feature("depths"); var page: GDScript = load("res://ui/depths_page.gd"); d.refresh(); main.game.rules.rank = int(a.get("rank", "5")); main.game.met.append("grown"); await wait(float(a.get("rest", "14")))        # the banners that a sudden rank brings have gone by
 	for s: String in str(a.get("show", "new,climb,fight,guardian,room,relic,fell,challenges,upgrades,journal")).split(","):
 		if s != "new" and d.record == 0: _far(d, 34)
+		if s == "fresh": d.best = 0; d.paid = []; d.pending = {}
 		page.tab = s if s in ["challenges", "upgrades", "journal"] else "climb"; d.last = {}
 		if s in ["fight", "guardian", "room", "relic", "fell"] and d.run.is_empty(): d.begin(1)
 		if s in ["fight", "guardian", "room", "relic", "fell"]: _at(d, {fight = 23, guardian = 30, room = 25, relic = 21, fell = 36}[s], s == "relic", 0 if s != "guardian" else 5)

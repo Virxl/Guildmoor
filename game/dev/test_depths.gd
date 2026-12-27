@@ -27,7 +27,7 @@ func _init() -> void:
 	ok(d.runs == 6 and d.mark("depths") and not d.mark("gear"), "six at most")
 	migrate(d); saving(game, d)
 	var trial := Trial.new(); trial.game = game
-	loot(game, trial); rooms(trial); climb(game, trial); challenges(game, trial); lanterns(game, d)
+	loot(game, trial); rooms(trial); climb(game, trial); tickets(game, trial); challenges(game, trial); lanterns(game, d)
 	trial.let_go(); game.let_go()
 	print("RESULT %d checks, %d failed" % [checks, bad])
 	quit(1 if bad else 0)
@@ -46,7 +46,7 @@ func migrate(d: Depths) -> void:
 		d.from_dict({run = bad_run, battle = {you = {}, it = {}}}); ok(d.run.is_empty(), "invalid floors and battles are dropped")
 
 func saving(game: Game, d: Depths) -> void:
-	d.reset(); d.raid().lv.assign([30, 28, 28]); ok(d.begin(1) and not d.begin() and d.runs == 0, "one ticket paid")
+	d.reset(); d.raid().lv.assign([30, 28, 28]); d.paid = [1]; ok(d.begin(1) and not d.begin() and d.runs == 0, "one ticket paid"); d.finish(); d.paid = []; d.gift(1); ok(d.begin(1) and d.runs == 1 and d.run.times == 0, "none is used while every floor is new")
 	var b := d.fight(); var power: float = b.you.power[0]
 	ok(d.act("dance").events.is_empty() and b.turn == 0 and not d.choose(0) and not d.pick("ward"), "invalid choices do nothing")
 	d.raid().lv[0] += 5; ok(d.fight() == b and b.you.power[0] > power, "same preview takes new gear")
@@ -151,6 +151,36 @@ func climb(game: Game, d: Depths) -> void:
 		ok(not d.upgrade(u.id), "upgrades stop at the cap")
 	ok(d.begin() and d.run.potions == 5 and d.run.due == 2 and d.upgrades().size() == 8, "upgrade effects")
 	d.finish()
+
+## Loot runs are used up: nothing found on a climb gives back as many as it took.
+func whole(d: Depths, n: int) -> float:
+	if not d.begin(n): return -1.0
+	var steps := 0; var had := d.sum.floors as int
+	while not d.run.is_empty() and steps < 600:
+		steps += 1
+		match d.run.stage:
+			"relic": d.pick(d.offer()[0].id)
+			"room": d.choose(0)
+			"fight": d.act(d.fight().think())
+	ok(d.last.at == 100 and d.sum.floors == had + 100, "a whole climb with %d" % n)
+	for f in range(10, 101, 10): while d.collect_milestone(f).ok: pass
+	for c: Dictionary in d.challenges(): d.collect_challenge(c.id)
+	d.from_dict(d.to_dict())
+	return d.last.gold
+func tickets(game: Game, d: Depths) -> void:
+	game.rules.rank = 4; d.reset(); d.raid().lv.assign([1600, 1500, 1500]); d.gift(2); ok(d.runs == 3, "three to begin with")
+	var left := []; while d.runs > 0 and left.size() < 12: ok(whole(d, 1) > 0.0, "a loot run pays"); left.append(d.runs)
+	print("loot runs left after each climb: ", left); ok(left == [4, 3, 2, 1, 0], "the first climb needs none, and floor 50 gives one, only once")
+	ok(not d.begin(1) and whole(d, 0) == 0.0 and d.last.bag.is_empty() and d.runs == 0, "then nothing until tomorrow")
+	d.gift(3); ok(whole(d, 3) > 0.0 and d.runs == 0, "three together give none back"); d.gift(1); d.begin(1); d.finish(); ok(d.runs == 0 and not d.begin(1), "going home doesn't give it back")
+	d.rebuilt(); d.gift(1); left = []; while d.runs > 0 and left.size() < 12: whole(d, 1); left.append(d.runs)
+	ok(left == [2, 1, 0], "a prestige brings floor 50 back once: %s" % [left])
+	game.rules.rank = 8; d.reset(); d.raid().lv.assign([9000, 9000, 9000]); d.refresh(); left = []
+	for i in 6: whole(d, mini(1, d.runs)); left.append(d.runs)
+	ok(left == [2, 2, 2, 2, 2, 2], "the highest rank gives it once as well, and new floors use none: %s" % [left])
+	d.reset(); d.refresh(); d.extra = 1; d.best = 50; d.pending = {"50": 2}; ok(d.milestones()[4].words == ["1 loot run"] and d.collect_milestone(50).words == ["1 loot run"] and d.milestones()[4].words == ["8 min of gold"], "two waiting: the first is the loot run")
+	ok(d.collect_milestone(50).words == ["8 min of gold"] and d.runs == 2 and d.milestones()[4].got and d.milestones()[4].words == ["8 min of gold"], "then gold"); d.extra = 0; ok(d.milestones()[4].words == ["1 loot run"], "a collected one still says what it was")
+	d.reset(); d.refresh(); d.best = 60; d.pending = {"50": 1}; d.rebuilt(); ok(d.runs == 2 and d.pending.is_empty(), "a prestige pays the loot run too"); d.reset()
 
 func challenges(game: Game, d: Depths) -> void:
 	d.reset(); game.skip += posmod(4 - d.today(), 7) * GuildState.DAY
