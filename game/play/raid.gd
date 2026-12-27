@@ -132,7 +132,7 @@ func damage_now() -> float: return maxf(1.0, damage() * state().open_bonus())
 ## About so many attacks of yours a raid on boss n takes, for your part of it.
 func tries(n := -1) -> float: return state().tries(strengths(), target() if n < 0 else n) if state() else 0.0
 ## Your attack does as much as a single one may: more training adds nothing against this boss.
-func at_most() -> bool: var g := state(); return phase() == "fight" and damage() >= GuildState.most_damage(g.raid.n, g.raid_level()) * 0.999
+func at_most() -> bool: var g := state(); return phase() == "fight" and g.at_most(strengths())
 ## What more points in one strength add to an attack on the boss of this raid, or the next one: 0.05 is 5%.
 func gain(bar: int, many: int) -> float:
 	var x := strengths(); var was := GuildState.damage_of(x, target()); x[bar] = have(bar, many); return GuildState.damage_of(x, target()) / was - 1.0 if was > 0.0 else 0.0

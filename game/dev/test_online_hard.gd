@@ -100,7 +100,7 @@ func ranking() -> void:
 
 ## A 0.14 game forgets what it has taken when it leaves. What was sent and not confirmed comes once more, not for ever, and what never arrived is not lost.
 func older() -> void:
-	var a := hi("inn-000001", "Ina"); s._create(a, {name = "The Inn"}.merged(who("Ina")), s.now()); var o := hi("older-0001", "Olaf", 1); var into := func() -> void: s.clans[a.clan].g.barred.clear(); s._join(o, {id = a.clan}.merged(who("Olaf")), s.now())
+	var a := hi("inn-000001", "Ina"); s._create(a, {name = "The Inn"}.merged(who("Ina")), s.now()); var o := hi("older-0001", "Olaf", 1); var into := func() -> void: s.clans[a.clan].g.barred.clear(); s.players["older-0001"].erase("left"); s._join(o, {id = a.clan}.merged(who("Olaf")), s.now())
 	into.call(); var r := letter("older-0001", 60.0); ok(gets(o) == [r], "sent"); act(a, "remove", {who = "older-0001"}); into.call(); ok(gets(o) == [r], "it may not have arrived: it comes once more"); act(o, "leave"); for i in 4: into.call(); ok(gets(o).is_empty(), "but only once"); act(o, "leave")
 	into.call(); r = letter("older-0001", 61.0); act(o, "leave"); for i in 3: down(); boot(); a = hi("inn-000001", "Ina"); o = hi("older-0001", "Olaf", 1)
 	ok(s.players["older-0001"].mail.size() == 1, "what was never sent waits"); into.call(); ok(gets(o) == [r], "and comes"); act(o, "take", {rolls = [r]}); act(o, "leave"); into.call(); ok(gets(o).is_empty() and not s.players["older-0001"].has("again"), "confirmed, it is done")

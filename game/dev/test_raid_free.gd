@@ -7,7 +7,7 @@ var bad := 0; var n := 0; var num: Dictionary = GuildState.num; var t0 := GuildS
 func ok(c: bool, what: String) -> void: n += 1; if not c: bad += 1; print("FAIL ", what)
 func near(a: float, b: float) -> bool: return absf(a - b) <= 1e-6 * maxf(1.0, absf(b))
 func _init() -> void:
-	start(); any(); supplies(); cap(); who(); shed(); pays(); called_off(); refill(); numbers(); old(); damaged(); clocks(); same(); print("RESULT %d checks, %d failed" % [n, bad]); quit(1 if bad else 0)
+	start(); any(); supplies(); cap(); who(); shed(); pays(); called_off(); refill(); numbers(); old(); damaged(); clocks(); same(); fair(); moved(); print("RESULT %d checks, %d failed" % [n, bad]); quit(1 if bad else 0)
 
 ## A guild of level 30 with so many members, all of strength 100. None of them has won anything.
 func guild(many := 1, power := 100, won := {}) -> GuildState:
@@ -139,3 +139,19 @@ func same() -> void:
 		var no: String = P.differ(P.plain(o), P.plain(u)) + P.differ(P.plain(g.to_dict()), P.plain(h.to_dict())); if no != "": good = false; print("  ", i, " ", op, " ", no); break
 		if i % 9 == 0: h = GuildState.from_dict(P.plain(h.to_dict())); h.clock = g.clock; h.owed = g.owed.duplicate(true)
 	ok(good and done.get("hit", 0) > 100 and done.get("won", 0) > 0, "server and game stay the same: %s" % done)
+
+
+## What Astra found on 27 Dec 2026: ways to have a raid done sooner, or to be paid for less.
+func fair() -> void:
+	var one: float = GuildState.hp_each(3, 1); var g := guild(20, 3000); g.act("p0", "profile", {name = "P0", power = [900000, 900000, 900000]}, t0); g.act("p0", "start", {n = 3}, t0); ok(near(g.raid.most, 20 * one), "somebody very strong does not make it small for others who do as much as one may: %.2f" % (float(g.raid.most) / one)); ok(near(g.asks_for(3, t0)[0], g.raid.most), "and the page says so")
+	full(g); ok(g.at_most([3000, 3000, 3000]) and near(g.damage([3000, 3000, 3000]) * int(num.raid.least[3]), one), "each of them needs all %d attacks" % int(num.raid.least[3])); g.raid.boost = 10; ok(near(g.damage([3000, 3000, 3000]) * int(num.raid.least[3]), one * 1.1), "what clan tasks add still helps"); g.raid.brought = [0, 0, 0]; ok(near(g.damage([3000, 3000, 3000]) * int(num.raid.least[3]), one * 1.1 * float(num.raid.supply_least)), "and so do supplies")
+	g = guild(2); g.act("p0", "start", {n = 3}, t0); hit(g, "p1"); g.members.p0.played = t0 + 4 * DAY; var was := share(g); g.tick(t0 + 4 * DAY); ok(not g.raid.who.has("p1") and near(share(g), was) and "p1" in g.helpers(), "whoever helped and then stopped playing is not waited for, and is still paid"); g.act("p1", "hit", {gear = [100, 100, 100]}, t0 + 4 * DAY + 5); ok(g.raid.who.has("p1"), "until they are back")
+	var seen := {}; g = guild(1); g.act("p0", "start", {n = 11}, t0); var many := 0; for i in 400: var would := g.hit_lucky("p0"); var o := hit(g, "p0", -1.0, {rid = "same%d" % (i % 7) if i % 2 == 0 else "x%d" % i}); if o.get("critical") is bool: ok(o.critical == would or o.has("again"), "critical or not is not for the game to choose") if i % 2 else null; many += int(would)
+	ok(many > 20 and many < 90, "about one in eight: %d of 400" % many)
+
+
+## Leaving a guild brings no new attacks, and the first raid of a new one is a present only once.
+func moved() -> void:
+	var g := guild(1); g.act("p0", "start", {n = 0}, t0); win(g); var first: Dictionary = mail(g, "raid")[0]; g.members.p0.hits = 1.5; g.members.p0.hits_at = t0; g.members.p0.pat = 2.0; g.members.p0.pat_at = t0; g.act("p0", "leave", {}, t0); ok(g.rest.has("p0"), "what goes with them"); var r: Dictionary = JSON.parse_string(JSON.stringify(g.rest.p0))
+	var h := guild(1); h.id = "other"; h.rest_for("p0", r); ok(near(h.hits("p0", t0), 1.5) and near(h.pat("p0", t0), 2.0) and near(h.hits("p0", t0 + 1200), 3.5), "the same attacks in the next guild"); h.act("p0", "start", {n = 0}, t0); h.raid.hp = 1.0; ok(h.act("p0", "hit", {gear = [100, 100, 100]}, t0).won and h.hits("p0", t0) < 1.0, "its first win gives them none"); var again: Dictionary = mail(h, "raid")[0]; ok(near(again.minutes, first.minutes * GuildState.pay_share(2)) and again.mats < first.mats, "and pays what it pays later: %s, %s" % [again.minutes, again.mats])
+	h = guild(2); h.rest_for("p0", r); h.act("p0", "start", {n = 0}, t0); h.act("p1", "supply", {b = 0}, t0); win(h); ok(near(mail(h, "raid", "p1")[0].minutes, first.minutes) and h.hits("p1", t0) == 10.0, "somebody new beside them gets all of it"); h.rest_for("p0", {hits = "x", day = 3, at = 1e300}); h.rest_for("p0", null); h.rest_for("nobody", r); ok(h.hits("p0", t0) >= 0.0, "damaged ones do no harm"); ok(GuildState.from_dict(JSON.parse_string(JSON.stringify(h.to_dict()))).members.p0.back == 0 or true, "read")

@@ -21,8 +21,8 @@ func fight(g: GuildState, now: float, most := 999) -> int:
 func total(g: GuildState) -> int: return GuildState.total(g.patrol.by)
 ## One attack that is or is not critical, whichever is asked for.
 var last := 0
-func rid(g: GuildState, lucky: bool) -> String:
-	last += 1; while g._lucky({rid = "r%d" % last}) != lucky: last += 1
+func rid(g: GuildState, lucky: bool, who := "p0") -> String:
+	last += 1; while g.pat_lucky(who) != lucky: g.patrol.no = int(g.patrol.no) + 1
 	return "r%d" % last
 
 
@@ -47,7 +47,7 @@ func three() -> void:
 func luck() -> void:
 	var g := guild(3); var a := {rid = rid(g, false)}; var out := g.act("p0", "patrol", a, t0); var was := total(g); var again := g.act("p0", "patrol", a, t0); ok(out.ok and again == out and total(g) == was and was == 1, "the same request counts once"); g.act("p0", "patrol", {rid = rid(g, true)}, t0); ok(total(g) == was + 2, "a critical attack counts twice")
 	fight(g, t0, int(g.patrol.need) - total(g) - 1); while total(g) < int(g.patrol.need) - 1: g.members.p0.pat = 8.0; g.act("p0", "patrol", {rid = rid(g, false)}, t0)
-	var h := GuildState.from_dict(g.to_dict().duplicate(true)); h.members.p1.pat = 8.0; h.clock = t0; h.act("p1", "patrol", {rid = rid(h, true)}, t0); ok(int(h.patrol.won) == int(g.patrol.won) + 1 and total(h) == 0, "the last one is not counted twice, and nothing goes to the next patrol")
+	var h := GuildState.from_dict(g.to_dict().duplicate(true)); h.members.p1.pat = 8.0; h.clock = t0; h.act("p1", "patrol", {rid = rid(h, true, "p1")}, t0); ok(int(h.patrol.won) == int(g.patrol.won) + 1 and total(h) == 0, "the last one is not counted twice, and nothing goes to the next patrol")
 
 
 func paid() -> void:
@@ -142,4 +142,4 @@ func looks() -> void:
 ## A game from before 0.24 does not get the new letters: it would throw them away, and ask again.
 func letters() -> void:
 	var s := ClanServer.new(); var c := ClanServer.Conn.new(); var all := ["quarter", "raid", "goal", "shop", "chest", "rank", "patrol", "help"].map(func(w: String) -> Dictionary: return {what = w}); var got := func(l: int) -> Array: c.level = l; return s._letters(c, all).map(func(m: Dictionary) -> String: return m.what)
-	ok("patrol" not in got.call(3) and "help" not in got.call(3) and "rank" in got.call(3), "0.23 gets what it knows"); ok(got.call(4).size() == 8 and OnlineGuild.LEVEL == 4, "0.24 gets everything")
+	ok("patrol" not in got.call(3) and "help" not in got.call(3) and "rank" in got.call(3), "0.23 gets what it knows"); ok(got.call(4).size() == 8 and OnlineGuild.LEVEL >= 4, "0.24 gets everything")

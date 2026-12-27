@@ -17,6 +17,7 @@ const SINCE := {"rank": 3, "patrol": 4, "help": 4}        # letters a game only 
 const QUIET_CLAN := 1209600.0              # a clan nobody has played in for two weeks is not offered to anybody
 const REASONS: Array[String] = ["hate", "spam", "name", "other"]
 const REPORT_LINES := 20
+const MOST_LEFT := 3                       # guilds somebody can leave in a day and still join or found another
 const HAD := 200                           # so many rewards are remembered for each player
 const MOST_MOVED := 100000                 # letters in a clan that somebody brings
 const FILTER := preload("res://server/word_filter.gd")
@@ -217,10 +218,11 @@ func _take_in(g: GuildState, new_ := true) -> Clan: g.keep(); var k := Clan.new(
 ## After every change: who belongs to it now, who has asked and who is invited, and that it has to be saved.
 func _touched(k: Clan) -> void:
 	for x: String in k.g.owed: _owe(x, k.g.owed[x])
-	k.g.owed.clear(); if k.version == k.g.version: return
+	for x: String in k.g.rest: if players.has(x): _rests(x, k.g.rest[x])
+	k.g.rest.clear(); k.g.owed.clear(); if k.version == k.g.version: return
 	k.last = k.g.members.values().reduce(func(a: float, m: Dictionary) -> float: return maxf(a, float(m.seen)), 0.0); k.version = k.g.version; k.dirty = true; var id := k.g.id; var m := k.g.members
 	for x: String in k.had: if not m.has(x) and players.has(x) and players[x].clan == id: _chests_of(k, x); players[x].clan = ""; _gone(x); _move(x, "")
-	for x: String in m: if not k.had.has(x) and players.has(x): _chests_for(k, x); players[x].clan = id; _move(x, id); _forget(x, id)
+	for x: String in m: if not k.had.has(x) and players.has(x): _chests_for(k, x); _rest_for(k, x); players[x].clan = id; _move(x, id); _forget(x, id)
 	k.had = {}; for x: String in m: k.had[x] = true
 	var l := str([k.g.asked.keys(), k.g.invited.keys()]); if l != k.lists: k.lists = l; _match(asked, k.g.asked, id); _match(called, k.g.invited, id)
 	var by := {}; for x: String in k.g.invited: by[x] = str([k.g.invited[x].by_id, k.g.invited[x].by])
@@ -231,6 +233,13 @@ func _chests_of(k: Clan, x: String) -> void:
 	var n := int(k.g.chest.took.get(x, 0)); if n > 0: players[x].chests = {week = k.g.week, n = n}; players_dirty = true
 func _chests_for(k: Clan, x: String) -> void:
 	var h: Variant = players[x].get("chests"); if h is Dictionary and int(h.week) == k.g.week and int(h.n) > int(k.g.chest.took.get(x, 0)): k.g.chest.took[x] = int(h.n); k.dirty = true
+## Their attacks go with them too, or changing the guild would bring new ones. And nobody changes it all day long.
+func _rests(x: String, r: Dictionary) -> void:
+	var p: Dictionary = players[x]; var day := floori(now() / 86400.0); if r.has("left"): p.left = {day = day, n = _left(x) + 1}        # not whoever was removed
+	p.rest = r; players_dirty = true
+func _rest_for(k: Clan, x: String) -> void: if players[x].has("rest"): k.g.rest_for(x, players[x].rest); players[x].erase("rest"); players_dirty = true; k.dirty = true
+## So many guilds they have left today.
+func _left(x: String) -> int: var l: Variant = players[x].get("left"); return int(l.n) if l is Dictionary and int(l.day) == floori(now() / 86400.0) else 0
 func _move(x: String, to: String) -> void: if here.has(x): var c: Conn = here[x]; c.clan = to; c.sent = 0; c.mail = ""; c.owes = true
 ## Whoever has a clan now no longer asks others.
 func _forget(x: String, but: String) -> void:
@@ -329,6 +338,7 @@ func _act(c: Conn, m: Dictionary, t: float) -> void:
 func _create(c: Conn, m: Dictionary, t: float) -> String:
 	if c.clan != "": return "already"
 	if float(players[c.who].get("silent", 0.0)) > t: return "silenced"
+	if _left(c.who) >= MOST_LEFT: return "left_many" if c.level > 4 else "slow"
 	if clans.size() >= 100000: return "busy"
 	var p: Dictionary = players[c.who]; var g: GuildState
 	if m.get("clan") is Dictionary:        # a clan from before it was online. It has one member, and a player can bring one
@@ -357,6 +367,7 @@ func _create(c: Conn, m: Dictionary, t: float) -> String:
 func _outside(c: Conn, m: Dictionary, op: String, t: float) -> String:
 	var id := str(m.get("id", "")); if not clans.has(id): return "not_there"
 	if c.clan != "": return "already"
+	if op in ["join", "ask"] and _left(c.who) >= MOST_LEFT: return "left_many" if c.level > 4 else "slow"
 	if op == "ask" and asked.get(c.who, {}).size() >= 5: for x: String in asked[c.who].keys(): clans[x].g.tick(t); _touched(clans[x])        # old ones end
 	if op == "ask" and asked.get(c.who, {}).size() >= 5: return "asked_many"
 	var k: Clan = clans[id]; var out := k.g.act(c.who, op, _who(c.who, m.get("profile")), t); _touched(k); return "" if out.ok else str(out.why)
