@@ -6,7 +6,7 @@ func json(v: Variant) -> Variant: return JSON.parse_string(JSON.stringify(v, "",
 var s: GuildState; var t := 1.0e6; const GEAR := [40, 60, 50]
 func who(i: int, role: int) -> Dictionary: return {name = "Player %d" % i, role = role, look = {}, room = 0}
 ## A guild in the middle of a fight against boss b, with one member of each of these classes.
-func fight(roles: Array, b := 1) -> void:
+func fight(roles: Array, b := 4) -> void:
 	s = GuildState.found("p0", who(0, roles[0]), "Iron Wolves", 3, 2, t); for i in range(1, roles.size()): s.act("p%d" % i, "join", who(i, roles[i]), t)
 	s.renown = 100000; s.won["0"] = 1; s.act("p0", "start", {n = b}, t); for i in 3: s._bring("p0", i, 9999, t)
 	s.raid.hp = 1e15; s.raid.most = 1e15; for x: String in s.members: s.members[x].extra = 20
