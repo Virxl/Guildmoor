@@ -162,8 +162,9 @@ func attack(how := "") -> Dictionary:
 		battle.it.hp = float(out.damage) + (0.0 if out.won else float(state().raid.hp))
 		var used := str(out.get("how", ""))
 		_turn("skill" if used == "skill" else "attack", out.damage)
-		events[0].crit = out.critical
-		if used == "spot": events[0].what = "spot"
+		if not events.is_empty():
+			events[0].crit = out.critical
+			if used == "spot": events[0].what = "spot"
 	if out.ok and out.won and game.road.size() > had: out.entry = game.road[-1]
 	return out
 
@@ -184,6 +185,8 @@ func skill_every() -> int: return state().skill_every(guild().link.me) if guild(
 ## The guild owns the boss's health. It never mends or resists an attack here.
 class Battle extends Fight:
 	var pattern := []
+	var full := CHARGE        # attacks until your skill is ready: the guild rules say how many, and a talent changes it
+	func can(move: String) -> bool: return super(move) if move != "skill" else on() and you.charge >= full
 	func plan() -> Dictionary:
 		var p: Array = pattern[turn % pattern.size()]
 		var n := roundf(it.blow * float(p[1]) * (1.0 + 0.35 * it.rage))
@@ -222,7 +225,7 @@ func fighter() -> Battle:
 	else:
 		a.venom = battle.you.venom; a.bite = minf(battle.you.bite, a.most); b.rage = battle.it.rage
 		battle.you = a; battle.it = b
-	a.hp = maxf(0.0 if resting else 1.0, roundf(health * a.most)); battle.pattern = num.plans[n]
+	a.hp = maxf(0.0 if resting else 1.0, roundf(health * a.most)); battle.pattern = num.plans[n]; battle.full = skill_every()
 	return battle
 
 func guard() -> Array:

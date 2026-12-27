@@ -9,7 +9,7 @@ func make(role: int) -> Game:
 	var who := g.me.duplicate(); who.name = "Rowan"; who.role = role; g.begin(who); return g
 
 func _init() -> void:
-	for role in 3: _role(role)
+	for role in 3: _role(role); for k in [-1, 0, 1]: for luck in [-1, 1]: _raid(role, k, luck)
 	_stars()
 	print("RESULT %d checks, %d failed" % [n, bad]); quit(int(bad > 0))
 
@@ -90,3 +90,13 @@ func _stars() -> void:
 	r.renewals = 200; ok(p.can_wealth() and p.can_spend(), "then income"); var left := p.left(); x = p.rate_factor(0); ok(p.more_wealth() and p.more_wealth() and p.left() == left - 10, "ten points"); ok(is_equal_approx(p.rate_factor(0) / x, 1.1), "ten percent")
 	var q := p.to_dict().duplicate(true); p.from_dict(q); ok(p.wealth == 2, "kept"); p.levels.wide = 0; q = p.to_dict().duplicate(true); p.from_dict(q); ok(p.wealth == 0, "not without the perks")
 	g.let_go(); h.let_go()
+
+## A whole raid with the talents about the skill, played as the Raid page does it.
+func _raid(role: int, k: int, luck: int) -> void:
+	var g := make(role); var t: Talents = g.feature("talents"); var raid: Raid = g.feature("raid"); var gl: Guild = g.feature("guild"); var what := "class %d, picks %d %d" % [role, k, luck]
+	g.met.append("grown"); g.rules.lv[0] = 20; g.boosts(); t.xp = 60000; t.picks.assign([-1, k, luck, -1, -1, -1]); ok(gl.create("Iron Wolves", 1, 1) and raid.start(3 if gl.state().level() >= 4 else 0), what + ": a raid"); ok(raid.picks() == [k, luck], what + ": the talents count")
+	gl.state().raid.hp = 1e9; gl.state().raid.most = 1e9; var every := 3 if k == 0 else 5; ok(raid.skill_every() == every, what + ": ready after %d" % every); var used := 0
+	for i in 24:
+		g.skip += 700.0; g.visit(); if raid.knocked_out(): raid.health = 1.0; raid.resting = false
+		var how := "skill" if raid.skill_ready() else ""; var out := raid.attack(how); ok(out.get("ok", false) and str(out.how) == how and not raid.events.is_empty() and raid.events[0].what == ("skill" if how else "attack"), what + ": attack %d" % i); used += int(how != "")
+	ok(used == 24 / (every + 1), what + ": %d skills" % used); g.let_go()
