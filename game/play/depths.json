@@ -1,30 +1,183 @@
 {
-	"about": "The Depths. zones: ten floors each, then a guardian; after the last zone they begin again. rule: what is different there, the code is in depths.gd under the same id. kinds: who lives there, guard: who waits on the tenth floor. relics: one is picked at the start and after each guardian, they last for that descent. floor: the guardian that has to fall before it can turn up, 0 is from the start.",
+	"about": "The Depths. A choice on floors ending in 5 and a guardian on each tenth. Relics last until the run ends. Floor is the best ever needed to find one. Targets are the three strengths added together at the end of each rank.",
 	"zones": [
-		{"id": "cellar", "name": "Old Cellars", "rule": "Nothing strange here yet.", "guard": "Cellar Chief", "kind": "goblin", "kinds": ["goblin", "spider"], "wall": "3a3550", "stone": "5b5470", "tint": "e0b26a"},
-		{"id": "flood", "name": "Flooded Halls", "rule": "Springs give 1 more heart.", "guard": "Drowned Serpent", "kind": "serpent", "kinds": ["serpent", "goblin"], "wall": "1f4255", "stone": "3f6c7c", "tint": "81e9e0"},
-		{"id": "roots", "name": "Root Maze", "rule": "Shafts cost nothing.", "guard": "Web Mother", "kind": "spider", "kinds": ["spider", "troll"], "wall": "2c4032", "stone": "587050", "tint": "b5d879"},
-		{"id": "bones", "name": "Bone Vaults", "rule": "Doors with materials hold 1 more.", "guard": "Bone Warden", "kind": "skeleton", "kinds": ["skeleton", "spider"], "wall": "413c48", "stone": "79717a", "tint": "eadfc4"},
-		{"id": "forge", "name": "Ember Forge", "rule": "Doors for 3 hearts pay 50% more.", "guard": "Forge Troll", "kind": "troll", "kinds": ["troll", "goblin"], "wall": "4d2a2b", "stone": "7d4a3e", "tint": "ff9a5c"},
-		{"id": "dark", "name": "Starless Deep", "rule": "You cannot see what lies ahead.", "guard": "Blind Dragon", "kind": "dragon", "kinds": ["dragon", "skeleton"], "wall": "1b1a30", "stone": "3b3857", "tint": "b7a2f2"}
+		{"id": "cellar", "name": "Old Cellars", "guard": "Cellar Chief", "kind": "goblin", "kinds": ["goblin", "spider"], "wall": "3a3550", "stone": "5b5470", "tint": "e0b26a"},
+		{"id": "flood", "name": "Flooded Halls", "guard": "Drowned Serpent", "kind": "serpent", "kinds": ["serpent", "goblin"], "wall": "1f4255", "stone": "3f6c7c", "tint": "81e9e0"},
+		{"id": "roots", "name": "Root Maze", "guard": "Web Mother", "kind": "spider", "kinds": ["spider", "troll"], "wall": "2c4032", "stone": "587050", "tint": "b5d879"},
+		{"id": "bones", "name": "Bone Vaults", "guard": "Bone Warden", "kind": "skeleton", "kinds": ["skeleton", "spider"], "wall": "413c48", "stone": "79717a", "tint": "eadfc4"},
+		{"id": "forge", "name": "Ember Forge", "guard": "Forge Troll", "kind": "troll", "kinds": ["troll", "goblin"], "wall": "4d2a2b", "stone": "7d4a3e", "tint": "ff9a5c"},
+		{"id": "dark", "name": "Starless Deep", "guard": "Blind Dragon", "kind": "dragon", "kinds": ["dragon", "skeleton"], "wall": "1b1a30", "stone": "3b3857", "tint": "b7a2f2"},
+		{"id": "ice", "name": "Frozen Stair", "guard": "Frost Fang", "kind": "serpent", "kinds": ["serpent", "troll"], "wall": "233755", "stone": "536c90", "tint": "9ae6ff"},
+		{"id": "mine", "name": "Hollow Mines", "guard": "Pit Captain", "kind": "goblin", "kinds": ["goblin", "skeleton"], "wall": "352e29", "stone": "685849", "tint": "ffcb80"},
+		{"id": "silk", "name": "Silken Court", "guard": "Silk Queen", "kind": "spider", "kinds": ["spider", "serpent"], "wall": "412938", "stone": "71435d", "tint": "f6a6cb"},
+		{"id": "throne", "name": "Sunken Throne", "guard": "Cinder King", "kind": "dragon", "kinds": ["dragon", "troll"], "wall": "301b27", "stone": "623443", "tint": "ffc18a"}
 	],
 	"relics": [
-		{"id": "whetstone", "name": "Whetstone", "text": "Doors weak to Attack cost 1 heart less.", "floor": 0},
-		{"id": "prism", "name": "Prism", "text": "Doors weak to Magic cost 1 heart less.", "floor": 0},
-		{"id": "ward", "name": "Iron ward", "text": "Doors weak to Defense cost 1 heart less.", "floor": 0},
-		{"id": "purse", "name": "Deep purse", "text": "Doors with gold pay 50% more.", "floor": 0},
-		{"id": "satchel", "name": "Satchel", "text": "Doors with materials hold 1 more.", "floor": 0},
-		{"id": "flask", "name": "Flask", "text": "Springs give 2 more hearts.", "floor": 10},
-		{"id": "crowbar", "name": "Crowbar", "text": "Vaults cost 2 hearts less.", "floor": 20},
-		{"id": "torch", "name": "Last torch", "text": "Once per run, get 3 hearts when you can't afford a door.", "floor": 30},
-		{"id": "heart", "name": "Second heart", "text": "You have 12 hearts instead of 10.", "floor": 40},
-		{"id": "map", "name": "Old map", "text": "Every third floor costs 1 heart less, and you see the next floor.", "floor": 50},
-		{"id": "crown", "name": "Broken crown", "text": "Guardians cost 1 heart less.", "floor": 60}
+		{"id": "whetstone", "name": "Whetstone", "text": "Attack deals 6% more damage.", "floor": 0},
+		{"id": "prism", "name": "Prism", "text": "Magic deals 8% more damage.", "floor": 0},
+		{"id": "ward", "name": "Iron ward", "text": "Guard counters deal 25% more damage.", "floor": 0},
+		{"id": "purse", "name": "Deep purse", "text": "Find 25% more gold.", "floor": 0},
+		{"id": "satchel", "name": "Satchel", "text": "Find 1 extra material every third time.", "floor": 0},
+		{"id": "flask", "name": "Flask", "text": "Rest restores 8% more of your health.", "floor": 10},
+		{"id": "crowbar", "name": "Crowbar", "text": "Vault foes have half as much health.", "floor": 20},
+		{"id": "torch", "name": "Last torch", "text": "Survive one fatal blow with 15% health.", "floor": 30},
+		{"id": "heart", "name": "Second heart", "text": "Gain 10% more health.", "floor": 40},
+		{"id": "map", "name": "Old map", "text": "Heal 2% after every third floor.", "floor": 50},
+		{"id": "crown", "name": "Broken crown", "text": "Guardians hit 25% less hard.", "floor": 60}
 	],
 	"words": {
 		"title": "The Depths",
-		"how": ["You have 10 hearts. Each door costs hearts, and pricier doors pay more.", "You keep what you find. The run ends when you can't afford a door.", "There's a guardian every 10 floors. Beat it once to start below it next time."],
-		"kinds": {"spring": "Spring", "vault": "Vault", "trader": "Trader", "shaft": "Shaft", "guardian": "Guardian"},
-		"weak": ["Attack", "Magic", "Defense"]
+		"how": [
+			"Start at floor 1. Keep everything you find, even if you fall.",
+			"New floors always pay. Spend a loot run to get paid on repeat floors too.",
+			"Rest between fights to recover all your health in 12 hours.",
+			"Each day, push past your best floor that day to earn more Delver XP."
+		],
+		"foes": {
+			"goblin": "Goblin",
+			"spider": "Cave spider",
+			"serpent": "Serpent",
+			"troll": "Troll",
+			"skeleton": "Skeleton",
+			"dragon": "Dragon"
+		},
+		"home": "Went home",
+		"fell": "Fell on floor %d",
+		"won": "Cleared floor 100",
+		"prestige": "Prestiged",
+		"torch": "The last torch saved you.",
+		"your": "Your",
+		"lamp": "%s lantern healed you for %d.",
+		"gold": "%d min of gold",
+		"xp": "%d Delver XP",
+		"point": "1 Delver point",
+		"runs": "1 loot run",
+		"heal": "Recovered %d health.",
+		"shaft": "Skipped floor %d.",
+		"vault": "Vault guard (%s)"
+	},
+	"rooms": [
+		{"kind": "rest", "name": "Rest", "text": "Recover %d%% of your health."},
+		{"kind": "trader", "name": "Trader", "text": "Choose a relic."},
+		{"kind": "vault", "name": "Vault", "text": "Fight a tougher foe for triple loot."},
+		{"kind": "shaft", "name": "Shaft", "text": "Skip the next fight."},
+		{"kind": "supply", "name": "Supplies", "text": "Take a potion."}
+	],
+	"upgrades": [
+		{"id": "health", "name": "Endurance", "text": "Gain 3% more health.", "most": 6},
+		{"id": "potions", "name": "Belt", "text": "Start with 1 more potion.", "most": 2},
+		{"id": "relic", "name": "Keepsake", "text": "Choose 1 more relic at the start.", "most": 2},
+		{"id": "guard", "name": "Riposte", "text": "Guard counters deal 5% more damage.", "most": 5},
+		{"id": "charge", "name": "Focus", "text": "Start guardian fights with 1 more charge.", "most": 4},
+		{"id": "loot", "name": "Prospector", "text": "Find 5% more gold.", "most": 6},
+		{"id": "heal", "name": "Recovery", "text": "Heal 1% more after guardians.", "most": 5},
+		{"id": "attack", "name": "Training", "text": "Attack and Magic deal 1% more damage.", "most": 6}
+	],
+	"challenges": [
+		{"id": "wins", "text": "Win 10 fights.", "of": 10},
+		{"id": "dry", "text": "Beat a guardian without a potion.", "of": 1},
+		{"id": "clean", "text": "Win without taking damage.", "of": 1},
+		{"id": "skill", "text": "Finish 3 fights with your class skill.", "of": 3},
+		{"id": "magic", "text": "Finish 5 fights with Magic.", "of": 5},
+		{"id": "attack", "text": "Finish 5 fights with Attack.", "of": 5},
+		{"id": "guard", "text": "Block 5 blows.", "of": 5},
+		{"id": "quick", "text": "Win 4 fights in one turn each.", "of": 4},
+		{"id": "boss", "text": "Beat 2 guardians.", "of": 2},
+		{"id": "relic", "text": "Pick 2 relics.", "of": 2},
+		{"id": "weak", "text": "Hit a weakness 10 times.", "of": 10},
+		{"id": "high", "text": "Clear floor 25.", "of": 1},
+		{"id": "crit", "text": "Land 5 critical hits.", "of": 5}
+	],
+	"weekly": [
+		{"id": "hunt", "text": "Win 180 fights.", "of": 180},
+		{"id": "kings", "text": "Beat 15 guardians.", "of": 15},
+		{"id": "steady", "text": "Beat 12 guardians without a potion.", "of": 12},
+		{"id": "master", "text": "Finish 15 fights with your class skill.", "of": 15}
+	],
+	"milestones": [
+		{"gold": 5},
+		{"mats": 3},
+		{"gem": 1},
+		{"rare": 1},
+		{"runs": 1},
+		{"gold": 8},
+		{"mats": 4},
+		{"gem": 2},
+		{"rare": 2},
+		{"point": 1}
+	],
+	"numbers": {
+		"targets": [
+			150,
+			205,
+			270,
+			350,
+			426,
+			521,
+			628,
+			756,
+			840,
+			906,
+			975
+		],
+		"opening": 417,
+		"step": 69,
+		"early": 0.62,
+		"weak": 0.35,
+		"hp": 0.36,
+		"rise": 1.94,
+		"blow": 0.052,
+		"guardian": 1.65,
+		"vault": 1.45,
+		"potions": 3,
+		"heal": 0.16,
+		"rest": 0.16,
+		"lantern": 0.1,
+		"hours": 12,
+		"xp": 120,
+		"step_xp": 27,
+		"guardian_xp": 5,
+		"daily": {
+			"xp": 20
+		},
+		"weekly": {
+			"xp": 100,
+			"gem": 1
+		},
+		"gold": [
+			0.83,
+			0.3,
+			0.2
+		],
+		"mats": [
+			5,
+			10,
+			17
+		],
+		"base_hit": 0.65,
+		"hit_rise": 0.007,
+		"focus": 0.6,
+		"vault_loot": 3,
+		"relic": {
+			"whetstone": 0.06,
+			"prism": 0.08,
+			"ward": 0.25,
+			"purse": 0.25,
+			"satchel": 3,
+			"flask": 0.08,
+			"crowbar": 0.5,
+			"torch": 0.15,
+			"heart": 0.1,
+			"map": 0.02,
+			"crown": 0.75
+		},
+		"perk": {
+			"health": 0.03,
+			"guard": 0.05,
+			"loot": 0.05,
+			"heal": 0.01,
+			"attack": 0.01
+		},
+		"first_blow": 0.0505
 	}
 }

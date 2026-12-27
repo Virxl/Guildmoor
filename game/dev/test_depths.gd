@@ -7,50 +7,174 @@ func ok(test: bool, message: String) -> void:
 	checks += 1
 	if not test: bad += 1; print("FAIL ", message)
 
+class Trial extends Depths:
+	func _save() -> void: pass
+
 func _init() -> void:
 	var game := Game.new(data); game.reset(); game.made = true; game.me.name = "Wren"
 	game.path = "user://depths_test.json"; game.met.append("grown")
-	game.rules.lv[0] = 50; game.boosts()
+	game.rules.lv[0] = 50; game.rules.rank = 4; game.boosts()
 	var d: Depths = game.feature("depths")
 	for i in 2:
 		ok(not d.open() and not d.begin(), "locked before the second boss")
 		game.road.append({n = i, star = 1, cash = 50, bags = 0, at = game.now(), first = true, part = 1.0, drops = []})
-	d.refresh(); ok(d.open() and d.runs == 1, "one descent on unlocking")
+	d.refresh(); ok(d.open() and d.runs == 1, "one loot run on unlocking")
 	game.skip += 12 * GuildState.DAY; d.refresh()
-	ok(d.runs == 6, "six at most")
-	d.raid().lv.assign([100, 100, 100])
-	ok(d.begin() and not d.begin() and d.runs == 5, "entry spent once")
-	ok(d.offer().size() == 3 and not d.enter(0) and not d.pick("crown") and not d.pick("nothing"), "first a relic, only one of those on offer")
-	var offer := d.offer(); ok(d.offer() == offer and d.pick(offer[0].id) and d.has(offer[0].id) and d.offer().is_empty(), "one relic")
-	var first := d.doors(); var seed_: String = d.run.seed; rooms(d)
-	ok(d.enter(first.map(func(q: Dictionary) -> int: return q.cost).find(0) if first.any(func(q: Dictionary) -> bool: return q.cost == 0) else 0) and d.record == 1 and d.run.hearts >= 7, "first door")
-	var before := d.doors(); var bag := JSON.stringify(d.run.bag); var money := float(d.run.gold)
-	ok(game.save(), "save in a room")
-	var copy := Game.new(data); copy.path = game.path
-	ok(copy.load_save(), "real save loads")
-	var other: Depths = copy.feature("depths")
-	ok(JSON.stringify(other.doors()) == JSON.stringify(before) and JSON.stringify(other.run.bag) == bag and is_equal_approx(other.run.gold, money) and other.run.relics == d.run.relics, "same doors, relics and loot")
-	other.raid().lv.assign([0, 0, 0]); copy.skip += GuildState.DAY; other.refresh()
-	ok(JSON.stringify(other.doors()) == JSON.stringify(before) and other.runs == 6, "a new day and changing gear do not reroll an open descent")
-	other.finish(); ok(other.begin() and other.run.seed != seed_, "next entry uses the new map")
-	var steps := 0
-	while not other.run.is_empty() and steps < 100:
-		steps += 1; if other.run.due > 0: ok(other.pick(other.offer()[0].id), "a relic that is due can be picked"); continue
-		var i := other.doors().map(func(q: Dictionary) -> bool: return q.cost <= other.run.hearts).find(true)
-		if not other.enter(i): break
-	ok(other.run.is_empty() and other.last.reason == "Out of hearts" and (other.last.lamp > 0) == (other.last.at > other.last.start), "ends by itself, with a lantern")
-	ok(other.last.gold > 0 or not other.last.bag.is_empty(), "loot is kept")
-	d.finish(); ok(d.last.at == 1 and not d.enter(0), "can go home and cannot collect twice")
-	ok(d.begin() and d.run.seed == seed_ and d.offer() == offer, "same day, same floors")
-	guardian(d); relics(d); more_runs(game, d); damaged(d)
-	var saved := d.to_dict().duplicate(true)
-	d.from_dict(saved)
-	lanterns(game, d)
+	ok(d.runs == 6 and d.mark("depths") and not d.mark("gear"), "six at most")
+	migrate(d); saving(game, d)
+	var trial := Trial.new(); trial.game = game
+	loot(game, trial); rooms(trial); climb(game, trial); challenges(game, trial); lanterns(game, d)
+	trial.let_go(); game.let_go()
 	print("RESULT %d checks, %d failed" % [checks, bad])
 	quit(1 if bad else 0)
 
+func migrate(d: Depths) -> void:
+	d.from_dict({day = d.today(), runs = 2, record = 125, own = 17})
+	ok(d.record == 125 and d.best == 0 and d.own == 17 and d.sum.guards == 12 and d.runs == 2, "0.25 keeps its all-time record")
+	var bank := d.game.rules.bank; var n := d.arm().count("gem")
+	d.from_dict({day = d.today(), record = 20, runs = 2, run = {at = 13, hearts = 4, seed = "solo/1", gear = [9, 9, 9], bag = {gem = 2}, gold = 5.0, start = 10, times = 3}})
+	ok(d.run.is_empty() and d.last.at == 12 and d.last.gold == 5.0 and d.last.bag.gem == 2 and d.runs == 5, "0.26 retires an old run and refunds all three tickets")
+	d.from_dict(d.to_dict())
+	ok(d.runs == 5 and d.arm().count("gem") == n and d.game.rules.bank == bank, "the refund happens once and the old loot isn't paid twice")
+	d.from_dict({run = {gear = "broken"}, runs = 999, record = -5, sum = 3, picks = -1, extra = 10, learned = {potions = 12}, xp = INF, pending = {"100": 44}})
+	ok(d.run.is_empty() and d.record == 0 and d.runs <= Depths.MOST_RUNS and d.picks == 0 and d.extra == 0 and d.learned.is_empty() and d.waiting() == 0, "damaged data")
+	for bad_run: Variant in [null, [], {at = 8, seed = "", stage = "room"}, {at = 1, seed = "", stage = "fight", hp = 1, most = 1, gear = [1,2,3]}]:
+		d.from_dict({run = bad_run, battle = {you = {}, it = {}}}); ok(d.run.is_empty(), "invalid floors and battles are dropped")
+
+func saving(game: Game, d: Depths) -> void:
+	d.reset(); d.raid().lv.assign([30, 28, 28]); ok(d.begin(1) and not d.begin() and d.runs == 0, "one ticket paid")
+	var b := d.fight(); var power: float = b.you.power[0]
+	ok(d.act("dance").events.is_empty() and b.turn == 0 and not d.choose(0) and not d.pick("ward"), "invalid choices do nothing")
+	d.raid().lv[0] += 5; ok(d.fight() == b and b.you.power[0] > power, "same preview takes new gear")
+	d.act("guard"); ok(b.turn == 1 and b.on(), "live fight")
+	var prev := b.to_dict(); d.xp = 120; ok(d.upgrade("health"), "buy an upgrade mid-fight")
+	d.raid().lv[0] += 10; game.skip += GuildState.DAY
+	ok(d.fight() == b and d.fight().to_dict() == prev, "no rest or gear change mid-fight")
+	var copy := Game.new(data); copy.path = game.path
+	ok(copy.load_save(), "a turn saves itself")
+	var other: Depths = copy.feature("depths")
+	ok(other.fight() != null and other.fight().to_dict() == prev, "the exact turn came back")
+	var move := b.think(); var result := d.act(move); var twin := other.act(move)
+	ok(result.events == twin.events and d.run.at == other.run.at, "resume with the same rolls")
+	copy.let_go()
+	while d.fight() == b: d.act(b.think())
+	ok(d.best == 1 and d.fight().you.power[0] > b.you.power[0], "new floor reads training")
+	d.run.hp = 0.25 * d.run.most; d.run.rested = d.guild().now(); game.skip += 21600
+	var h := d.health(); ok(absf(h.hp / h.most - 0.75) < 0.02, "six hours heals half")
+	game.skip += 21600; ok(d.health().hp == d.health().most, "rest caps at full")
+	d.finish(); ok(d.last.at == 1 and not d.last.fell and d.begin() and d.run.at == 1, "go home and restart")
+	d.finish()
+
+func loot(game: Game, d: Depths) -> void:
+	d.reset(); d.raid().lv.assign([250, 225, 225]); d.gift(4)
+	ok(not d.begin(-1) and not d.begin(4) and d.begin() and d.runs == 5, "unlimited free attempts")
+	var first := d.act(d.fight().think())
+	ok(first.won and (first.gold > 0 or first.n > 0), "first floor pays")
+	var single := d.run.seed as String
+	d.finish(); d.begin(); var second := d.act(d.fight().think())
+	ok(second.won and second.gold == 0 and second.n == 0 and d.run.seed == single and d.xp == 1, "no repeated free loot or XP")
+	d.finish(); ok(d.begin(3) and d.runs == 2, "spend three tickets")
+	var third := d.act(d.fight().think())
+	ok(third.n == 3 * first.n and is_equal_approx(third.gold, first.gold * 3.0), "triple loot")
+	d.finish(); d.extra_pick(2); d.begin()
+	ok(d.picks == 1 and d.offer().size() == 3 and not d.pick("no") and d.pick(d.offer()[0].id) and d.fight() != null, "pass relic")
+	d.finish(); d.gift(99); game.skip += 2 * GuildState.DAY; d.refresh()
+	ok(d.runs == Depths.MOST_RUNS, "gift tickets beyond cap stay")
+	d.reset(); d.raid().lv.assign([50, 44, 44]); d.begin(); d.run.relics = ["torch"]
+	var b := d.fight(); b.it.hp = 1000000; b.it.blow = 1e9; b.it.kind = "goblin"
+	ok(not d.act("attack").over and d.run.torch and b.you.hp > 0, "the torch saves you")
+	ok(d.act("attack").over and d.last.fell and d.run.is_empty() and d.begin() and d.run.at == 1, "only once, then start at one")
+	d.finish()
+	d.begin(); d.act("guard")
+	var save := d.to_dict().duplicate(true); save.run.gear = [1e18, 1e18, 1e18]; save.run.potions = 99
+	save.battle.you.power = [1e18, 1e18, 1e18]; save.battle.it.blow = 0
+	d.from_dict(save)
+	ok(d.run.gear == d.raid().strengths() and d.fight().it.blow > 0 and d.fight().you.potions == 3, "a save can't invent gear, potions or harmless foes")
+	d.finish()
+
+func rooms(d: Depths) -> void:
+	d.raid().lv.assign([200, 180, 180])
+	for kind: String in ["trader", "rest", "shaft", "supply", "vault"]:
+		d.reset(); d.begin()
+		for i in 4: d.act(d.fight().think())
+		ok(d.fight() == null and d.run.stage == "room" and d.run.at == 5 and not d.choose(-1) and not d.choose(3), "room on five")
+		d.run.hp = 0.25 * d.run.most
+		var i := -1
+		for j in 60:
+			d.run.seed = "solo/%d" % j
+			i = d.rooms().map(func(x: Dictionary) -> String: return x.kind).find(kind)
+			if i >= 0: break
+		var before := d.rooms(); d.from_dict(d.to_dict())
+		ok(i >= 0 and before == d.rooms() and d.choose(i), "same choices on load, took " + kind)
+		d.from_dict(d.to_dict())
+		match kind:
+			"trader": ok(d.run.stage == "relic" and d.offer().size() == 3 and d.pick(d.offer()[0].id), "trader relic")
+			"rest": ok(d.health().hp > d.health().most * 0.4, "rest heals")
+			"shaft": ok(d.run.at == 7 and 6 not in d.paid, "skip a floor without losing its first reward")
+			"supply": ok(d.run.potions == 4, "supply potion")
+			"vault":
+				ok(d.run.vault and d.run.at == 5 and d.fight() != null, "vault battle persists")
+				while d.run.at == 5: d.act(d.fight().think())
+				ok(d.run.at == 6 and not d.run.vault, "leave after vault victory")
+
+func climb(game: Game, d: Depths) -> void:
+	d.reset(); game.rules.rank = 8; d.raid().lv.assign([800, 720, 720])
+	var hits := []; d.beaten.connect(func(f: int) -> void: hits.append(f))
+	ok(d.begin() and d.level() == 8 and not d.collect_milestone(10).ok, "rank 8")
+	var steps := 0
+	while not d.run.is_empty() and steps < 500:
+		steps += 1
+		match d.run.stage:
+			"relic": d.pick(d.offer()[0].id)
+			"room": d.choose(0)
+			"fight": d.act(d.fight().think())
+	ok(hits == range(1, 101) and d.last.at == 100 and not d.last.fell and d.sum.guards == 10, "all 100 floors")
+	ok(d.level() == 9 and d.record == 100 and d.best == 0 and d.paid.is_empty(), "endless climb")
+	d.from_dict(d.to_dict())
+	ok(d.waiting() >= 10 and d.milestones().size() == 10 and d.mark("depths"), "unclaimed rewards survive the next climb")
+	var points := int(d.delver().points); var rare := d._rare(); var count := d.arm().count(rare)
+	for f in range(10, 101, 10):
+		ok(d.collect_milestone(f).ok and not d.collect_milestone(f).ok, "claim %d once" % f)
+	ok(d.delver().points == points + 1 and d.runs == 2 and d.arm().count(rare) > count, "point, ticket and needed boss material")
+	ok(not d.upgrade("unknown") and d.upgrade("relic") and d.begin() and d.offer().size() == 3, "permanent starting relic")
+	d.pick(d.offer()[0].id); d.act(d.fight().think()); var kept := d.run.gold as float
+	d.rebuilt()
+	ok(d.best == 0 and d.record == 100 and d.run.is_empty() and d.last.gold == kept and d._perk("relic") == 1 and d.pending.is_empty(), "prestige keeps progress and loot")
+	d.xp = 100000; d.from_dict(d.to_dict())
+	for u: Dictionary in d.upgrades():
+		for i in range(u.level, u.most): ok(d.upgrade(u.id), u.name)
+		ok(not d.upgrade(u.id), "upgrades stop at the cap")
+	ok(d.begin() and d.run.potions == 5 and d.run.due == 2 and d.upgrades().size() == 8, "upgrade effects")
+	d.finish()
+
+func challenges(game: Game, d: Depths) -> void:
+	d.reset(); game.skip += posmod(4 - d.today(), 7) * GuildState.DAY
+	var a := d.challenges(); var week: Dictionary = a[3]
+	ok(a.size() == 4 and week.weekly and a[0].id != a[1].id and a[0].id != a[2].id and a[1].id != a[2].id, "three different challenges and one weekly")
+	for c: Dictionary in a:
+		for i in c.of: d._count(c.id)
+	d.from_dict(d.to_dict())
+	ok(d.waiting() == 4 and d.mark("depths"), "four claims loaded")
+	for c: Dictionary in a: ok(d.collect_challenge(c.id).ok and not d.collect_challenge(c.id).ok, "claim once")
+	ok(d.waiting() == 0 and d.xp == 160, "experience for challenges")
+	game.skip += GuildState.DAY
+	ok(d.challenges()[3].got and not d.challenges()[0].done, "the next UTC day keeps weekly progress")
+	game.skip += 6 * GuildState.DAY
+	ok(not d.challenges()[3].done, "weekly reset")
+	for day in 60:
+		if d.challenges().any(func(c: Dictionary) -> bool: return c.id == "wins"): break
+		game.skip += GuildState.DAY
+	d.begin()
+	while d.run.at < 12:
+		match d.run.stage:
+			"room": d.choose(0)
+			"relic": d.pick(d.offer()[0].id)
+			"fight": d.act(d.fight().think())
+	ok(d.collect_challenge("wins").ok, "fights advance the challenge automatically")
+	d.finish()
+
 func lanterns(game: Game, d: Depths) -> void:
-	var gl := d.guild(); gl.create("Wolves", 0, 0)
+	d.reset(); var gl := d.guild(); gl.create("Wolves", 0, 0)
 	var g := gl.state(); var t := gl.now(); var me := gl.link.me
 	for i in 5: g.act("mate%d" % i, "join", {name = "Friend %d" % i}, t)
 	g.act(me, "lantern", {floor = 7}, t)
@@ -68,79 +192,10 @@ func lanterns(game: Game, d: Depths) -> void:
 	var now := t + GuildState.DAY
 	g.act("mate0", "light", {who = me, floor = 7}, now)
 	ok(g.mail[me].size() == 1, "the same lantern can help tomorrow")
-	d.finish(); d.runs = 1; d.record = 0; d.begin()
-	for i in 3: g.act("mate%d" % i, "lantern", {floor = i + 2}, t)
-	d.pick(d.offer()[0].id); d.run.hearts = 5; ok(d.lamps() == [["Friend 2", 4], ["Friend 1", 3], ["Friend 0", 2]], "lanterns of the guild")
-	for i in 3: d.run.at = i + 2; d._arrive()
-	ok(d.run.found.size() == 2, "at most two lanterns in one descent")
-
-
-## Every zone has its spring, vault, trader and shaft once, behind one of the two doors before, and what a door says comes true.
-func rooms(d: Depths) -> void:
-	var kept := d.run.duplicate(true)
-	for z in 7:
-		var seen := {}
-		for o in range(1, 11):
-			var f := z * 10 + o; d.run.at = f; d.run.hearts = 10; var per := [0, 0]
-			for branch in 2:
-				d.run.branch = branch; var a := d.doors(); ok(a.size() == (3 if o == 10 else 2), "doors on floor %d" % f)
-				for i in a.size():
-					var q: Dictionary = a[i]; if q.kind not in ["fight", "guardian"]: seen[q.kind] = seen.get(q.kind, []) + [[f, branch]]; per[branch] += 1
-					if q.kind == "shaft": ok(o <= 8, "a shaft never passes a guardian")
-					ok(q.cost >= 0 and q.cost <= 5 and (q.gold > 0.0) != (q.n > 0) or q.kind in ["spring", "trader", "shaft"], "price and loot on %d" % f)
-					if Depths.zone(f).id == "dark": ok(q.ahead == "" and q.next_cost == -1, "nothing to see in the dark"); continue
-					var at: int = f + (2 if q.kind == "shaft" else 1); d.run.at = at; d.run.branch = i; var low: int = d.doors().map(func(x: Dictionary) -> int: return x.cost).min(); d.run.at = f; d.run.branch = branch
-					ok(q.next_cost == low, "the cheapest way on from %d by %d" % [f, i])
-			ok(per[0] == 0 or per[1] == 0, "behind one door only on %d" % f)
-		for k: String in ["spring", "vault", "trader", "shaft"]: ok(seen.get(k, []).size() == 1, "one %s in zone %d" % [k, z])
-	d.run.at = Depths.LIMIT; ok(d.doors()[0].ahead == "End", "no way on beyond the last floor"); d.run = kept
-
-func to(d: Depths, f: int, held: Array) -> void: d.run.at = f; d.run.branch = 0; d.run.hearts = 10; d.run.due = 0; d.run.relics = held
-func guardian(d: Depths) -> void:
-	d.record = 9; to(d, 10, []); var a := d.doors(); ok(a.size() == 3 and a.all(func(q: Dictionary) -> bool: return q.kind == "guardian" and q.cost >= 2), "three ways to fight a guardian")
-	ok(a.filter(func(q: Dictionary) -> bool: return q.spot).size() == 1 and a.filter(func(q: Dictionary) -> bool: return q.spot)[0].cost == a.map(func(q: Dictionary) -> int: return q.cost).min(), "its weak spot is the cheapest with equal strengths")
-	var bonus := d.bonus(); var n := d.arm().count(bonus); ok(bonus in ["boss0", "boss1"] and d.enter(2) and d.arm().count(bonus) == n + 1, "one needed material from a beaten boss")
-	ok(d.run.due == 1 and d.known(Depths.relic("flask")) and not d.known(Depths.relic("crowbar")), "a relic to pick, and a new one to find"); ok(d.checkpoint() == 10, "the place is kept")
-	d.pick(d.offer()[0].id); d.finish(); ok(d.begin() and d.run.at == 11 and d.bonus() == "", "the next descent starts below it")
-
-func find(d: Depths, kind: String, zone: String) -> Array:
-	for f in range(1, 61):
-		if Depths.zone(f).id != zone: continue
-		for b in 2:
-			d.run.at = f; d.run.branch = b; var a := d.doors(); for i in a.size(): if a[i].kind == kind: return [f, b, i]
-	return []
-func relics(d: Depths) -> void:
-	d.run.gear = [0, 0, 0]
-	for i in 3:
-		var id_: String = ["whetstone", "prism", "ward"][i]; var hit := 0
-		for f in range(1, 9):
-			to(d, f, []); var a := d.doors(); d.run.relics = [id_]; var b := d.doors()
-			for k in 2: if a[k].kind == "fight": var less: int = a[k].cost - b[k].cost; ok(less == int(a[k].weak == i) and a[k].n == b[k].n and a[k].gold == b[k].gold, "%s on floor %d" % [id_, f]); hit += less
-		ok(hit > 0, id_ + " does something")
-	to(d, 1, []); for f in 9: d.run.at = f + 1; d.run.relics = []; var a := d.doors(); d.run.relics = ["purse", "satchel"]; var b := d.doors(); for k in 2: if a[k].kind == "fight": ok(b[k].gold == a[k].gold * 1.5 if a[k].gold > 0.0 else b[k].n == a[k].n + d.run.times, "more loot")
-	var at := find(d, "spring", "cellar"); d.record = 90
-	for q: Array in [[[], 2], [["flask"], 4]]: to(d, at[0], q[0]); d.run.branch = at[1]; d.run.hearts = 3; ok(d.enter(at[2]) and d.run.hearts == 3 + q[1], "a spring gives %d" % q[1])
-	to(d, at[0], []); d.run.branch = at[1]; d.run.hearts = 9; ok(d.enter(at[2]) and d.run.hearts == 10, "never more than there is room for")
-	at = find(d, "spring", "flood"); to(d, at[0], []); d.run.branch = at[1]; d.run.hearts = 3; ok(d.enter(at[2]) and d.run.hearts == 6, "flooded halls")
-	at = find(d, "vault", "cellar"); for q: Array in [[[], 4], [["crowbar"], 2]]: to(d, at[0], q[0]); d.run.branch = at[1]; ok(d.doors()[at[2]].cost == q[1], "a vault costs %d" % q[1])
-	at = find(d, "shaft", "cellar"); to(d, at[0], []); d.run.branch = at[1]; ok(d.enter(at[2]) and d.run.at == at[0] + 2 and d.run.hearts == 9, "a shaft leads two floors down")
-	at = find(d, "shaft", "roots"); to(d, at[0], []); d.run.branch = at[1]; ok(d.doors()[at[2]].cost == 0, "free in the roots")
-	at = find(d, "trader", "cellar"); to(d, at[0], []); d.run.branch = at[1]; ok(d.enter(at[2]) and d.run.hearts == 8 and d.run.due == 1 and d.offer().size() == 3, "a trader has a relic")
-	to(d, 11, []); d.run.due = 1; while not d.offer().any(func(x: Dictionary) -> bool: return x.id == "heart"): d.run.seed += "x"
-	ok(d.pick("heart") and d.run.hearts == 12 and d.room() == 12, "second heart")
-	to(d, 51, []); ok(not d.sees(), "dark"); d.run.relics = ["map"]; ok(d.sees() and d.doors()[0].next_cost >= 0, "the map shows the way in the dark")
-	to(d, 9, ["torch"]); d.run.hearts = 0; d._stuck(); ok(not d.run.is_empty() and d.run.hearts == 3 and d.run.torch, "the torch helps once"); d.run.hearts = 0; d._stuck(); ok(d.run.is_empty(), "and only once")
-	d.runs = 1; d.begin(); d.run.relics = Depths.data.relics.map(func(x: Dictionary) -> String: return x.id); d.run.due = 1; ok(d.offer().is_empty(), "all of them carried"); d.run.relics = []; d.finish()
-
-func more_runs(game: Game, d: Depths) -> void:
-	d.runs = 5; d.begin(); d.pick(d.offer()[0].id); d.run.relics = []; var a := d.doors(); d.finish(); ok(d.begin(3) and d.runs == 1, "three saved runs in one"); d.pick(d.offer()[0].id); d.run.relics = []; var b := d.doors()
-	for i in a.size(): ok(is_equal_approx(b[i].gold, a[i].gold * 3.0) and b[i].n == a[i].n * 3 and a[i].cost == b[i].cost, "three times the loot for the same price")
-	d.finish(); ok(not d.begin(2) and not d.begin(0) and not d.begin(4) and d.runs == 1, "not more than there are")
-	d.runs = d.cap(); d.gift(1); ok(d.runs == d.cap() + 1, "a gift goes over the room"); game.skip += 2 * GuildState.DAY; d.refresh(); ok(d.runs == d.cap() + 1, "days do not add to it then, and take nothing"); d.gift(99); ok(d.runs == Depths.MOST_RUNS, "there is an end")
-	d.extra_pick(1); d.begin(); ok(d.run.due == 2 and d.picks == 0, "one relic more"); d.pick(d.offer()[0].id); ok(d.offer().size() == 3 and d.run.due == 1, "the second one"); d.pick(d.offer()[0].id); ok(d.run.relics.size() == 2, "both"); d.finish()
-
-func damaged(d: Depths) -> void:
-	var saved := d.to_dict().duplicate(true); d.from_dict({run = {gear = "broken"}, runs = 999, record = -5, sum = 3, picks = -1}); ok(d.run.is_empty() and d.record == 0 and d.runs <= Depths.MOST_RUNS and d.picks == 0, "damaged data")
-	d.from_dict({record = 20, runs = 2, day = 5, run = {at = 13, hearts = 4, seed = "solo/1", gear = [9, 9, 9], common = [], branch = 1, bag = {}, gold = 5.0, found = [], note = "", start = 10}}); ok(d.run.at == 13 and d.run.relics == [] and d.run.due == 0 and d.run.times == 1 and d.sum.floors == 20 and d.sum.guards == 2 and not d.doors().is_empty(), "a descent from 0.25 goes on")
-	d.from_dict({record = 20, run = {at = 13, hearts = 99, seed = "a", gear = [1, 1, 1], relics = ["heart", "heart", "no", 4], due = 77, times = 50}}); ok(d.run.hearts == 12 and d.run.relics == ["heart"] and d.run.due == 3 and d.run.times == Depths.TIMES, "nothing out of bounds")
-	d.from_dict(saved)
+	d.begin()
+	for i in 3: g.act("mate%d" % i, "lantern", {floor = i + 2}, now)
+	ok(d.lamps() == [["Friend 2", 4], ["Friend 1", 3], ["Friend 0", 2]], "lanterns of the guild")
+	d.run.most = 100.0; d.run.hp = 40.0
+	for i in 3: d.act(d.fight().think())
+	ok(d.run.found.size() == 2 and d.health().hp >= d.health().most * 0.59, "two lanterns heal you")
+	d.finish(); ok(g.members[me].lamp == 3, "going home leaves a lantern")

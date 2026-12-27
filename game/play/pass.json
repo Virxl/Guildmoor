@@ -63,13 +63,13 @@
 		"gold": ["1 hour of gold", "%d hours of gold", "From your town"], "mats": ["1 material", "%d materials", "The kind you need most"], "gems": ["1 gem", "%d gems", "For rings and improving"],
 		"quests": ["1 quest", "%d quests", "Ready now"], "pet": ["1 hour of pet growth", "%d hours of pet growth", "For the pet with you"], "trip": ["1 instant expedition", "%d instant expeditions", "Your pets come back now"],
 		"map": ["A map", "%d maps", "For expeditions"], "luck": ["1 Lucky clicks level", "%d Lucky clicks levels", "Permanent"], "point": ["1 prestige point", "%d prestige points", "For your perks"],
-		"runs": ["1 Depths run", "%d Depths runs", "On top of the daily ones"], "relic": ["1 extra relic", "%d extra relics", "For the Depths"]
+		"runs": ["1 loot run", "%d loot runs", "For the Depths"], "relic": ["1 extra relic", "%d extra relics", "For the Depths"]
 	},
 	"lasting": {
 		"room": ["Room for one more quest", "You can save up one more quest."],
 		"pets": ["Pets that learn faster", "The pet with you learns 10% faster."],
 		"away": ["3 more hours of offline income", "Full income for 3 more hours while you're away."],
-		"depth_runs": ["Room for one more run", "You can save up one more Depths run."],
+		"depth_runs": ["Room for one more loot run", "Save an extra loot run for the Depths."],
 		"trips": ["Faster expeditions", "Expeditions take 10% less time."],
 		"quests": ["Better paid quests", "Every quest pays 10% more gold."]
 	},

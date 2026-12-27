@@ -1,31 +1,88 @@
 extends SceneTree
-## How far a descent goes and what it brings: godot --headless --path . --script res://dev/depth_pace.gd
-## Three ways to play (deep: cheapest way on, rich: dearest door that can be paid, plain: any), many days, for strengths that stand for day 1, 7, 14, 30 and 60.
+## godot --headless --path . --script res://dev/depth_pace.gd -- 24
+## Start and Auto use think() with starting and target gear. Smart and +2 use target gear without and with two health levels.
+## Each column uses the same days and roles. One loot run a day, no lanterns, pass gifts or pauses.
 const Depths = preload("res://play/depths.gd")
-const DAYS := 60
+const GEAR := [[150,135,132], [152,137,137], [188,165,168], [222,204,202], [270,243,243], [300,270,270], [324,289,293], [350,310,315]]
+class Trial extends Depths:
+	var gear := []
+	func _gear() -> Array: return gear
+	func _save() -> void: pass
+	func team() -> String: return "sim"
+
+var game := Game.new(Phone.read("res://content.json"))
+var d := Trial.new()
+var days := 24
 func _init() -> void:
-	var data: Dictionary = Phone.read("res://content.json"); var game := Game.new(data); game.reset(); game.made = true; game.rules.lv[0] = 50; game.boosts()
+	var args := OS.get_cmdline_user_args()
+	if args.size(): days = maxi(1, int(args[0]))
+	game.reset(); game.made = true; game.rules.lv[0] = 50; game.boosts()
 	for i in 2: game.road.append({n = i, star = 1, cash = 50, bags = 0, at = game.now(), first = true, part = 1.0, drops = []})
-	var d: Depths = game.feature("depths")
-	for q: Array in [[1, 8], [7, 24], [14, 30], [30, 40], [60, 55], [90, 75]]:
-		for how: String in ["deep", "rich", "plain"]:
-			var level := 0; while _power(level) < Depths.strength(q[1]): level += 1
-			var floors := 0.0; var gold := 0.0; var mats := 0.0; var most := 0; var best := 0; var hearts := 0
-			for n in DAYS:
-				d.run = {}; d.record = int(q[1]) - int(q[1]) % 10; d.runs = 1; d.day = d.today(); d.raid().lv.assign([level, level, level])
-				d.begin(); d.run.seed = "sim/%d" % n; d.run.gear = [level, level, level]
-				if d.run.is_empty(): continue
-				while not d.run.is_empty():
-					if d.run.due > 0:
-						var o: Array = d.offer(); d.pick(o[0].id); continue
-					var a: Array = d.doors(); var can := range(a.size()).filter(func(i: int) -> bool: return a[i].cost <= d.run.hearts)
-					can.sort_custom(func(x: int, y: int) -> bool: return _worth(a[x], how) > _worth(a[y], how))
-					gold += a[can[0]].gold; mats += a[can[0]].n; hearts += a[can[0]].cost; d.enter(can[0])
-				var far: int = d.last.at - d.last.start; floors += far; most = maxi(most, far); best = maxi(best, d.last.at)
-			print("DONE day %2d, even at floor %2d, %-5s  %4.1f floors a run (most %d, deepest %d)  %5.1f min gold  %4.1f materials  %4.1f hearts" % [q[0], q[1], how, floors / DAYS, most, best, gold / DAYS, mats / DAYS, hearts / float(DAYS)])
-	quit()
-func _power(level: int) -> float: return GuildState.gear_worth(level) * 3.25
-func _worth(d: Dictionary, how: String) -> float:
-	if how == "plain": return 0.0
-	if how == "rich": return d.gold / 2.0 + d.n
-	return (6.0 if d.kind == "shaft" else 3.0 if d.kind == "spring" else 0.0) - d.cost - 0.4 * maxi(0, d.next_cost)
+	d.game = game
+	print("Rank   Start   Auto   Smart  Win%  Turns   +2 Win%  Gold min   Mats")
+	for rank in range(4, 11):
+		if args.size() > 1 and rank != int(args[1]): continue
+		var early := sample(rank, true, false, false); var auto := sample(rank, false, false, false)
+		var smart := sample(rank, false, true, false); var later := sample(rank, false, true, true)
+		print("%4d  %6.1f %6.1f %6.1f %5.1f %6.1f %8.1f %9.1f %6.1f" % [rank, early.at, auto.at, smart.at, smart.wins, smart.turns, later.wins, smart.gold, smart.mats])
+	week(); game.let_go(); quit()
+
+## Seven daily visits at rank 6, including the milestone ticket, challenges and all collected milestones.
+func week() -> void:
+	game.rules.rank = 6; game.me.role = 0
+	d.reset(); d.record = 100
+	var bank := game.rules.bank; var before := _materials()
+	for i in 7:
+		game.skip = (20003.5 + i) * GuildState.DAY - Time.get_unix_time_from_system()
+		d.gear = GEAR[2] if i < 2 else GEAR[3]
+		d.refresh(); d.begin(mini(d.runs, 3)); play(true)
+		for m: Dictionary in d.milestones(): d.collect_milestone(m.floor)
+		for c: Dictionary in d.challenges(): d.collect_challenge(c.id)
+	print("Including claims/day: %.1f min gold, %.1f materials" % [(game.rules.bank - bank) / d.guild().goal_gold(7), (_materials() - before) / 7.0])
+func _materials() -> int:
+	var n := 0
+	for k: String in d.arm().have: n += d.arm().count(k)
+	return n
+
+func sample(rank: int, early: bool, smart: bool, later: bool) -> Dictionary:
+	var floors := 0; var turns := 0; var wins := 0; var gold := 0.0; var mats := 0
+	for i in days:
+		game.skip = 20000 * GuildState.DAY - Time.get_unix_time_from_system() + (i + 0.5) * GuildState.DAY
+		game.me.role = i % 3; game.rules.rank = mini(rank, 8); d.reset(); d.extra = maxi(0, rank - 8)
+		d.record = 100 if rank > 4 else 0 if early else 40
+		d.gear = GEAR[rank - 3 - int(early)]
+		if later: d.learned = {health = 2}
+		d.begin(1)
+		var count := play(smart)
+		floors += d.last.at
+		if d.last.at == 100: wins += 1; turns += count
+		gold += d.last.gold / d.guild().goal_gold(1)
+		for k: String in d.last.bag: mats += d.last.bag[k]
+	return {at = float(floors) / days, wins = wins * 100.0 / days, turns = float(turns) / maxi(1, wins), gold = gold / days, mats = float(mats) / days}
+
+func play(smart: bool) -> int:
+	var count := 0
+	while not d.run.is_empty() and count < 1500:
+		match d.run.stage:
+			"relic":
+				var pool := d.offer(); var id_: String = pool[0].id
+				if smart:
+					for key: String in ["map", "flask", "heart", "torch", "whetstone", "crown", "prism", "ward"]:
+						if pool.any(func(x: Dictionary) -> bool: return x.id == key): id_ = key; break
+				d.pick(id_)
+			"room":
+				var options := d.rooms(); var choice := 0
+				for k in options.size():
+					if options[k].kind == "supply" or (options[k].kind == "trader" and d._share() > 0.94): choice = k
+				d.choose(choice)
+			"fight":
+				var f := d.fight(); d.act(move(f) if smart else f.think()); count += 1
+	return count
+
+## Block venom. Counter when the next normal swing will then finish the fight.
+func move(f: Fight) -> String:
+	var m := f.think()
+	if m not in ["attack", "magic"] or f.it.hp <= f.damage(m) * 0.92: return m
+	var plan := f.plan()
+	if plan.what == "venom" or (plan.what == "hit" and f.it.hp <= (f.damage(m) + f.damage("guard")) * 0.92): return "guard"
+	return m
