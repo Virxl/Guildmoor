@@ -2,7 +2,7 @@ extends Node
 ## Every picture for the Steam store and library, put together from the drawings of the game itself: steam_art.tscn -- --offscreen out=<folder> [only=header,main]
 ## Sizes from partner.steamgames.com/doc/store/assets. Nothing here is painted anew except the lettering.
 var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content.json")); var out := "user://steam"; var only: Array = []
-var word: Texture2D; var full: Texture2D; var shield: Texture2D
+var word: Texture2D; var full: Texture2D; var lantern: Texture2D
 
 
 func _ready() -> void:
@@ -10,10 +10,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="): out = a.trim_prefix("out=")
 		if a.begins_with("only="): only = Array(a.trim_prefix("only=").split(","))
-	DirAccess.make_dir_recursive_absolute(out); var i := Image.new(); i.load_svg_from_string(FileAccess.get_file_as_string("res://../tools/icon/icon.svg"), 2.0); i.generate_mipmaps(); shield = ImageTexture.create_from_image(i)
+	DirAccess.make_dir_recursive_absolute(out); var i := Image.new(); i.load_svg_from_string(FileAccess.get_file_as_string("res://../tools/icon/icon.svg"), 2.0); i.generate_mipmaps(); lantern = ImageTexture.create_from_image(i)
 	word = _tex(await _word()); full = _tex(await _full())
 	(full.get_image()).save_png(out + "/library_logo.png")
-	#             name             size                 boss  boss: x, foot, times   people: x of the first, foot, times, gap, how many   logo: middle, width, with shield   dark above
+	#             name             size                 boss  boss: x, foot, times   people: x of the first, foot, times, gap, how many   logo: middle, width, with lantern   dark above
 	await _fight("header_capsule", Vector2i(920, 430), 5, Vector3(775, 410, 2.6), [62, 406, 4.7, 122, 4], [Vector2(296, 100), 566], 0.35)
 	await _fight("library_header", Vector2i(920, 430), 5, Vector3(775, 410, 2.6), [62, 406, 4.7, 122, 4], [Vector2(296, 100), 566], 0.35)
 	await _fight("small_capsule", Vector2i(462, 174), -1, Vector3.ZERO, [], [Vector2(231, 86), 448], 0.55)
@@ -23,10 +23,10 @@ func _ready() -> void:
 	await _fight("trailer_back", Vector2i(1920, 1080), 5, Vector3(1500, 1010, 5.2), [120, 1006, 8.0, 212, 4], [], 0.35)
 	await _town("library_hero", Vector2i(3840, 1240), Rect2(130, 262, 1160, 374.6), 5, false)
 	await _town("page_background", Vector2i(1438, 810), Rect2(0, 0, 1280, 721), 5, true)
-	if _want("app_icon"): var v := _view(Vector2i(184, 184)); v.add_child(_rect(Vector2(184, 184), Color("16224a"))); _pic(v, shield, Rect2(5, 5, 174, 174)); await _save(v, "app_icon", true)
+	if _want("app_icon"): var v := _view(Vector2i(184, 184)); v.add_child(_rect(Vector2(184, 184), Color("142139"))); _pic(v, lantern, Rect2(5, 5, 174, 174)); await _save(v, "app_icon", true)
 	# for Google Play
 	await _fight("feature_graphic", Vector2i(1024, 500), 5, Vector3(842, 476, 2.9), [78, 474, 5.6, 122, 4], [Vector2(330, 112), 560], 0.35)
-	if _want("icon_512"): var v := _view(Vector2i(512, 512)); v.add_child(_rect(Vector2(512, 512), Color("16224a"))); _pic(v, shield, Rect2(40, 40, 432, 432)); await _save(v, "icon_512")
+	if _want("icon_512"): var v := _view(Vector2i(512, 512)); v.add_child(_rect(Vector2(512, 512), Color("142139"))); _pic(v, lantern, Rect2(40, 40, 432, 432)); await _save(v, "icon_512")
 	print("DONE"); get_tree().quit()
 
 
@@ -49,14 +49,24 @@ func _shade(on: Node, r: Rect2, a: float, down := true) -> void:
 # ---- the lettering: gold like the frames of the game, on its navy
 
 func _letters(on: Node, z: Vector2, size_: int, outline: int, col: Color, shift := 0.0) -> Label:
-	var f := SystemFont.new(); f.font_names = PackedStringArray(["Palatino Linotype"]); f.font_weight = 700; f.multichannel_signed_distance_field = false; var v := FontVariation.new(); v.base_font = f; v.spacing_glyph = int(size_ * 0.012)
+	var f := SystemFont.new(); f.font_names = PackedStringArray(["Palatino Linotype"]); f.font_weight = 700; f.multichannel_signed_distance_field = false; var v := FontVariation.new(); v.base_font = f; v.spacing_glyph = int(size_ * 0.095)
 	var l := Label.new(); l.text = Game.display_name.to_upper(); l.size = z; l.position.y = shift; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.add_theme_font_override("font", v); l.add_theme_font_size_override("font_size", size_); l.add_theme_constant_override("outline_size", outline); l.add_theme_color_override("font_outline_color", col); l.add_theme_color_override("font_color", col); on.add_child(l); return l
 func _word() -> Image:
-	var z := Vector2(1600, 340); var v := _view(Vector2i(z)); _letters(v, z, 232, 58, Color("0b1230"), 9); _letters(v, z, 232, 52, Color("0b1230")); _letters(v, z, 232, 30, Color("c98a2b")); _letters(v, z, 232, 15, Color("4a2510")); var l := _letters(v, z, 232, 0, Color.WHITE)
-	var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = "shader_type canvas_item; varying float y; void vertex() { y = VERTEX.y; } void fragment() { float u = clamp((y - 92.0) / 160.0, 0.0, 1.0); vec3 a = mix(vec3(1.0, 0.985, 0.88), vec3(1.0, 0.83, 0.40), smoothstep(0.0, 0.52, u)); a = mix(a, vec3(0.93, 0.60, 0.16), smoothstep(0.52, 1.0, u)); a += vec3(0.10) * (1.0 - step(0.50, u)); COLOR.rgb = a; }"; l.material = m
-	var i := await _shot(v); return i.get_region(i.get_used_rect().grow(4))
-func _full() -> Image:        # the shield over the name
-	var z := Vector2(1280, 720); var v := _view(Vector2i(z)); var h := 1240.0 * word.get_height() / word.get_width(); _pic(v, shield, Rect2(400, 4, 480, 480)); _pic(v, word, Rect2(20, 440, 1240, h)); var i := await _shot(v); return i
+	var z := Vector2(1600, 340)
+	var v := _view(Vector2i(z))
+	_letters(v, z, 232, 36, Color("142139"), 9)
+	_letters(v, z, 232, 28, Color("142139"))
+	_letters(v, z, 232, 0, Color("ffe3a0"))
+	var i := await _shot(v)
+	return i.get_region(i.get_used_rect().grow(4))
+
+func _full() -> Image:
+	var v := _view(Vector2i(1280, 720))
+	var h := 1240.0 * word.get_height() / word.get_width()
+	var side := 700.0 - h
+	_pic(v, lantern, Rect2((1280 - side) / 2, 0, side, side))
+	_pic(v, word, Rect2(20, side, 1240, h))
+	return await _shot(v)
 
 
 # ---- pictures
