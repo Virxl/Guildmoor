@@ -1,6 +1,8 @@
 class_name Game extends RefCounted
 ## The player's whole game: the town (Rules), who you are, and the save file. The raids are in play/raid.gd.
 
+static var display_name := str(ProjectSettings.get_setting("application/config/name"))
+
 const SAVE := "user://save.json"
 ## Until 0.7 the saves were in a folder with the first name of the game. The first start under the new name copies them; the old ones stay where they are.
 const OLD_DIR := "Godot/app_userdata/Twelve Fires"

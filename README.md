@@ -1,6 +1,6 @@
-# Guildmoor
+# Eterna
 
-A fantasy idle game built around guilds. Rebuild a town, join or create a guild, and work together toward a big raid boss every week. Until version 0.19 the game was called Guildhold.
+A fantasy idle game built around guilds. Rebuild a town, join or create a guild, and work together toward a big raid boss every week. Earlier versions were called Guildmoor and Guildhold.
 
 ![The town and the upgrades](docs/hideout.png)
 

@@ -2,7 +2,6 @@ extends Control
 ## Everything on screen. By default a normal window that the town fills: a bar on top, a dock of icons at the left, the upgrades beside the town, and every other page as a window over it.
 ## As an option, a strip along the bottom of the desktop with the same pages in one panel.
 
-const NAME := "Guildmoor"        # the window says this
 const BAR := 46.0
 const TALL := 760.0
 const HEAD := 64.0            # room above the scene for the blast
@@ -94,7 +93,7 @@ var done_step := {}
 
 
 func _ready() -> void:
-	theme = Kit.tips(); get_window().title = NAME; Phone.words(GuildState.data)        # the server reads that file too, and knows nothing about phones
+	theme = Kit.tips(); get_window().title = Game.display_name; Phone.words(GuildState.data)        # the server reads that file too, and knows nothing about phones
 	get_tree().auto_accept_quit = false
 	var content: Dictionary = Phone.read("res://content.json")
 	game = Game.new(content); game.settings.shop = true        # whether the upgrades stand open
@@ -105,7 +104,7 @@ func _ready() -> void:
 		if _taken(lock):
 			print("already open"); asked = true; inside = false
 			for f in ["set_process", "set_process_input", "set_process_unhandled_input"]: call(f, false)
-			if "--offscreen" not in args: OS.alert(Game.new(content).first.ui.twice, NAME)
+			if "--offscreen" not in args: OS.alert(Game.new(content).first.ui.twice, Game.display_name)
 			get_tree().quit(); return
 		held = FileAccess.open(lock, FileAccess.WRITE)
 		if held: held.store_string(str(OS.get_process_id())); held.flush()
@@ -171,7 +170,7 @@ func _chosen(what: String, who: Dictionary) -> void:
 	if what in ["play", "keep"] and Account.owns(Game.slot_path(base, int(who.slot))):
 		var there_: bool = await front.fetch_one(int(who.slot)); if not there_: return
 	slot = int(who.slot); who.erase("slot"); game.use(Game.slot_path(base, slot)); Account.settings = game.settings
-	if what == "new" and not game.begin(who): OS.alert(game.first.ui.not_kept, NAME); front.page = ""; front.open("title"); return
+	if what == "new" and not game.begin(who): OS.alert(game.first.ui.not_kept, Game.display_name); front.page = ""; front.open("title"); return
 	if what == "new": game.save()        # at once: the game may be closed during the next second
 	if Account.owns(game.path): Account.one.play(game, slot)
 	inside = true; var dark := create_tween().set_parallel(); dark.tween_property(pic, "modulate", Color.BLACK, 0.5); dark.tween_property(front, "modulate:a", 0.0, 0.4); await dark.finished
@@ -1114,7 +1113,7 @@ func _do(what: String, arg: Variant) -> void:
 			if game.save():
 				(game.feature("guild") as Guild).link.close(); inside = false; if Account.one: Account.one.leave()
 				get_tree().reload_current_scene()
-			else: OS.alert(game.first.ui.not_saved, NAME)
+			else: OS.alert(game.first.ui.not_saved, Game.display_name)
 
 
 ## The page you are on, built anew.
@@ -1281,7 +1280,7 @@ func _save() -> void:
 ## It could not be saved: try again, go on, or quit and lose it. In the strip there is only room for a message.
 var lose_: Control
 func _lose() -> void:
-	var w: Dictionary = game.first.ui; if not big: OS.alert(w.not_saved, NAME); return
+	var w: Dictionary = game.first.ui; if not big: OS.alert(w.not_saved, Game.display_name); return
 	if lose_: lose_.queue_free()
 	var shut := func() -> void: asked = false; lose_.queue_free(); lose_ = null
 	lose_ = Start.ask_over(w.quit_title, w.quit_line, [[w.quit_again, func() -> void: shut.call(); _quit()], [w.quit_keep, shut], [w.quit_lose, func() -> void: asked = true; _quit()]]); add_child(lose_)

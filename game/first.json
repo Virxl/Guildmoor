@@ -203,6 +203,6 @@
 		"quit_again": "Try again", "quit_keep": "Keep playing", "quit_lose": "Quit without saving",
 		"not_saved": "Your game could not be saved. Check that your disk isn't full.",
 		"not_kept": "The old save file could not be backed up, so nothing was changed. Check that your disk isn't full.",
-		"twice": "Guildmoor is already running."
+		"twice": "Eterna is already running."
 	}
 }

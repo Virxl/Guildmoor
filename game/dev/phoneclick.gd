@@ -229,6 +229,8 @@ func touches() -> void:
 
 func start() -> void:
 	main.queue_free(); await wait(0.3); (load("res://main.gd") as GDScript).set("inside", false); main = load("res://main.tscn").instantiate(); add_child(main); get_window().size = glass; await wait(1.4); if main.front == null: ok(false, "the title"); return
+	ok(main.front.stage.get_children().any(func(node: Node) -> bool: return node is Label and node.visible and node.text == Game.display_name), "the title shows the game name")
+	ok(str(Hud.words.settings.version) % Updater.now_() == Game.display_name + " " + Updater.now_(), "the same name in About")
 	await look("title", main.front); main.front._sure(range(3).filter(func(i: int) -> bool: return main.front.cast[i] != null)[0]); await frames(3); var no: Rect2 = main.front.no_.get_global_rect(); ok(safe().encloses(no) and no.size.y >= 38.0, "the question can be answered %s" % no); await tap(no.get_center()); await wait(0.2); ok(main.front.no_ == null, "and Cancel takes it back")
 	main.front._new(); await wait(0.9); ok(main.front.page == "maker", "a new character"); await look("maker", main.front); for l: Control in main.front.littles: await press(l); ok(l.on, "a tap chooses " + l.label.text)
 	await press(main.front.name_edit); ok(main.front.name_edit.has_focus(), "the name can be changed"); Phone.keys = int(get_window().size.y * 0.52); await wait(0.7); var line: Rect2 = get_viewport().global_canvas_transform * main.front.name_edit.get_global_rect(); ok(line.end.y <= main._tall() * 0.48 + 1.0 and line.position.y >= 0.0, "the name stays above the keyboard %s" % line); Phone.keys = 0; main.front.name_edit.release_focus(); await wait(0.7)

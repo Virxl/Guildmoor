@@ -85,7 +85,7 @@ func _ask(url: String, file: String, seconds: float, most: int, then: Callable) 
 	if net: net.queue_free()
 	net = HTTPRequest.new(); net.use_threads = true; net.timeout = seconds; net.body_size_limit = most; net.download_file = file; net.set_tls_options(Roots.trust()); add_child(net)
 	net.request_completed.connect(func(how: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void: then.call(how == HTTPRequest.RESULT_SUCCESS and code == 200, body))
-	if net.request(url, ["User-Agent: Guildmoor"]) != OK: then.call(false, PackedByteArray())
+	if net.request(url, ["User-Agent: " + Game.display_name]) != OK: then.call(false, PackedByteArray())
 
 
 func _heard(ok: bool, body: PackedByteArray) -> void:

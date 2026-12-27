@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 
-config/name="Guildmoor"
+config/name="Eterna"
 config/version="0.25"
 config/icon="res://icon.png"
 config/windows_native_icon="res://icon.ico"
