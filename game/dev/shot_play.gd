@@ -30,6 +30,7 @@ func _ready() -> void:
 		await wait(1.3)
 		if is_instance_valid(main.milestone): main.milestone.visible = false
 		main.plaque.visible = false; await snap(k)
-		if k == "raid": for i in 4: await wait(2.0); await snap("raid%d" % i)
+		if k == "raid": for x: Node in main.find_children("*", "Button", true, false): if x is RaidBits.Spot: x.visible = false
+		if k == "raid": await wait(0.2); await snap("scene")
 	get_tree().quit()
 func h_off() -> void: main.game.feature("goals").hints = false; for i in 6: main.game.feature("goals").collect_all()

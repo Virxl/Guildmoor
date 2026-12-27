@@ -117,7 +117,6 @@ func _marks(r: Rules) -> Vector2i:
 
 func bought(k: int, n: int) -> void: if _count() or (k >= 0 and game.rules.lv[k] == n and value("second") > 0.0): game.boosts()
 func rebuilt() -> void:
-	if game.rules.rank >= data.ranks.size() and legend == 0: legend = game.road.size()
 	worked = 0.0; apply(game.rules); _count()
 
 

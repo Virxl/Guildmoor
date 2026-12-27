@@ -319,7 +319,7 @@ func from_dict(d: Dictionary) -> void:
 	if game.rules.rank == Rules.RANK_GOLD.size(): extra = GuildState._whole(d.get("extra"), sum.guards / ZONE)
 	best = GuildState._whole(d.get("best"), mini(record, LIMIT))
 	# Only a shaft can leave a gap below the high-water mark.
-	var floors: Array = d.paid.slice(0, LIMIT) if d.get("paid") is Array else []
+	var floors: Array = d.paid.slice(0, LIMIT).map(func(x: Variant) -> int: return GuildState._whole(x, LIMIT)) if d.get("paid") is Array else []        # json makes them 6.0
 	for f in range(1, best + 1):
 		if f % ZONE != 6 or f in floors: paid.append(f)
 	if d.get("pending") is Dictionary:

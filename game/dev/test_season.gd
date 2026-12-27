@@ -13,6 +13,7 @@ func _init() -> void:
 	var f := FileAccess.open(Game.slot_path(base, 2), FileAccess.WRITE); f.store_string("not a save"); f.close()
 	var had := Game.retire(base); ok(Game.retired == 2, "both start over: %d" % Game.retired); ok(int(had.get("music_vol", 0)) == 35, "the settings stay")
 	for i in 2: ok(not FileAccess.file_exists(Game.slot_path(base, i)) and not FileAccess.file_exists(Game.slot_path(base, i) + ".bak") and FileAccess.file_exists(Game.slot_path(base, i) + ".season1"), "%d is set aside" % i)
+	DirAccess.rename_absolute(Game.slot_path(base, 2), base + ".x"); Game.retired = 0; ok(int(Game.retire(base).get("music_vol", 0)) == 35 and Game.retired == 1, "closed before there is a new character: the settings are still found"); DirAccess.rename_absolute(base + ".x", Game.slot_path(base, 2)); Game.retired = 0
 	ok(FileAccess.get_file_as_string(Game.slot_path(base, 2)) == "not a save", "a file that cannot be read is left alone"); ok(Game.characters(base, content) == [null, null, null], "the list is empty")
 	var g := Game.new(content); g.path = base; g.reset(); g.made = true; g.me.name = "New"; g.set_up(had); ok(g.settings.music_vol == 35, "and are used"); g.save(); g.let_go(); Game.retired = 0
 	ok(Game.retire(base).is_empty() and Game.retired == 0 and FileAccess.file_exists(base), "a new character is never touched"); var back := Game.new(content); back.path = base; ok(back.load_save() and back.me.name == "New", "and can be read"); back.let_go()

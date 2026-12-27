@@ -195,7 +195,7 @@ func _play(i: int) -> void:
 ## The first free place, but rather one with nothing in it at all than one with a file that could not be read.
 func _new() -> void:
 	if page != "title" or busy or cast.count(null) == 0: return
-	if Account.one and Account.one.user != "" and not Account.one.linked: _tell("no_connection"); return        # its place has to be free on every device
+	if Account.one and Account.one.user != "" and not Account.one.linked: _tell("new_offline"); return        # its place has to be free on every device
 	keep = false; who = {}; slot = cast.find(null)
 	for i in cast.size(): if cast[i] == null and not FileAccess.file_exists(Game.slot_path(_base(), i)): slot = i; break
 	open("maker")

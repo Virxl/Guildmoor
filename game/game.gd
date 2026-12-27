@@ -19,6 +19,10 @@ static func retire(base: String) -> Dictionary:
 		if DirAccess.rename_absolute(f[0], p + ".season1") != OK: continue
 		for q: String in [p, p + ".bak"]: if FileAccess.file_exists(q): DirAccess.remove_absolute(q)
 		retired += 1; if _n(d, "last_seen", 0.0) > at and d.get("settings") is Dictionary: at = _n(d, "last_seen", 0.0); out = d.settings
+	if out.is_empty() and range(SLOTS).all(func(i: int) -> bool: return _files(slot_path(base, i)).is_empty()):        # closed again before there was a new character: the settings are still in the old files
+		for i in SLOTS:
+			var d := _read_file(slot_path(base, i) + ".season1"); if d.is_empty(): continue
+			retired = maxi(retired, 1); if _n(d, "last_seen", 0.0) > at and d.get("settings") is Dictionary: at = _n(d, "last_seen", 0.0); out = d.settings
 	return out
 static func bring_saves(from := OS.get_data_dir().path_join(OLD_DIR), to := "user://") -> int:
 	var n := 0; var there := func(f: String) -> bool: return FileAccess.file_exists(to.path_join(f))
@@ -106,7 +110,8 @@ func prestige_gain() -> Dictionary:
 func prestige() -> bool:
 	if not can_prestige(): return false
 	(feature("guild") as Guild).collect()        # what waits is paid at the income it was earned with
-	(feature("collection") as Collection).before_prestige(); var give := prestige_gain(); (feature("perks") as Perks).apply(rules, give.rank); rules.prestige(give.rank, give.stars)
+	(feature("collection") as Collection).before_prestige(); var give := prestige_gain(); (feature("perks") as Perks).apply(rules, give.rank); var was := rules.rank; rules.prestige(give.rank, give.stars)
+	if was < Rules.RANK_GOLD.size() and rules.rank == Rules.RANK_GOLD.size(): (feature("perks") as Perks).legend = road.size()
 	for f in features: f.rebuilt()
 	boosts(); return true
 

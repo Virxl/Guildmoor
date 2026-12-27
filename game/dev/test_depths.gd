@@ -65,6 +65,7 @@ func combos(d: Depths) -> void:
 	d.finish()
 
 func stops(d: Depths) -> void:
+	d.reset(); d.record = 40; d.best = 40; d.paid = range(1, 41); var kept: Variant = JSON.parse_string(JSON.stringify(d.to_dict())); d.from_dict(kept); ok(range(1, 41).all(func(x: int) -> bool: return x in d.paid), "no floor pays again after a restart: %s" % [d.paid])
 	d.reset(); d.begin(); d.best = 18; d.paid = range(1, 19); d.paid.erase(6)
 	for entry: Array in [[2, ""], [5, "room"], [6, "new"], [10, "guardian"], [11, "relic"], [19, "new"]]:
 		d.run.at = entry[0]; d.run.due = int(entry[1] == "relic"); d._fight = null; d._stage()

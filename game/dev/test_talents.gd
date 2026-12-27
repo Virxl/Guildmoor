@@ -85,6 +85,10 @@ func _stars() -> void:
 	for junk: Variant in [-3, 1e9, "x", NAN, null]: ok(Rules.new().from_dict({rank = 8, stars = junk}).stars in range(0, Rules.MOST_STARS + 1), "broken stars")
 	ok(Rules.new().from_dict({rank = 5, stars = 9}).stars == 0, "no stars before the last rank"); ok(Rules.new().from_dict({rank = 8}).stars == 0, "a save from before")
 	r.life = 1e299; ok(g.prestige() and r.stars == Rules.MOST_STARS and not g.can_prestige() and g.prestige_need() < 0.0 and is_finite(r.rate()), "an end far away")
+	# Legend without a raid won, then thirty: the first star keeps their points
+	var l := make(1); var q_: Perks = l.feature("perks"); l.rules.rank = last - 1; l.rules.life = Rules.RANK_GOLD[last - 1]; ok(l.prestige() and l.rules.rank == last and q_.legend == 0, "a Legend who never raided")
+	for i in 30: l.road.append({n = i % 12, star = 1, cash = 1.0, bags = 0, at = 1.0, first = false, part = 1.0, drops = [], roll = 1})
+	l.rules.life = Rules.star_gold(1); ok(l.prestige() and l.rules.stars == 1 and q_.legend == 0, "the first star does not count the raids anew: %d" % q_.legend); l.let_go()
 	# points
 	ok(not p.can_wealth(), "first every perk"); for q: Dictionary in p.data.perks: p.levels[q.id] = q.price.size()
 	r.renewals = 200; ok(p.can_wealth() and p.can_spend(), "then income"); var left := p.left(); x = p.rate_factor(0); ok(p.more_wealth() and p.more_wealth() and p.left() == left - 10, "ten points"); ok(is_equal_approx(p.rate_factor(0) / x, 1.1), "ten percent")
