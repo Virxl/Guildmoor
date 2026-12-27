@@ -54,8 +54,8 @@ func _init() -> void:
 	# moving the hideout: nothing is lost, and nothing has to be done twice
 	r.life = 1e15; var top := f.top.duplicate(); g.week_n = maxi(2, g.week_n)
 	ok(g.prestige(), "moved"); ok(["open", "level", "upgrades", "guns"].all(func(k: String) -> bool: return f.value(f.track(k)) >= top[k]), "the counts stay"); ok(f.income() > 0 and f.rate_factor(0) > 1.0, "and the income"); var small := f.reward(f.track("moves")); ok(good(small) and f.done(f.track("moves")), "moving is a goal"); got = f.collect("level"); var first := f.pays(f.track("jobs"), 0, 1).cash as float; r.life += 1.0e6; var then := f.pays(f.track("jobs"), 0, 1).cash as float; r.life -= 1.0e6; ok(first >= f.num.least and first < got.cash + 1.0e6 and then > first and then <= 4.0e4, "after a prestige rewards are small, and grow with what you earn again: %s, %s" % [first, then]); f.top.upgrades = 0.0; g.save(); h = again(g); ok(h.feature("goals").value(h.feature("goals").track("upgrades")) >= h.levels() - 1, "never less than there is")
-	# another class makes nobody lose a goal that was done
-	g = fresh(); old(g); f = g.feature("goals"); g.set_role(0); f.look(); var guns := f.value(f.track("guns")); g.set_role(1); ok(f.value(f.track("guns")) == guns and (g.feature("raid") as Raid).have(0) < guns, "the class can change")
+	# losing strength does not undo a goal
+	g = fresh(); old(g); f = g.feature("goals"); f.look(); var guns := f.value(f.track("guns")); (g.feature("raid") as Raid).lv[0] = 0; ok(f.value(f.track("guns")) == guns and (g.feature("raid") as Raid).have(0) < guns, "peak strength counts")
 	# a save from before there were goals
 	g = fresh(); old(g); g.save(); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(g.path)); d.play.erase("goals"); write(g, d); h = again(g); e = h.feature("goals"); ok(e.ready().size() > 8 and e.income() == 0 and e.value(e.track("open")) == 9.0 and e.value(e.track("bags")) == 120.0 and e.value(e.track("wins")) == 15.0 and e.value(e.track("bosses")) == 7.0, "an old save gets its credit: %d tracks" % e.ready().size())
 	# damaged ones

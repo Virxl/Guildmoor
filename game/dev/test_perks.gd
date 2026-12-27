@@ -78,7 +78,7 @@ func _init() -> void:
 	ok(luck_ == 10, "every tenth click"); near((g.feature("clicks") as Clicks).average(), 2.4, "and it counts on average")
 	# old saves with 0, 3 and 40 moves: nothing is lost by loading, also with a second plan, and a prestige works
 	for moves: int in [0, 3, 40]:
-		g = fresh(moves); r = g.rules; some(r, 14, 40); r.insight = moves * 1.0e6; r.tools = 20; r.bank = 7e20; r.life = 5e21; r.plan = 1 if moves > 0 else 0; g.met.append("grown")
+		g = fresh(moves); r = g.rules; some(r, 14, 40); r.insight = moves * 1.0e6; r.tools = 20; r.bank = 7e20; r.life = Rules.RANK_GOLD[3]; r.plan = 1 if moves > 0 else 0; g.met.append("grown")
 		if moves == 40: r.plan2 = 3; (g.feature("perks") as Perks).learn("wide")
 		(g.feature("improve") as Improve).auto(); g.boosts(); g.last_seen = g.now(); g.last_touch = g.last_seen; g.save(); var f_: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(g.path)); f_.rules.erase("rank"); write(g, f_); var h := again(g); var q_: Perks = h.feature("perks")
 		ok(h.loaded and h.rules.rank == 0 and h.rules.lv == r.lv and h.rules.bank == r.bank and h.rules.renewals == moves and h.rules.insight == r.insight and h.rules.plan2 == r.plan2 and q_.levels == g.feature("perks").levels and q_.earned() == 2 * moves, "%d moves: nothing lost" % moves); near(h.rules.rate(), r.rate(), "%d moves: the same income" % moves)

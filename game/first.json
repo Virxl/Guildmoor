@@ -4,7 +4,7 @@
 		"none": "Create a character to start",
 		"broken": "Couldn't load a character. The save file is still on this device.",
 		"new": "Create character",
-		"fresh": "Eterna 1.0 starts with new characters. Your old saves are stored separately.",
+		"fresh": "Eterna 1.0 is a fresh start. Create a new character to play.",
 		"create": "Create",
 		"play": "Play",
 		"delete": "Delete",
@@ -30,7 +30,7 @@
 		"next": "Next",
 		"steps": ["Choose your class", "Choose your look", "Choose your name"],
 		"count": "%d of 3",
-		"later": "You can change your class at any time.",
+		"later": "You can't change your class later.",
 		"parts": {"skin": "Skin", "hair": "Hair", "beard": "Beard", "hat": "Hat", "cloak": "Cloak"},
 		"hint": "Your name",
 		"seen": "2 to 16 letters. Visible to other players.",
@@ -39,20 +39,20 @@
 			{
 				"name": "Ranger",
 				"emblem": "bow",
-				"raid": "+10% Attack on raids",
-				"daily": "Clicks earn twice as much"
+				"raid": "+25% Attack",
+				"daily": "Clicks pay 2.5x gold"
 			},
 			{
 				"name": "Mage",
 				"emblem": "staff",
-				"raid": "+10% Magic on raids",
-				"daily": "Raids pay 20% more"
+				"raid": "+25% Magic",
+				"daily": "Raids pay 50% more gold"
 			},
 			{
 				"name": "Knight",
 				"emblem": "shield",
-				"raid": "+10% Defense on raids",
-				"daily": "Quests recharge 25% faster"
+				"raid": "+25% Defense",
+				"daily": "Quests come 50% faster"
 			}
 		]
 	},
@@ -127,7 +127,7 @@
 		},
 		{
 			"id": "many",
-			"title": "Buy 25 upgrades",
+			"title": "Buy {count} upgrades",
 			"help": ""
 		},
 		{

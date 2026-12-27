@@ -13,7 +13,7 @@ func _init(r: Raid, p: Panels, room: Vector2, less: bool, fresh: bool) -> void:
 	if Phone.on: _upright(room, n, fresh); return
 	var bring := raid.levels() and raid.gathering(); var strip := bring and room.y >= 420.0        # on a low glass the supplies take the place of the list of damage
 	if strip: stock = Stock.new(raid, panels, 0, small)
-	hero = RaidBits.Hero.new(raid, n, Vector2(room.x, room.y - low - gap - (stock.custom_minimum_size.y + gap if strip else 0.0)), 0.0, bar + 40.0, RaidBits.people(raid)); add_child(hero); _level(n); hero.weakness(raid, n); opened = hero.line(RaidBits.Sign.new("shield", 22.0, Pal.EMBER), " ", Pal.EMBER); RaidPanel.kept(raid, hero); hero.plate(); hero.pic.wild = true; hero.pic.steady = not raid.game.settings.shake; hero.pic.put(1.0); hero.mouse_filter = MOUSE_FILTER_STOP; hero.gui_input.connect(_on_boss)
+	hero = RaidBits.Hero.new(raid, n, Vector2(room.x, room.y - low - gap - (stock.custom_minimum_size.y + gap if strip else 0.0)), 0.0, bar + 40.0, RaidBits.people(raid)); add_child(hero); _level(n); hero.weakness(raid, n); opened = hero.line(RaidBits.Sign.new("shield", 22.0, Pal.EMBER), " ", Pal.EMBER); hero.plate(); hero.pic.wild = true; hero.pic.steady = not raid.game.settings.shake; hero.pic.put(1.0); hero.mouse_filter = MOUSE_FILTER_STOP; hero.gui_input.connect(_on_boss)
 	health = RaidBits.Health.new(bar); health.moves = raid.game.settings.motion; hero.band.add_child(health); health.set_anchors_and_offsets_preset(PRESET_TOP_WIDE); health.offset_top = 6; health.offset_bottom = 6 + health.custom_minimum_size.y
 	if strip: add_child(stock)
 	var h := Kit.row(gap); h.custom_minimum_size.y = low; add_child(h); _attack(h); _damage(h, n)
@@ -36,7 +36,6 @@ func _upright(room: Vector2, n: int, fresh: bool) -> void:
 	hero.size_flags_vertical = SIZE_EXPAND_FILL
 	if not wide: scroll.queue_free(); list = mid
 	if raid.levels() and raid.gathering(): stock = Stock.new(raid, panels, 2, false); list.add_child(stock)
-	if raid.role() != int(raid.game.me.role): list.add_child(Kit.wrap(u.role_kept, 15, Pal.MUTED))
 	opened = Kit.wrap("", 14, Pal.EMBER, "bold"); var bonus := Kit.row(0); bonus.add_child(opened); list.add_child(bonus)
 	if wide: _beside(list, scroll, n)
 	else: more_ = PageBits.way(u.damage, "", _sheet.bind(n)); more_.name = "FightMore"; mid.add_child(more_)

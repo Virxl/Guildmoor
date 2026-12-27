@@ -15,7 +15,7 @@ var way: Control
 
 static func rank_(g: Game, n: int) -> Dictionary: return {} if n < 1 else (g.feature("perks") as Perks).data.ranks[mini(n, 8) - 1]
 static func rank_name(g: Game, n: int) -> String: return Hud.words.prestige.none if n < 1 else rank_(g, n).name
-static func times(x: float) -> String: return Hud.words.prestige.times % Kit.num(x)
+static func times(x: float) -> String: return Hud.words.prestige.times % Goals.count(x)
 static func more(g: Game) -> String: return Hud.words.prestige.more % Kit.cost(maxf(0.0, g.prestige_need() - g.rules.life))
 
 

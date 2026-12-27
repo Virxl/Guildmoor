@@ -21,7 +21,7 @@ const WAIT_WEIGHT: float = 30.0               # how much a wait counts against a
 const BULK_BANK_FRACTION: float = 0.05
 
 # Prestige. It asks for gold earned in all, ever. That never falls, so every rank comes once.
-const RANK_GOLD: Array[float] = [1.0e9, 3.0e13, 3.0e17, 3.0e21, 3.0e25, 3.0e28, 1.0e32, 1.0e35]
+const RANK_GOLD: Array[float] = [1.0e11, 3.0e15, 3.0e19, 3.0e23, 3.0e26, 3.0e28, 1.0e32, 1.0e35]
 const PRESTIGE_TIMES: float = 10.0           # each rank multiplies all income by this, for good
 const START_LEVEL: int = 1
 const OPEN_LEVEL: int = 10                   # the level of the businesses that are open from the start, see start_open
@@ -524,7 +524,11 @@ func best_buy() -> Dictionary:
 		if lv[k] >= MAX_LEVEL or _prices[k] >= MAX_VALUE:
 			continue
 
-		var score: float = _mul(_paybacks[k], 1.0 + _ratio(TOO_SMALL * _total_rate, _output_gain(k, 1)))
+		# Opening a business also unlocks its milestones. Without a limit the small
+		# first level keeps the last one out of the suggestions even when it is cheap.
+		var penalty := _ratio(TOO_SMALL * _total_rate, _output_gain(k, 1))
+		if lv[k] == 0: penalty = minf(1.0, penalty)
+		var score: float = _mul(_paybacks[k], 1.0 + penalty)
 		if _prices[k] > bank:
 			score = _add(score, _mul(_ratio(_prices[k] - bank, _total_rate), WAIT_WEIGHT))
 

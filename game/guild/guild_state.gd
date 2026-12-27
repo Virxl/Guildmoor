@@ -275,9 +275,9 @@ func _edit(who: String, a: Dictionary, now: float) -> Dictionary:
 	if banner_set and a.has("lights"): lights = is_same(a.lights, true)
 	colour = clampi(int(_n(a.get("colour", colour))), 0, 11); crest = crest if keep_crest else clampi(int(_n(a.get("crest", crest))), 0, crests() - 1); if str(a.get("entry")) in ENTRY: entry = str(a.entry)
 	return {ok = true}
-## Your name, class, look or strength have changed, what you could do for a task, or you may save up more attacks.
+## Your name, look or strength have changed, what you could do for a task, or you may save up more attacks.
 func _set_profile(who: String, a: Dictionary) -> Dictionary:
-	var m: Dictionary = members[who]; var p := _profile(a); if p.name == "": p.name = m.name
+	var m: Dictionary = members[who]; var p := _profile(a); p.role = m.role; if p.name == "": p.name = m.name
 	m.merge(p, true); m.room = clampi(int(_n(a.get("room"))), 0, int(num.hits_more)); var x := _own({power = a.get("power"), worn = a.get("worn"), can = a.get("can"), pace = a.get("pace"), idle = a.get("idle")}); for k in ["power", "worn", "can", "pace", "idle"]: m[k] = x[k]
 	if not m.idle: m.played = maxf(float(m.played), float(m.seen))
 	return {ok = true}

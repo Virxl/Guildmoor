@@ -9,7 +9,7 @@ const MOVES: Array[String] = ["attack", "magic", "guard", "skill", "potion"]
 const CHARGE := 4                    # turns until the skill of your class is ready
 const GUARD := 0.25                  # so much of a blow comes through a guard
 const COUNTER := 0.55                # and your Defense strikes back with this part of it
-const SKILL: Array[float] = [2.2, 2.4, 1.8]        # Ranger, Mage, Knight. A Knight's also takes the next blow like a guard
+const SKILL: Array[float] = [2.5, 2.4, 1.8]        # Ranger, Mage, Knight. A Knight's also takes the next blow like a guard
 const CRIT := 0.12
 const CRIT_TIMES := 1.6
 const POTION := 0.35                 # of your health
@@ -57,8 +57,10 @@ func damage(move: String) -> float:
 	if you.get("chain", 0) == 2 and you.repeated == move: boost += float(relics.get("echo", 0))
 	match move:
 		"attack": return p[0] * float(w[0]) * (SHIELD if it.shield else 1.0) * boost
-		"magic": return p[1] * float(w[1]) * 0.94 * boost
-		"guard": return p[2] * float(w[2]) * (COUNTER if plan().what in ["hit", "heavy", "venom"] else 0.8) * boost
+		"magic": return p[1] * float(w[1]) * (1.08 if you.role == 1 else 0.94) * boost
+		"guard":
+			var counter := 0.70 if you.role == 2 else COUNTER
+			return p[2] * float(w[2]) * (counter if plan().what in ["hit", "heavy", "venom"] else 0.8) * boost
 		"skill": return p[you.role] * float(w[you.role]) * SKILL[you.role] * boost
 	return 0.0
 
@@ -104,6 +106,7 @@ func think() -> String:
 	for m: String in ["magic", "skill"]: if can(m) and damage(m) > damage(best): best = m
 	if it.hp <= damage(best) * 0.92: return best
 	if can("potion") and you.hp - hurts <= you.most * 0.2: return "potion"
+	if you.role == 2 and next.what == "venom" and best != "skill" and damage("guard") >= damage(best) * 0.75: return "guard"
 	if next.what == "heavy" or (hurts > 0.0 and hurts >= you.hp): return "skill" if can("skill") and you.role == 2 else "guard"
 	return best
 

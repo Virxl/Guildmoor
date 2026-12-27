@@ -16,8 +16,13 @@ func _init() -> void:
 	game.rules.lv[0] = 50; game.rules.rank = 4; game.boosts()
 	var d: Depths = game.feature("depths")
 	game.met.erase("grown"); game.rules.rank = 0; var had := game.rules.lv.duplicate(); game.rules.lv.fill(0); game.rules.lv[0] = 5; game.rules.best = 0
-	ok(not game.feature("guild").open() and not d.open() and not d.begin(), "shut before guilds open"); game.rules.lv[0] = 45
-	ok(game.feature("guild").open() and d.open() and game.page_open("depths") and game.road.is_empty(), "opens with guilds, without any raid")
+	ok(not game.feature("guild").open() and not d.open() and not d.begin(), "shut before guilds open"); game.rules.lv[0] = Game.CLAN_FROM + 1
+	ok(game.feature("guild").open() and d.open(), "Depths and guilds open together")
+	ok(d.open() and game.page_open("depths") and game.road.is_empty(), "opens without any raid")
+	for rank in Rules.RANK_GOLD.size() + 1:
+		game.rules.rank = rank
+		ok(d._pressure(1) == 1.0 and d._pressure(70) == 1.0 and d._pressure(90) > 1.0 and d._pressure(100) > d._pressure(90), "only the last three zones rise at rank %d" % rank)
+	game.rules.rank = 0
 	d.refresh(); ok(not game.training_open() and d.begin() and game.training_open(), "the first run opens training"); ok(d.fight().you.most >= 20 and d.fight().damage("attack") >= 5, "a beginner has something to fight with"); while not d.run.is_empty() and d.run.stage == "fight": d.act(d.fight().think())
 	ok(d.record >= 4 or not d.run.is_empty(), "and gets past the first floors: %d" % d.record); d.reset(); game.rules.lv = had; game.rules.rank = 4; game.met.append("grown")
 	for i in 2:

@@ -55,7 +55,8 @@ static func place(id_: String) -> Dictionary:
 # ---- what is open
 
 func pets() -> Pets: return game.feature("pets")
-func open() -> bool: return game.road.size() > 0 and not pets().have.is_empty()
+## Leave a companion in town on the first expedition.
+func open() -> bool: return game.road.size() > 0 and not pets().have.is_empty() and (pets().have.size() >= 2 or game.rules.begun_again() or "grown" in game.met or known.has("open"))
 func bosses() -> int:
 	var l := {}; for e: Dictionary in game.road: l[int(e.n) % 12] = true
 	return l.size()

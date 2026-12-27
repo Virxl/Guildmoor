@@ -8,6 +8,10 @@ func _init() -> void:
 	_moves(); _plans(); _saved(); _even(); print("RESULT %d checks, %d failed" % [n, bad]); quit()
 func _moves() -> void:
 	var f := fight("goblin", 1.0); var hp: float = f.it.hp; ok(f.on() and not f.won() and not f.lost() and f.plan().what == "hit", "it begins"); ok(not f.can("skill") and not f.can("potion") and f.act("potion").is_empty() and f.act("dance").is_empty() and f.turn == 0, "not what is not there")
+	ok(fight("goblin", 1.0, 1).damage("magic") > f.damage("magic"), "Mage spells hit harder with the same gear")
+	ok(fight("goblin", 1.0, 2).damage("guard") > f.damage("guard"), "Knight counters hit harder with the same gear")
+	var knight := fight("spider", 1.0, 2); knight.turn = 1; knight.it.weak = 2
+	ok(knight.think() == "guard", "Knight counters venom when guarding hits hard")
 	var said := f.act("attack"); ok(said.size() == 2 and said[0].who == "you" and said[0].n > 0 and said[0].weak and f.it.hp == hp - said[0].n and said[1].who == "it" and f.you.hp == f.you.most - said[1].n and f.turn == 1, "you, then it")
 	var plain := fight("goblin", 1.0); plain.it.hp = 1e6; plain.it.most = 1e6; plain.act("attack"); plain.act("attack"); var kept: float = plain.you.hp; var twin := Fight.new(); twin.from_dict(plain.to_dict()); ok(plain.plan().what == "heavy", "it says when something heavy comes"); plain.act("attack"); twin.act("guard"); ok(kept - twin.you.hp < (kept - plain.you.hp) * 0.3 and twin.it.hp < plain.it.most, "a guard takes most of it away and strikes back")
 	f = fight("goblin", 0.2, 2); f.it.hp = 1e6; f.it.most = 1e6; for i in Fight.CHARGE: f.act("attack")

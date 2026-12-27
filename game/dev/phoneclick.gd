@@ -310,6 +310,7 @@ func start() -> void:
 	ok(str(Hud.words.settings.version) % Updater.now_() == Game.display_name + " " + Updater.now_(), "the same name in About")
 	await look("title", main.front); main.front._sure(range(3).filter(func(i: int) -> bool: return main.front.cast[i] != null)[0]); await frames(3); var no: Rect2 = main.front.no_.get_global_rect(); ok(safe().encloses(no) and no.size.y >= 44.0, "the question can be answered %s" % no); await tap(no.get_center()); await wait(0.2); ok(main.front.no_ == null, "and Cancel takes it back")
 	main.front._new(); await wait(0.9); ok(main.front.page == "maker", "a new character"); await look("maker", main.front); ok(main.front.go.disabled, "no way on without a class"); for l: Control in main.front.littles: await press(l); ok(l.on, "a tap chooses " + l.label.text)
+	ok(main.front.box_.get_children().any(func(c: Node) -> bool: return c is Label and c.text == main.front.words.maker.later and c.is_visible_in_tree() and safe().encloses(c.get_global_rect()) and c.position.y >= main.front.littles[-1].get_rect().end.y), "the permanent choice is visible below the classes")
 	await press(main.front.go); await wait(0.2)
 	for k in Start.PARTS:
 		main.front.part = k; main.front._fill(); await wait(0.2); await look("maker, " + k, main.front); if not main.front.picks.is_empty(): await press(main.front.picks[1]); ok(main.front.who[k] == 1, "a tap chooses " + k)

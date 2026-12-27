@@ -36,8 +36,6 @@ func _check() -> void:
 	if not stale and was != _now(): stale = true; panels.open.call_deferred("raid")
 
 
-## Your class for this raid is the one you had when you first helped. After a change it is said that the bonuses stay.
-static func kept(raid: Raid, hero: RaidBits.Hero) -> void: if raid.role() != int(raid.game.me.role): hero.line(null, RaidBits.u.role_kept, Pal.MUTED, 15)
 var note: Label; var steps: Steps        # why something does not work stands in the place of the steps
 func _top(title: String, sub := "") -> void:
 	if Phone.tall_:

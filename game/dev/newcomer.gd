@@ -2,6 +2,9 @@ extends RefCounted
 ## Somebody new to the game, without a screen: plays the first hours one second at a time and does only what the step on the screen, the suggested upgrade and the lit buttons say.
 ## kind: "active" clicks nearly all the time. "relaxed" clicks for four minutes and then looks in for half a minute every four. clan: whether they ever make a clan, "" at once, "no" never.
 ## Used by dev/first.gd, which prints it, and dev/test_first.gd, which checks it.
+class Clock extends Game:
+	func now() -> float: return 1798416000.0 + skip
+
 var g: Game; var kind := "active"; var clan := ""; var t := 0
 var opens := []                      # [second, what]
 var steps := []                      # [second, id, title, help]
@@ -20,7 +23,8 @@ const AT: Array[int] = [60, 180, 300, 480, 600, 900, 1200, 1800, 2700, 3599]
 
 
 func setup(kind_: String, clan_ := "", role := 0) -> void:
-	kind = kind_; clan = clan_; g = Game.new(JSON.parse_string(FileAccess.get_file_as_string("res://content.json"))); g.path = "user://newcomer.json"; g.reset(); g.made = true; g.me.name = "Wren"; g.me.role = role; (g.feature("clicks") as Clicks).rng.seed = 7; seed(7)
+	kind = kind_; clan = clan_; g = Clock.new(JSON.parse_string(FileAccess.get_file_as_string("res://content.json"))); g.path = "user://newcomer.json"; g.reset(); g.made = true; g.me.name = "Wren"; g.me.role = role; seed(7)
+	for f in g.features: if f.get("rng") is RandomNumberGenerator: f.rng.seed = 7
 
 
 func here() -> bool: return kind == "active" or t < 240 or t % 240 < 30
@@ -39,7 +43,7 @@ func _close() -> void:
 func second() -> void:
 	t += 1; g.skip += 1.0; g.advance(g.now()); if t in AT: _row()
 	_watch(); if not here(): _look(); return
-	g.touch(); if _busy > 0: _busy -= 1        # somebody who reads does not click
+	g.touch(); (g.feature("pets") as Pets).look(); if _busy > 0: _busy -= 1        # somebody who reads does not click
 	else: for i in clicks_now(): g.strike()
 	_look(); _guide(); g.reach(); _act()
 
@@ -97,8 +101,14 @@ func _watch() -> void:
 	if yes and _short_from >= 0: if t - _short_from > 20: short.append([_short_from, t])
 	if yes: _short_from = -1
 	yes = worth(yes)
-	if not yes and _idle_from < 0: _idle_from = t
-	if yes and _idle_from >= 0: if t - _idle_from > 20: idle.append([_idle_from, t])
+	if not yes and _idle_from < 0:
+		_idle_from = t
+		if "waits" in OS.get_cmdline_user_args():
+			var k := g._worth_it()
+			print("Saving at ", t, " for ", g.card_name(k), " ", g.rules.lv[int(k.substr(1))] + 1, " bank ", Game.fmt(g.rules.bank), " cost ", Game.fmt(g.card_cost(k)), " wait ", ceili(g._wait_for(k)))
+	if yes and _idle_from >= 0 and t - _idle_from > 20:
+		idle.append([_idle_from, t])
+		if "waits" in OS.get_cmdline_user_args(): print("Wait ", _idle_from, " to ", t, " ended with ", g.card_name(g._worth_it()) if can_buy() else "an action")
 	if yes: _idle_from = -1
 
 
@@ -127,7 +137,7 @@ func _act() -> void:
 		g.prestige(); ranks.append(t); _busy = 8; return
 	if not raid.wins_none() and raid.gathering(): var k := BossPlate.next_supply(raid); if k >= 0 and raid.can_supply(k) and raid.supply_price(k) < r.bank * 0.2: raid.supply(k); return
 	for x: String in ["crowbar", "luck"]: if c.can_buy(x) and c.price(x) < r.bank * 0.35 and buy(x): return
-	if raid.open() and gl.has(): for b in 3: if raid.can_train(b) and raid.cost(b) < r.bank * 0.3 and buy(RaidBits.ICONS[b]): return
+	if g.training_open() and gl.has(): for b in 3: if raid.can_train(b) and raid.cost(b) < r.bank * 0.3 and buy(RaidBits.ICONS[b]): return
 	var q := r.best_buy(); if int(q.k) >= 0 and r.can_afford(q.k): buy("s%d" % q.k)
 func buy(id: String) -> bool:
 	var c: Clicks = g.feature("clicks"); var raid: Raid = g.feature("raid"); var yes := false

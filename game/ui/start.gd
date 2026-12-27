@@ -314,10 +314,11 @@ func _fill() -> void:
 	var m: Dictionary = words.maker; littles.clear(); picks.clear(); shades.clear(); name_edit = null; head_.text = m.steps[step]; count_.text = m.count % (step + 1); again_.visible = step == 1; go.text = m.go if step == STEPS - 1 else m.next; var w := area.size.x; var h := area.size.y
 	match step:
 		0:
+			var warning := Kit.text(m.later, 15, Pal.CREAM); warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			h -= 30.0; _in(warning, 0, h + 6.0, Vector2(w, 24))
 			for i in 3:
 				var z := Vector2(w, floorf((h - 20.0) / 3.0)) if Phone.tall_ else Vector2(floorf((w - 20.0) / 3.0), minf(h, 190.0)); var b := Role.new(m.classes[i], z); b.pressed.connect(func() -> void: Phone.buzz("turn"); who.role = i; _show()); _in(b, 0.0 if Phone.tall_ else i * (z.x + 10.0), i * (z.y + 10.0) if Phone.tall_ else 0.0, z); if Phone.tall_: b.wide()
 				littles.append(b)
-			if not Phone.tall_ and h > 230.0: _in(Kit.wrap(m.later, 15, Pal.MUTED), 0, 206, Vector2(w, 24))
 		1: _fill_look(w, h)
 		2:
 			var e := GuildBits.field(16, m.hint, 20, 50.0); name_edit = e; e.text = who.name; e.text_changed.connect(func(t: String) -> void: who.name = t; _ready_()); e.text_submitted.connect(func(_t: String) -> void: if Phone.on: e.release_focus()); _in(e, 0, 0, Vector2(w, 54)); _in(Kit.wrap(m.seen, 15, Pal.CREAM), 0, 66, Vector2(w, 44)); if not Phone.on: _take.call_deferred(e)

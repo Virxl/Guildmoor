@@ -102,8 +102,8 @@ func _fits(p: Dictionary, n: int) -> bool: return game.week_info(n).silhouette =
 func bosses(p: Dictionary) -> Array: return game.content.weeks.filter(func(w: Dictionary) -> bool: return w.silhouette == p.boss).map(func(w: Dictionary) -> String: return w.tower)
 
 
-## They come with the goals, once the first steps are done.
-func open() -> bool: return game.road.size() > 0 or game.rules.begun_again() or (game.feature("guild") as Guild).has()
+## The first guaranteed pet comes with the eighth business. A rare drop can arrive sooner.
+func open() -> bool: return not have.is_empty() or "grown" in game.met or game.rules.begun_again() or maxi(game.rules.best, game.yard_high) + 1 >= goal(pet("dog"))
 func _get_pet(p: Dictionary) -> void:
 	if have.has(p.id): return
 	have[p.id] = 0.0; fresh[p.id] = true; serial += 1; if with == "": with = p.id

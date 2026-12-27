@@ -3,6 +3,8 @@ extends SceneTree
 ## Start and Auto use think() with starting and target gear. Smart and +2 use target gear without and with two health levels.
 ## With points=4,8 it shows instead how Auto and a good player do with that many Delver points spent, health first: -- 24 6 points=0,4,8 [hard=1.05]
 ## Each column uses the same days and roles. One loot run a day, no lanterns, pass gifts or pauses.
+## -- 20 classes [ranks...]   Equal training budgets with Delver points from earlier climbs.
+## -- 12 budget   Mean points carried into each rank across staggered starts.
 ## -- 60 compare   First run (starting gear), Auto and smart (target gear), no upgrades.
 const Depths = preload("res://play/depths.gd")
 const GEAR := [[39,31,32], [56,48,48], [88,78,79], [115,104,102], [152,137,137], [188,165,168], [222,204,202], [270,243,243], [300,270,270], [324,289,293], [350,310,315]]
@@ -15,12 +17,24 @@ class Trial extends Depths:
 var game := Game.new(Phone.read("res://content.json"))
 var d := Trial.new()
 var days := 24
+## Rounded from the budget run over 18 starts, including milestone points.
+const POINTS := [0, 2, 3, 4, 6, 7, 9, 12, 15]
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size(): days = maxi(1, int(args[0]))
-	game.reset(); game.made = true; game.rules.lv[0] = 50; game.boosts()
+	game.reset(); game.made = true; game.rules.lv[0] = Game.CLAN_FROM + 1; game.boosts()
 	for i in 2: game.road.append({n = i, star = 1, cash = 50, bags = 0, at = game.now(), first = true, part = 1.0, drops = []})
 	d.game = game
+	if "budget" in args: budget(); game.let_go(); quit(); return
+	if "classes" in args:
+		for rank in 9:
+			if args.size() > 2 and str(rank) not in args: continue
+			spent = {}
+			for k: String in ORDER.slice(0, POINTS[rank]): spent[k] = int(spent.get(k, 0)) + 1
+			for role in 3:
+				var auto := sample(rank, false, false, false, role); var smart := sample(rank, false, true, false, role)
+				print("RESULT rank %d role %d points %d auto %.1f (%.1f%%) smart %.1f (%.1f%%)" % [rank, role, POINTS[rank], auto.at, auto.wins, smart.at, smart.wins])
+		game.let_go(); quit(); return
 	if "compare" in args:
 		print("Rank   First floor / clear%%   Auto floor / clear%%   Smart floor / clear%%  (%d days)" % days)
 		for rank in [0, 1, 2, 3, 4, 6, 8]:
@@ -68,13 +82,44 @@ func _materials() -> int:
 	for k: String in d.arm().have: n += d.arm().count(k)
 	return n
 
-func sample(rank: int, early: bool, smart: bool, later: bool) -> Dictionary:
+func equip(rank: int) -> void:
+	# GEAR already includes the old Ranger's +10% Attack.
+	var raid: Raid = game.feature("raid"); raid.lv.assign([roundi(GEAR[rank][0] / 1.1), GEAR[rank][1], GEAR[rank][2]])
+	d.gear = raid.strengths()
+
+## One tactical run each day and before a prestige. Collect what the climb earns,
+## with no lanterns, premium rewards or extra runs to finish challenges.
+func budget() -> void:
+	var totals := [0, 0, 0, 0, 0, 0, 0, 0, 0]
+	for i in days:
+		d.reset(); game.me.role = i % 3
+		var day := 0; var used := 0
+		for rank in 9:
+			game.rules.rank = rank; equip(rank)
+			totals[rank] += used + int(d.delver().points)
+			var end: int = [0, 0, 0, 1, 2, 4, 6, 10, 15][rank]
+			while day <= end:
+				game.skip = (20000.5 + i * 17 + day) * GuildState.DAY - Time.get_unix_time_from_system()
+				while d.delver().points > 0 and used < ORDER.size():
+					if not d.upgrade(ORDER[used]): break
+					used += 1
+				d.own = 0; d.begin(); play(true)
+				for m: Dictionary in d.milestones(): d.collect_milestone(m.floor)
+				for c: Dictionary in d.challenges(): d.collect_challenge(c.id)
+				if day == end: break
+				day += 1
+			d.rebuilt()
+			if rank >= 2: day += 1
+	print("RESULT points by rank ", totals.map(func(t: int) -> float: return snappedf(float(t) / days, 0.1)))
+
+func sample(rank: int, early: bool, smart: bool, later: bool, role := -1) -> Dictionary:
 	var floors := 0; var turns := 0; var wins := 0; var gold := 0.0; var mats := 0
 	for i in days:
 		game.skip = 20000 * GuildState.DAY - Time.get_unix_time_from_system() + (i + 0.5) * GuildState.DAY
-		game.me.role = i % 3; game.rules.rank = mini(rank, 8); d.reset(); d.extra = maxi(0, rank - 8)
-		d.record = 100 if rank > 4 or ("deep" in OS.get_cmdline_user_args() and not early) else 0 if early else 40
+		game.me.role = i % 3 if role < 0 else role; game.rules.rank = mini(rank, 8); d.reset(); d.extra = maxi(0, rank - 8)
+		d.record = 100 if (role >= 0 and rank > 0) or rank > 4 or ("deep" in OS.get_cmdline_user_args() and not early) else 0 if early else 40
 		d.gear = GEAR[rank - int(early)] if rank or not early else [2, 0, 0]
+		if role >= 0: equip(rank)
 		if later: d.learned = {health = 2}
 		if not spent.is_empty(): d.learned = spent.duplicate();
 		d.begin(1)

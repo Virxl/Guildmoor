@@ -130,7 +130,7 @@ func ways(most := 3) -> Array:
 	var trips: Trips = game.feature("trips"); var deep: Variant = game.feature("depths")
 	if trips.open() and range(trips.out.size()).any(trips.ready): out.append(["trips", "bags", w.trips[0], w.trips[1]])
 	if deep != null and deep.waiting() > 0: out.append(["depths", "e:shield", w.depths[0], w.depths[1]])
-	if game.can_prestige(): out.append(["rebuild", "moves", w.prestige[0], w.prestige[1] % Game.fmt(game.prestige_gain().times)])
+	if game.can_prestige(): out.append(["rebuild", "moves", w.prestige[0], w.prestige[1] % Goals.count(game.prestige_gain().times)])
 	var card := game._worth_it(); var k := int(card.substr(1)); var r := game.rules; if r.can_afford(k): var many := Panels.buy_count(r, k); out.append([card, "upgrades"] + ([w.open[0] % game.content.stations[k].name, w.open[1] % Kit.cash(r.price(k))] if r.lv[k] == 0 else [w.up[0] % game.content.stations[k].name, w.up[1] % [r.lv[k] + many, Kit.cash(r.price_n(k, many))]]))
 	if raid.gathering() and range(Raid.BARS).any(raid.can_supply): out.append(["raid", "bags", w.supply[0], w.supply[1]])
 	if g.patrol_full(): var p: Array = GuildState.data.ui.go_patrol; out.append(["company", "e:sword", p[0], p[1] % int(GuildState.num.patrol.hold)])

@@ -3,7 +3,7 @@
 	"steps": [60, 180, 360, 600, 900, 1200, 1600, 2000, 2600],
 	"quest": 5,
 	"list": [
-		{"id": "dog", "name": "Dog", "from": "open", "n": 6, "gives": "gold", "base": 2, "step": 0.2},
+		{"id": "dog", "name": "Dog", "from": "open", "n": 8, "gives": "gold", "base": 2, "step": 0.2},
 		{"id": "cat", "name": "Cat", "from": "clicks", "n": 2000, "gives": "gold", "base": 2, "step": 0.2},
 		{"id": "hen", "name": "Hen", "from": "open", "n": 12, "gives": "gold", "base": 2, "step": 0.2},
 		{"id": "goat", "name": "Goat", "from": "quests", "n": 100, "gives": "gold", "base": 2, "step": 0.2},

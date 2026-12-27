@@ -35,7 +35,7 @@ func _words() -> void:
 
 
 func _opens() -> void:
-	var g := fresh(); var f := t(g); ok(not f.open() and not f.mark("goals"), "closed at first"); own(g, ["dog"]); ok(not f.open(), "a pet alone does not open it"); beat(g, 0); ok(f.open(), "the first raid and a pet do")
+	var g := fresh(); var f := t(g); ok(not f.open() and not f.mark("goals"), "closed at first"); own(g, ["dog"]); ok(not f.open(), "a pet alone does not open it"); beat(g, 0); ok(not f.open(), "the first pet stays in town"); own(g, ["cat"]); ok(f.open(), "a second pet can go on expeditions")
 	pass_(g, 2.0); var news: Array = (g.feature("pets") as Pets).news.filter(func(q: Array) -> bool: return q.size() > 2); ok(news.size() == 1 and news[0][0] == Trips.ui.opened, "one note says so: %s" % [news]); ok(f.mark("goals"), "with a mark until it is looked at"); f.known.seen = true; ok(not f.mark("goals"), "and then none")
 	ok(f.slot_open(0) and not f.slot_open(1) and not f.slot_open(2), "one expedition at first"); ok(Trips.places.filter(f.place_open).size() == 1, "and one place"); beat(g, 0); ok(f.bosses() == 1, "the same boss counts once")
 	for k in [1, 2, 3]: beat(g, k)

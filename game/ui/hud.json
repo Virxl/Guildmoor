@@ -65,7 +65,7 @@
 	},
 	"maker": {
 		"title": "Who are you?",
-		"help": "Pick a class. You can change your class at any time.",
+		"help": "You can't change your class later.",
 		"shuffle": "Shuffle"
 	},
 	"prestige": {
@@ -254,11 +254,7 @@
 	"gang_one": "Guilds open after 1 more upgrade",
 	"gang_help": "Upgrade your businesses to unlock guilds.",
 	"class_page": {
-		"change": "Change class",
-		"title": "Change class",
-		"sub": "Free. You can change it at any time.",
-		"on": "Your class",
-		"pick": "Choose"
+		"change": "Your class"
 	},
 	"clan_card": {
 		"level": "Level %d",

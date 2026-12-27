@@ -114,7 +114,7 @@
 		"melt_short": "Melt old",
 		"melt_tip": "Turns items you no longer need into materials.",
 		"melt_title": ["Melt 1 old item?", "Melt %d old items?"],
-		"melt_says": "You own a better version of each item. Your collection log and achievements won’t change.",
+		"melt_says": "You own a better version of each item. Your collection log and achievements won't change.",
 		"melt_gives": "You get",
 		"melt_do": "Melt",
 		"cancel": "Cancel"

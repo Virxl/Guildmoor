@@ -365,6 +365,15 @@ func _test_suggestions() -> void:
 	_check("Suggested bulk can be purchased", r.buy(suggestion["k"], suggestion["n"]))
 	_check("Suggested bulk reaches the first milestone", r.lv[1] == 5)
 
+	# A large bank should not hide the last business behind endless tiny upgrades.
+	r = GameRules.new()
+	r.bank = 1.0e32
+	for i in 2000:
+		if r.best == GameRules.STATIONS - 1: break
+		var k := int(r.best_buy().k)
+		if k < 0 or not r.buy(k, 1): break
+	_check("Suggestions reach the Griffin roost", r.best == GameRules.STATIONS - 1)
+
 	r = GameRules.new()
 	r.lv.fill(9)
 	r.bank = 1.0e100

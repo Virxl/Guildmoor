@@ -107,6 +107,7 @@ func _button(node: Node) -> void:
 	if node is BaseButton and is_ancestor_of(node): Kit.give(node)
 
 
+const KEPT: Array[String] = ["volume", "music_vol", "sound_vol", "mute", "buzz", "notes", "rules"]
 func _ready() -> void:
 	if Phone.on: get_tree().node_added.connect(_button)
 	theme = Kit.tips(); get_window().title = Game.display_name; Phone.words(GuildState.data)        # the server reads that file too, and knows nothing about phones
@@ -128,6 +129,9 @@ func _ready() -> void:
 	if Account.one:
 		for q: Array in [[Account.one.called, _account], [Account.one.changed, _refresh]]: if not q[0].is_connected(q[1]): q[0].connect(q[1])
 	var had := Game.retire(game.path); if base != game.path: had.merge(Game.retire(base), true)
+	if Phone.on:        # a phone has no switch for the other options any more
+		for k: String in had.keys():
+			if k not in KEPT: had.erase(k)
 	if slot < 0: slot = Game.newest(base)
 	game.path = Game.slot_path(base, slot)
 	var fresh := not FileAccess.file_exists(game.path)
@@ -1184,7 +1188,6 @@ func _do(what: String, arg: Variant) -> void:
 			sound.say("coin"); Phone.buzz("good"); if not big: return
 			var at := shifts.get_global_rect(); _float("+" + Kit.cash(got.supplies), _to_world(at.get_center() - Vector2(0, 44)))
 			if game.settings.motion: coins.fly(at.get_center(), purse.get_global_rect().position + Vector2(22, 30), mini(18, 7 + 3 * int(got.count))); get_tree().create_timer(0.7).timeout.connect(sound.say.bind("coin"))
-		"role": game.set_role(int(arg)); sound.say("tick");
 		"show": if big: _point_card("s%d" % int(arg))
 		"rebuild":
 			var give := game.prestige_gain()

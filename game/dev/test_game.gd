@@ -17,13 +17,13 @@ func _init() -> void:
 			while t < end: t = minf(t + slice, end); g.advance(t)
 			ends.append([g.rules.life, g.rules.charges])
 		for e: Array in ends.slice(1): ok(absf(e[0] / ends[0][0] - 1) < 1e-6 and absf(e[1] - ends[0][1]) < 1e-3, "%s h, class %d, sliced: %s against %s" % [gap, role, e, ends[0]])
-	# small jobs: one in four minutes while you play, a quarter sooner for a rider, slower when you are gone
-	for q: Array in [[0, 1.0], [2, 1.25], [0, 2.0]]:        # the first few come twice as fast
+	# small jobs: one in four minutes while you play, 50% faster for a Knight, slower when you are gone
+	for q: Array in [[0, 1.0], [2, Game.KNIGHT_SPEED], [0, 2.0]]:        # the first few come twice as fast
 		g = fresh(); g.made = true; g.shifts_worked = Game.FIRST_JOBS if q[1] < 2.0 else 0; g.me.role = q[0]; for i in 48: g.skip += 5.0; g.touch()
 		ok(absf(g.rules.charges - q[1]) < 0.02, "four minutes of play bring %s jobs, got %f" % [q[1], g.rules.charges])
 	g = fresh(); g.shifts_worked = Game.FIRST_JOBS; g.skip += 600.0; g.advance(g.now()); ok(g.rules.charges < 300.0 / 240.0 + 300.0 / 1440.0 + 0.01, "and few when nobody is there"); g.rules.charges = 2.5; var took := g.take_shifts(); ok(took.count == 2 and g.shifts_worked == Game.FIRST_JOBS + 2 and absf(took.supplies - 2 * 180.0 * g.rules.rate()) < 1e-6, "all that wait are done at once")
 	# clicks
-	g = fresh(); var first := g.click(); ok(absf(first - 1.0) < 0.01 and g.clicks == 1 and g.rules.bank == first and g.rules.life == first, "a click is a dollar"); g.made = true; g.me.role = 0; ok(absf(g.click_worth() - 2.0) < 0.02, "two for a gunslinger"); g.me.role = 1; g.rules.lv[2] = 40; ok(absf(g.click_worth() / pow(1.0 + g.rules.rate() * 0.006, 0.76) - 1.0) < 1e-6 and g.click_worth() > 100.0, "and more later"); var paid := 0
+	g = fresh(); var first := g.click(); ok(absf(first - 1.0) < 0.01 and g.clicks == 1 and g.rules.bank == first and g.rules.life == first, "a click is a dollar"); g.made = true; g.me.role = 0; ok(absf(g.click_worth() - Game.RANGER_CLICKS) < 0.02, "Ranger clicks"); g.me.role = 1; g.rules.lv[2] = 40; ok(absf(g.click_worth() / pow(1.0 + g.rules.rate() * 0.006, 0.76) - 1.0) < 1e-6 and g.click_worth() > 100.0, "and more later"); var paid := 0
 	for i in 200: if g.click() > 0.0: paid += 1
 	ok(paid <= 3 * Game.CLICKS and paid >= Game.CLICKS - 2, "a machine that clicks gets nowhere: %d of 200" % paid)
 	g = fresh(); ok(g.week_info(3) == g.content.weeks[3] and g.week_info(500).tower == g.content.weeks[8].tower, "the bosses come round again")

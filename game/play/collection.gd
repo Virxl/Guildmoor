@@ -124,16 +124,17 @@ func now_(e: Dictionary) -> int:
 	return int(have.get(e.key, 0))
 
 
-## It begins with the goals, once the first steps are done.
-func open() -> bool: return game.road.size() > 0 or game.rules.begun_again() or (game.feature("guild") as Guild).has()
+## Start rolling for keepsakes after three quests. The first entry opens the log.
+const FIND_FROM := 3
+func open() -> bool: return not have.is_empty() or "grown" in game.met or game.rules.begun_again()
 func passed(seconds: float, _here: bool) -> void:
-	var from := _clicks; _clicks = game.clicks; if not open(): return
+	var from := _clicks; _clicks = game.clicks; if game.shifts_worked < FIND_FROM and not open(): return
 	if from >= 0 and _clicks > from: _roll("chest", mini(ROLLS, _clicks - from))
 	_wait -= seconds; if _wait > 0.0: return
 	_wait = 1.0; look(); _quiet = false; _credit = false
-func shifts(n: int) -> void: if open(): _roll("quest", mini(ROLLS, n))
+func shifts(n: int) -> void: if game.shifts_worked >= FIND_FROM or open(): _roll("quest", mini(ROLLS, n))
 func raided(_e: Dictionary) -> void: look()
-func bought(_k: int, _n: int) -> void: if open(): look()
+func bought(k: int, _n: int) -> void: if game.rules.lv[k] >= int(num.levels[0][0]) or open(): look()
 ## The levels are about to go: what they have reached is kept, also while the log is not open yet. Then without a word, as it opens a moment later.
 func before_prestige() -> void:
 	if not open(): _quiet = true

@@ -36,7 +36,7 @@
 			"Start at floor 1. Keep everything you find, even if you fall.",
 			"New floors always give loot. Spend a loot run to earn loot again on cleared floors.",
 			"Rest between fights to recover all your health in 12 hours.",
-			"Beat today’s best floor to earn more Delver XP."
+			"Beat today's best floor to earn more Delver XP."
 		],
 		"foes": {
 			"goblin": "Goblin",
@@ -135,6 +135,7 @@
 		"young": [0.25, 0.3, 0.4, 0.7, 1],
 		"step": 69,
 		"harder": [1, 1, 1, 1, 1, 1.05, 1.09, 1.12, 1.15],
+		"finish": [0.065, 0.28, 0.31, 0.345, 0.425, 0.26, 0.2, 0.27, 0.24],
 		"harder_step": 0.02,
 		"harder_most": 1.22,
 		"early": 0.62,

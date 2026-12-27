@@ -50,7 +50,6 @@ func _preview() -> void:
 	wait_ = null; waited = raid.next_start()
 	hero = RaidBits.Hero.new(raid, n, place.custom_minimum_size, 166, 0, [], not unlocked); place.add_child(hero); hero.weakness(raid, n)
 	for c in posters: c.choose(c.n == n)
-	if n == best: hero.words.add_child(Tag.new(u.best))
 	_stronger(n)
 	for i in range(raid.game.road.size() - 1, -1, -1):
 		if int(raid.game.road[i].n) % GuildState.bosses() != n: continue

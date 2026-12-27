@@ -200,6 +200,9 @@ func _named(id: String, n: String) -> void:
 ## A profile as the others may see it: the name without words from the filter, and never empty.
 func _who(id: String, p: Variant) -> Dictionary:
 	_name(id, p); var out: Dictionary = p.duplicate() if p is Dictionary else {}; out.name = players[id].name if players[id].name != "" else "Player"; if here.has(id): here[id].look = out.look if out.get("look") is Dictionary else {}
+	# Changing guilds must not give a character a second choice of class.
+	if not players[id].has("role") and out.has("role"): players[id].role = clampi(int(GuildState._n(out.role)), 0, 2); players_dirty = true
+	if players[id].has("role"): out.role = players[id].role
 	out.look = _own_looks(id, out.get("look")); return out
 ## Every look that comes from a game goes through here. The parts that are bought or earned (GuildState.OWN) are taken away, unless the store says that this player may show them.
 func _own_looks(id: String, look: Variant) -> Dictionary:

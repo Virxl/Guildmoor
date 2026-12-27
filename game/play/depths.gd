@@ -38,7 +38,7 @@ func id() -> String: return "depths"
 func guild() -> Guild: return game.feature("guild")
 func arm() -> Armory: return game.feature("armory")
 func raid() -> Raid: return game.feature("raid")
-## Together with guilds, and nothing to do with raids.
+## Guild membership is optional. Both pages open on the same upgrade.
 func open() -> bool: return guild().open()
 func level() -> int: return game.rules.rank + extra
 func reset() -> void:
@@ -185,9 +185,16 @@ func _heal(part: float) -> int:
 	var h := health(); var gain := mini(int(h.most - h.hp), roundi(h.most * part))
 	run.hp = h.hp + gain; run.most = h.most; run.rested = guild().now()
 	return gain
+## Only the last three zones get steeper. Later ranks already have a higher
+## base difficulty, including on the first floor.
+func _pressure(f: int) -> float:
+	var rise := float(num.finish[mini(level(), num.finish.size() - 1)])
+	return 1.0 + rise * maxf(0.0, f - (LIMIT - 3 * ZONE)) / (3 * ZONE)
+
 func _start(gear: Array) -> void:
 	var f := int(run.at); var h := _hero(gear, _share()); var total := int(gear[0] + gear[1] + gear[2])
-	var scale := _scale(total) / _harder(); var power := maxf(1.0, total / 3.0) / scale
+	var scale := _scale(total) / _harder() / _pressure(f)
+	var power := maxf(1.0, total / 3.0) / scale
 	var tough: float = float(num.hp) + num.rise * f / LIMIT
 	if guardian(f): tough *= num.guardian
 	if run.vault: tough *= num.vault * (num.relic.crowbar if has("crowbar") else 1.0)

@@ -32,7 +32,7 @@ func _words() -> void:
 
 
 func _comes() -> void:
-	var g := fresh(); var p := pets(g); g.yard_high = 7; pass_(g, 5.0); ok(p.have.is_empty() and near(p.rate_factor(0), 1.0), "nothing before the goals are open"); begin(g); pass_(g, 5.0)
+	var g := fresh(); var p := pets(g); g.yard_high = 6; pass_(g, 5.0); ok(not p.open() and p.have.is_empty() and near(p.rate_factor(0), 1.0), "nothing before the first pet"); g.yard_high = 7; pass_(g, 5.0)
 	ok(p.have.keys() == ["dog"] and p.with == "dog" and p.news.size() == 1 and p.news[0][0] == "New pet: Dog", "the first one comes early, and it is with you: %s" % [p.news]); ok(near(p.rate_factor(3), 1.02) and near(g.rules._boost[0] / p.rate_factor(0), g.features.reduce(func(a: float, f: Feature) -> float: return a if f == p else a * f.rate_factor(0), 1.0)), "its bonus counts at once")
 	p.news.clear(); g.clicks = 2000; pass_(g, 2.0); ok(p.has("cat") and p.with == "dog" and p.news.size() == 1, "another one does not push the first aside"); g.yard_high = 11; g.shifts_worked = 100; pass_(g, 2.0); ok(p.has("hen") and p.has("goat"), "businesses and quests"); g.rules.rank = 1; pass_(g, 2.0); ok(p.has("owl"), "prestige")
 	for i in 5: beat(g, 3)
@@ -59,12 +59,12 @@ func beat2(g: Game, k: int, p: Pets) -> void: var e := {n = k}; g.road.append(e)
 
 
 func _grows() -> void:
-	var g := fresh(); begin(g); g.yard_high = 6; pass_(g, 2.0); var p := pets(g); p.have.dog = 0.0; ok(p.level("dog") == 1 and p.level("cat") == 0 and Pets.top() == 10, "it begins at level 1"); g.clicks = 2000; pass_(g, 1.0); p.have.cat = 0.0; p.have.dog = 0.0
+	var g := fresh(); begin(g); g.yard_high = 7; pass_(g, 2.0); var p := pets(g); p.have.dog = 0.0; ok(p.level("dog") == 1 and p.level("cat") == 0 and Pets.top() == 10, "it begins at level 1"); g.clicks = 2000; pass_(g, 1.0); p.have.cat = 0.0; p.have.dog = 0.0
 	pass_(g, 1800.0); ok(absf(p.have.dog - 30.0) < 0.1 and p.have.cat == 0.0, "a point a minute for the one with you: %s" % p.have.dog); g.rules.charges = 6.0; g.met.append("grown"); g.take_shifts(); ok(p.have.dog > 59.9 and p.have.cat == 0.0, "and five for each quest: %s" % p.have.dog); pass_(g, 60.0); ok(p.level("dog") == 2 and near(p.rate_factor(0), 1.0 + (2.2 + 2.0) / 100.0), "level 2 gives a little more: %s" % p.sum())
 	p.take("cat"); p.take("owl"); ok(p.with == "cat", "only one you have comes along"); var had: float = p.have.dog; pass_(g, 86400.0); ok(p.have.dog == had and p.have.cat > 1439.0, "a day away counts in full"); p.news.clear(); pass_(g, 86400.0 * 7); ok(p.level("cat") == 10 and p.have.cat == Pets.most() and p.share("cat") == 1.0 and p.news.size() == 1 and p.news[0][0] == "Cat is fully grown", "until it is grown: %s" % [p.news]); p.news.clear(); pass_(g, 86400.0); ok(p.news.is_empty() and p.have.cat == Pets.most(), "which is said once")
 	# a new level counts from the next look on, so that the time away pays the same however it is sliced
 	p.take("dog"); p.have.dog = 0.0; p._add_up(); g.boosts(); had = p.rate_factor(0); g.skip += 86400.0; g.advance(g.now()); ok(p.level("dog") > 3 and p.rate_factor(0) == had, "nothing changes in the middle of the time away"); p.look(); ok(p.rate_factor(0) > had, "but after it")
-	var g2 := fresh(); begin(g2); g2.yard_high = 6; pass_(g2, 2.0); var p2 := pets(g2); p2.have.dog = 0.0; for i in 3600: g2.skip += 1.0; g2.advance(g2.now())
+	var g2 := fresh(); begin(g2); g2.yard_high = 7; pass_(g2, 2.0); var p2 := pets(g2); p2.have.dog = 0.0; for i in 3600: g2.skip += 1.0; g2.advance(g2.now())
 	ok(absf(p2.have.dog - 60.0) < 0.3, "however the time is sliced: %s" % p2.have.dog)
 
 

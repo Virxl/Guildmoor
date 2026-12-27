@@ -19,7 +19,7 @@ func _ready() -> void:
 	(load("res://main.gd") as GDScript).set("inside", true); await get_tree().process_frame; main = load("res://main.tscn").instantiate(); get_parent().add_child(main); get_tree().current_scene = main; await wait(0.8); var g: Game = main.game; var crew: Crew = g.feature("crew")
 	g.made = true; g.me.name = "Wren"; g.met.append("grown"); g.feature("events").next = 1e9; g.rules.lv[0] = 12; g.rules.lv[1] = 6; g.rules.best = 1; g.rules.rate(); g.goal_step(); main._people(); main._icons()
 	# your class, from your face in the bar
-	var who := g.me.role as int; await click(mid(main.top.who)); await wait(0.3); ok(main.pop.visible and main.pop.kind == "class", "your face leads to the classes"); await tidy("the classes", main.pop); await press("Knight", main.pop); await wait(0.4); ok(g.me.role == 2 and who != 2 and not main.pop.visible, "one click changes it")
+	var who := g.me.role as int; await click(mid(main.top.who)); await wait(0.3); ok(main.pop.visible and main.pop.kind == "class", "your face leads to the classes"); await tidy("the classes", main.pop); await press(g.role_name(who), main.pop); await wait(0.4); ok(g.me.role == who and main.pop.visible, "the class is read only"); await key(KEY_ESCAPE)
 	# the small movements stop when Animations is off
 	var c := Control.new(); main.add_child(c); main.world.set_motion(false); Kit.arrive(c); ok(not Kit.motion and c.modulate.a == 1.0 and not c.offset_transform_enabled, "without animations a page is simply there"); main.world.set_motion(true); Kit.arrive(c); ok(Kit.motion and c.modulate.a == 0.0, "with them it comes in"); await wait(0.25); ok(c.modulate.a == 1.0 and not c.offset_transform_enabled, "and stands still a moment later"); c.queue_free()
 	# settings
@@ -43,6 +43,6 @@ func _ready() -> void:
 	# the smallest and a wide window
 	for z: Vector2i in [Vector2i(960, 560), Vector2i(1700, 720)]: get_window().size = z; await wait(0.5); for k: String in ["goals", "settings"]: main._go(k); await tidy("%s at %s" % [k, z], main.panels)
 	# the strip
-	g.met.append("grown"); main._do("set", ["strip", true]); await settled(); main = get_tree().current_scene; g = main.game; main._toggle("settings"); await wait(0.3); await press("Game", main.panels); await wait(0.3); await press("Change class", main.panels); await tidy("the classes in the strip", main.panels); await press("Ranger", main.panels); await wait(0.3); ok(g.me.role == 0 and not main.panels.visible, "the class in the strip")
+	g.met.append("grown"); main._do("set", ["strip", true]); await settled(); main = get_tree().current_scene; g = main.game; main._toggle("settings"); await wait(0.3); await press("Game", main.panels); await wait(0.3); await press("Your class", main.panels); await tidy("the classes in the strip", main.panels); await press(g.role_name(who), main.panels); await wait(0.3); ok(g.me.role == who and main.panels.visible, "the class in the strip"); await key(KEY_ESCAPE)
 	main._toggle("settings"); await wait(0.3); await press("Display", main.panels); await wait(0.3); await press("Animations", main.panels); ok(main.panels.kind == "settings", "settings"); await key(KEY_ESCAPE); ok(not main.panels.visible, "all put away")
 	print("RESULT %d checks, %d failed" % [n, bad]); get_tree().quit(1 if bad else 0)

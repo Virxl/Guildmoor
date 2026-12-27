@@ -40,7 +40,7 @@ class Player extends RefCounted:
 		var r := g.rules
 		for i in 80:
 			var had_ := r.bank; var q := r.best_buy()
-			if raid.open(): for bar in 3: if raid.can_train(bar) and raid.cost(bar) <= maxf(r.rate() * 120.0, r.bank * 0.1): raid.train(bar)
+			if g.training_open(): for bar in 3: if raid.can_train(bar) and raid.cost(bar) <= maxf(r.rate() * 120.0, r.bank * 0.1): raid.train(bar)
 			for id_ in ups.list(): if ups.can_buy(id_, 1) and ups.price(id_) < maxf(20.0, r.bank * 0.03): ups.buy(id_, 1)
 			if int(q.k) >= 0 and r.can_afford(q.k, 1): g.buy(q.k, Panels.buy_count(r, q.k))
 			if r.bank >= had_: break
@@ -53,8 +53,9 @@ class Player extends RefCounted:
 			if raid.due() and raid.may_start(): if not raid.start(raid.target()): return
 			var b := -1; for k in 3: if raid.can_supply(k) and raid.supply_price(k) <= maxf(g.rules.rate() * 120.0, g.rules.bank * 0.1) and (b < 0 or raid.supply_price(k) < raid.supply_price(b)): b = k
 			if b >= 0 and raid.supply(b): continue
-			if not raid.ready() or not raid.attack("skill" if raid.skill_ready() else "").ok: return
+			if not attack(): return
 			hits += 1
+	func attack() -> bool: return raid.ready() and raid.attack("skill" if raid.skill_ready() else "").ok
 	func _count() -> void:        # what has come in since the last look
 		for m: String in Armory.mats: var n := arm.count(m) - int(had.get(m, 0)); gained += maxi(0, n); best += maxi(0, n) * (Armory.mats.keys().find(m) + 1) if not Armory.mats[m].has("boss") else 0
 		_kept()

@@ -109,11 +109,13 @@ func prestige() -> bool:
 	boosts(); return true
 
 
-# ---- the three classes. Each is a little better at one part of a raid and gives one small everyday bonus: see play/raid.gd
+# ---- a character keeps their class through every rank.
 
 const GUN := 0
 const SAFE := 1
 const RIDER := 2
+const RANGER_CLICKS := 2.5
+const KNIGHT_SPEED := 1.5
 const OLD_TRADES: Array[int] = [GUN, RIDER, SAFE, GUN, RIDER, SAFE]        # gambler, rustler, prospector, bounty hunter, ranch hand, barkeeper
 const CLICK := 0.006                # a click on the strongbox starts from $1 and this many seconds of income: see play/clicks.gd
 const CLICKS := 12                  # this many clicks a second count, and no more
@@ -121,15 +123,14 @@ const CLICKS := 12                  # this many clicks a second count, and no mo
 const FIRST_JOBS := 10              # so many quests come twice as fast: about the first twenty minutes
 
 func role_name(i: int) -> String: return first.maker.classes[i].name
-func set_role(i: int) -> void: me.role = clampi(i, 0, 2); boosts()
 ## How fast the next small job comes while you play. 1 is one every JOB_HERE seconds.
 func job_speed() -> float: return (2.0 if _fast_jobs() > 0.0 else 1.0) * _job_speed()
 ## How many of the first quests are still to come. Those that wait already count too.
 func _fast_jobs() -> float: return 0.0 if rules.begun_again() else maxf(0.0, FIRST_JOBS - shifts_worked - rules.charges)
 func _jobs_in(s: float) -> float: var v := s * _job_speed() / Rules.JOB_HERE; var fast := minf(_fast_jobs(), v * 2.0); return fast + v - fast / 2.0
-func _job_speed() -> float: return (1.25 if made and me.role == RIDER else 1.0) * (1.0 + float(feature("perks").value("quick")) / 100.0)
+func _job_speed() -> float: return (KNIGHT_SPEED if made and me.role == RIDER else 1.0) * (1.0 + float(feature("perks").value("quick")) / 100.0)
 ## What an ordinary click earns. A lucky one earns more, see lucky.
-func click_worth() -> float: var c: Clicks = feature("clicks"); return Rules._mul(c.base() * (2.0 if made and me.role == GUN else 1.0) * (1.0 + float(feature("perks").value("long")) / 100.0), c.factor())
+func click_worth() -> float: var c: Clicks = feature("clicks"); return Rules._mul(c.base() * (RANGER_CLICKS if made and me.role == GUN else 1.0) * (1.0 + float(feature("perks").value("long")) / 100.0), c.factor())
 
 
 var lucky := false                  # whether the last click was a lucky one
@@ -261,7 +262,7 @@ func levels() -> int:
 ## New things open one after the other, by how many upgrades you have bought: quests, then goals, then clans. The raid comes with the clan, training with the raid, and equipment with the first boss beaten.
 const QUESTS_FROM := 13
 const GOALS_FROM := 29
-const CLAN_FROM := 36
+const CLAN_FROM := 44
 const OLD_QUESTS := 8                # and quests from here
 const OLD_FROM := 15                 # until 0.14 everything was open from here on, and nobody loses a page
 var greeting := false                # the window that says what happened while you were away is open: nothing is collected behind it
@@ -335,7 +336,7 @@ func goal_open(id: String) -> bool:
 ## Some steps can be put off: nobody has to join a clan now. They come back later, and the page stays in the menu.
 var later := {}                     # step: when it comes back
 func put_off(id: String) -> void: later[id] = now() + LATER
-const LATER := 900.0
+const LATER := 3600.0
 
 
 ## The training that helps most for its price and can be paid now, as the id of its card. "" if there is none.
@@ -348,7 +349,7 @@ func too_weak() -> bool: var raid: Raid = feature("raid"); return raid.phase() =
 
 
 ## What to do about it, in words that follow what you have done so far.
-func goal_title(g: Dictionary) -> String: return str(g.title).replace("{boss}", week_info((feature("raid") as Raid).target()).tower)
+func goal_title(g: Dictionary) -> String: return str(g.title).replace("{count}", str(GOALS_FROM)).replace("{boss}", week_info((feature("raid") as Raid).target()).tower)
 func goal_help(g: Dictionary) -> String:
 	var w: Dictionary = Hud.words.goals; var card := goal_card(g); var cost := card_cost(card)
 	if g.id not in ["pick", "supply"] and cost > rules.bank and cost < INF: return w.gold % Kit.cost(maxf(1.0, cost - rules.bank))
@@ -392,7 +393,7 @@ func goal_now() -> Dictionary:
 	for g: Dictionary in first.goals: if g.id not in met and goal_open(g.id) and float(later.get(g.id, 0.0)) <= now(): return g
 	if rules.rank >= GUIDED or rules.renewals > 0 or not made: return {}
 	if can_prestige():
-		var p: Dictionary = first.prestige.duplicate(); p.help = str(p.help) % fmt(prestige_gain().times)
+		var p: Dictionary = first.prestige.duplicate(); p.help = str(p.help) % Goals.count(prestige_gain().times)
 		if rules.rank > 0: p.title = p.again
 		return p
 	var a := _aimed(); if a.is_empty(): var k := int(rules.best_buy().k); return {} if k < 0 else {id = "buy", title = (Hud.words.next_buy.open if rules.lv[k] == 0 else Hud.words.next_buy.up) % content.stations[k].name, help = Hud.words.goals.card % content.stations[k].name + " " + Hud.words.goals.earns, card = "s%d" % k}
