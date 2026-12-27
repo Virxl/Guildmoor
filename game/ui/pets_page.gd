@@ -29,13 +29,13 @@ func setup(of: Pets, p: Panels, z: Vector2) -> void:
 	sum.size_flags_vertical = SIZE_SHRINK_CENTER
 	if Phone.tall_:
 		var row1 := Kit.row(8); row1.add_child(many); many.size_flags_horizontal = SIZE_EXPAND_FILL
-		sum.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; sum.size_flags_vertical = SIZE_SHRINK_CENTER; row1.add_child(sum)
-		var top_info := Kit.col(2); top_info.add_child(row1)
+		sum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sum.custom_minimum_size.x = 100.0        # with all twelve pets this takes two lines
+		var top_info := Kit.col(2); top_info.add_child(row1); top_info.add_child(sum)
 		var wrap_help := Kit.wrap(Pets.ui.help, 14, Pal.MUTED); top_info.add_child(wrap_help)
 		a.free(); add_child(top_info); move_child(top_info, 1 if not both.is_empty() else 0); h.visible = not both.is_empty()
 		if not both.is_empty(): var pad_h := Kit.pad(h, 0, 0, 14, 0); h.reparent(pad_h); add_child(pad_h); move_child(pad_h, 0)
 		grid.cols = 2 if z.x >= 640.0 else 1; grid.tall = 146.0
-		var tall_ := z.y - (52.0 if not both.is_empty() else 0.0) - 66.0 - 8.0
+		var tall_ := z.y - (52.0 if not both.is_empty() else 0.0) - 108.0 - 8.0
 		var bar := p._scroll(grid, maxf(160.0, tall_)); add_child(bar); mine = [top_info, bar]; bar.get_v_scroll_bar().custom_minimum_size.x = 5; bar.get_child(0).add_theme_constant_override("margin_right", 6)
 		for q: Dictionary in Pets.all: var c := Card.new(); c.setup(self, q, grid.tall); cards.append(c)
 		var list: Array[Control] = []; list.assign(cards); grid.put(list)

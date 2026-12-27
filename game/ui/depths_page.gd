@@ -175,7 +175,7 @@ func _upgrades() -> void:
 class Pips extends Control:
 	var n := 0; var most := 1
 	func _init(a: int, b: int) -> void: n = a; most = b; custom_minimum_size.y = 14; mouse_filter = MOUSE_FILTER_IGNORE
-	func _draw() -> void: for i in most: draw_style_box(Kit.flat(WATER if i < n else Color("43507a"), 3), Rect2(i * 24.0, 5, 20, 6))
+	func _draw() -> void: for i in most: draw_style_box(Kit.flat(WATER if i < n else Color("4a383a"), 3), Rect2(i * 24.0, 5, 20, 6))
 
 func _journal() -> void:
 	var d := depths; var n := d.sum; var v := _list()

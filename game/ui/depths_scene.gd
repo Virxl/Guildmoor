@@ -120,6 +120,6 @@ func _supply(m: Vector2, k: float) -> void:
 # ---- what the cards of the page share
 
 static func box(on: bool) -> StyleBoxFlat:
-	var s := Kit.flat(Color("303043") if on else Color("161c31"), 10, Pal.GOLD_L if on else Color("404760"))
+	var s := Kit.flat(Color("3a1b1f") if on else Color("1b1516"), 10, Pal.GOLD_L if on else Color("4d3033"))
 	if on: s.set_border_width_all(3)
 	return s
