@@ -49,8 +49,12 @@ func _ready() -> void:
 
 func _no_guild() -> void:
 	await open_raid(); ok(raid.phase() == "none" and says(u.none), "without a guild it says so"); await fits("no guild"); await tap(GuildState.data.ui.make); ok(main.panels.kind == "company", "and leads to the Guild page"); _guild()
+## Exercise the older server's separate supply phase. fightclick covers current raids.
+class Weekly extends LocalGuild:
+	func tick(t: float) -> void:
+		if guild: guild.tick(t)
 func _guild() -> void:
-	gl.link = LocalGuild.new(); gl.link.me = "me"; gl.create("Iron Wolves", 3, 1); var s := gl.state()
+	gl.link = Weekly.new(); gl.link.me = "me"; gl.create("Iron Wolves", 3, 1); var s := gl.state(); s.rules = 1
 	for i in range(1, many): s._add("p%d" % i, {name = "Member %d" % i, role = i % 3, look = {skin = i % 6}}, g.now())
 
 

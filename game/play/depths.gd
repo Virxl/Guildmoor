@@ -80,6 +80,7 @@ func begin(times := 0) -> bool:
 	_arrive(); _save(); return true
 func rebuilt() -> void:
 	if not run.is_empty(): _end(words.prestige, false)
+	for k: String in pending: for i in int(pending[k]): _reward(data.milestones[int(k) / ZONE - 1], true)        # what was won and not collected yet
 	best = 0; paid = []; pending = {}; changed.emit()
 
 # ---- relics and rooms
@@ -146,6 +147,12 @@ func _scale(total: int) -> float:
 	if total > end: return 1.0 + float(total - end) / end
 	return lerpf(num.early, 1.0, float(total - start) / (end - start))
 func _more() -> float: return num.perk.health * _perk("health") + (num.relic.heart if has("heart") else 0.0)
+## Every prestige makes the climb a little harder than your equipment makes up for, about as much as the upgrades somebody has by then.
+## Without it all 100 floors would be easy after a week. num.hard is for trying things out in dev/depth_pace.gd.
+func _harder() -> float:
+	if num.has("hard"): return num.hard
+	var all: Array = num.harder; var i := level()
+	return minf(num.harder_most, float(all[mini(i, all.size() - 1)]) + maxi(0, i - all.size() + 1) * float(num.harder_step))
 func _hero(gear: Array, share: float) -> Dictionary:
 	var h := Fight.hero(gear, game.me.role, share, run.potions, _more())
 	if h.most > 1e15: h.most = 1e15; h.hp = maxf(1.0, roundf(h.most * share))
@@ -169,7 +176,7 @@ func _heal(part: float) -> int:
 	return gain
 func _start(gear: Array) -> void:
 	var f := int(run.at); var h := _hero(gear, _share()); var total := int(gear[0] + gear[1] + gear[2])
-	var scale := _scale(total); var power := maxf(1.0, total / 3.0) / scale
+	var scale := _scale(total) / _harder(); var power := maxf(1.0, total / 3.0) / scale
 	var tough: float = float(num.hp) + num.rise * f / LIMIT
 	if guardian(f): tough *= num.guardian
 	if run.vault: tough *= num.vault * (num.relic.crowbar if has("crowbar") else 1.0)
@@ -479,7 +486,7 @@ func _reward(items: Dictionary, give := false) -> Array:
 			_:
 				var m := _rare() if k == "rare" else (game.feature("pass") as TownPass).material() if k == "mats" else "gem"
 				if m == "": m = "gem"
-				out.append("%d %s" % [n, Armory.name_of(m)])
+				out.append(words.gem if m == "gem" and n == 1 else "%d %s" % [n, Armory.name_of(m).to_lower() if m == "gem" else Armory.name_of(m)])
 				if give: arm().give(m, n)
 	return out
 func milestones() -> Array:

@@ -52,6 +52,7 @@
 		"xp": "%d Delver XP",
 		"point": "1 Delver point",
 		"runs": "1 loot run",
+		"gem": "1 gem",
 		"heal": "Recovered %d health.",
 		"shaft": "Skipped floor %d.",
 		"vault": "Vault guard (%s)"
@@ -122,6 +123,9 @@
 		],
 		"opening": 417,
 		"step": 69,
+		"harder": [1, 1, 1, 1, 1, 1.05, 1.09, 1.12, 1.15],
+		"harder_step": 0.02,
+		"harder_most": 1.22,
 		"early": 0.62,
 		"weak": 0.35,
 		"hp": 0.36,

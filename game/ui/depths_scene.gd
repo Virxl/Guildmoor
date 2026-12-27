@@ -48,6 +48,7 @@ func _draw() -> void:
 		"vault": _vault(m, k)
 		"trader": _trader(m, k)
 		"shaft": _shaft(m, k)
+		"supply": _supply(m, k)
 	if cut >= 0 and since < 0.22: _blow.call_deferred()
 ## The blow lies over the creature, which is a child and so in front of what is drawn here.
 var over: Node2D
@@ -107,17 +108,17 @@ func _shaft(m: Vector2, k: float) -> void:
 	draw_colored_polygon(PackedVector2Array([m + Vector2(-28, 0) * k, m + Vector2(-20, -9) * k, m + Vector2(20, -9) * k, m + Vector2(28, 0) * k, m + Vector2(22, 9) * k, m + Vector2(-22, 9) * k]), Color("0a0d18")); var wood := Color("a9764a")
 	for x: float in [-8.0, 8.0]: draw_line(m + Vector2(x, 6) * k, m + Vector2(x, -50) * k, wood, 3.4 * k, true)
 	for i in 6: draw_line(m + Vector2(-8, 0 - i * 9) * k, m + Vector2(8, 0 - i * 9) * k, wood.lightened(0.15), 2.8 * k, true)
+## A shelf with three bottles.
+func _supply(m: Vector2, k: float) -> void:
+	var wood := Color("97704c"); draw_rect(Rect2(m.x - 30 * k, m.y - 22 * k, 60 * k, 5 * k), wood); draw_rect(Rect2(m.x - 30 * k, m.y - 17 * k, 60 * k, 2 * k), wood.darkened(0.35))
+	for x: float in [-25.0, 20.0]: draw_rect(Rect2(m.x + x * k, m.y - 17 * k, 5 * k, 17 * k), wood.darkened(0.2))
+	for q: Array in [[-18.0, Color("ff8289"), 0.85], [0.0, Color("81e9e0"), 1.15], [18.0, Color("b5d879"), 0.85]]:
+		var b := m + Vector2(q[0], -22) * k; var z: float = k * q[2]; draw_circle(b + Vector2(0, -8) * z, 8 * z, Color("dfe8f5"), true, -1, true); draw_circle(b + Vector2(0, -7.4) * z, 6.4 * z, q[1], true, -1, true)
+		draw_rect(Rect2(b.x - 2.6 * z, b.y - 21 * z, 5.2 * z, 7 * z), Color("dfe8f5")); draw_rect(Rect2(b.x - 3.4 * z, b.y - 23.5 * z, 6.8 * z, 3.4 * z), wood)
 
 
 # ---- what the cards of the page share
 
-static func price(cost: int, no := false) -> String: return "Free" if cost == 0 else ("Needs " if no else "") + "%d heart%s" % [cost, "" if cost == 1 else "s"]
-static func pays(d: Dictionary, g: Guild) -> String:
-	match d.kind:
-		"spring": return "Drink"
-		"trader": return "A relic"
-		"shaft": return "2 floors down"
-	return "+" + Kit.cash(g.goal_gold(d.gold)) if d.gold > 0.0 else "+%d %s" % [d.n, Armory.name_of(d.mat)]
 static func box(on: bool) -> StyleBoxFlat:
 	var s := Kit.flat(Color("303043") if on else Color("161c31"), 10, Pal.GOLD_L if on else Color("404760"))
 	if on: s.set_border_width_all(3)

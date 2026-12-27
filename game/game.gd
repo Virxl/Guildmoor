@@ -259,6 +259,7 @@ func page_open(k: String) -> bool:
 		"yard": return "stone" in met or rules.lv[0] > 1 or rules.best > 0 or road.size() > 0 or rules.begun_again()
 		"company": return feature("guild").open()
 		"raid": return feature("guild").has() or "grown" in met or road.size() > 0 or rules.begun_again()
+		"depths": return feature("depths") != null and feature("depths").open()
 		"gear": return feature("armory") != null and (road.size() > 0 or not (feature("armory") as Armory).own.is_empty())
 		"goals": return feature("goals").open()
 	return true

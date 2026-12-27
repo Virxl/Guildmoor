@@ -29,10 +29,10 @@ var old_stars: Array = []                        # from saves before 0.6: how ma
 
 
 func id() -> String: return "raid"
-func reset() -> void: lv = [0, 0, 0]; paid = [0, 0, 0]; heat = [0.0, 0.0, 0.0]; old_stars = []
-func to_dict() -> Dictionary: return {lv = lv, paid = paid.map(func(x: int) -> int: return ceili(x / float(THIRD))), points = paid, heat = heat, stars = old_stars}        # paid is for games before 0.17, which count purchases of three
+func reset() -> void: lv = [0, 0, 0]; paid = [0, 0, 0]; heat = [0.0, 0.0, 0.0]; old_stars = []; battle = Battle.new(); health = 1.0; resting = false; events = []; last = {}
+func to_dict() -> Dictionary: return {lv = lv, paid = paid.map(func(x: int) -> int: return ceili(x / float(THIRD))), points = paid, heat = heat, stars = old_stars, fight = _save_fight()}        # paid is for games before 0.17, which count purchases of three
 func from_dict(d: Dictionary) -> void:
-	reset(); old_stars.resize(clampi(game.week_n, 0, 1000)); old_stars.fill(1)
+	reset(); _load_fight(d.get("fight")); old_stars.resize(clampi(game.week_n, 0, 1000)); old_stars.fill(1)
 	if d.get("lv") is Array: for i in mini(BARS, d.lv.size()): lv[i] = clampi(int(_num(d.lv[i])), 0, MOST)
 	if d.get("heat") is Array: for i in mini(BARS, d.heat.size()): heat[i] = clampf(_num(d.heat[i]), 0.0, 200.0)
 	for i in BARS:        # before the price was counted by purchases it was 40 x 1.55 to the power of the training: nobody pays more now
@@ -120,7 +120,7 @@ func hits() -> int: return int(state().hits(guild().link.me, guild().now()) + 1e
 func hits_most() -> int: return state().hits_most(guild().link.me) if guild().has() else int(GuildState.num.hits)
 ## Seconds until the next attack is back.
 func next_hit() -> float: return state().next_hit(guild().link.me, guild().now()) if guild().has() else 0.0
-func ready() -> bool: return phase() == "fight" and hits() > 0 and not lost()
+func ready() -> bool: return phase() == "fight" and hits() > 0 and not lost() and not knocked_out()
 func strengths() -> Array: return [have(0), have(1), have(2)]
 ## What one attack does to boss n, critical hits aside.
 func damage(n := -1) -> float:
@@ -142,9 +142,20 @@ func gain(bar: int, many: int) -> float:
 ## One attack. {ok, damage, critical, won, entry}: entry is the line in game.road when it was the last one.
 ## how is "" for a plain one, "skill" for the special attack of your class, "spot" for one on the weak spot.
 func attack(how := "") -> Dictionary:
+	events = []
+	if phase() == "fight":
+		if knocked_out(): last = {ok = false, why = "rest"}; return last
+		fighter()
 	var had := game.road.size(); var on := target(); var a := {gear = strengths()}; if how != "" and skills(): a.how = how
 	var out := _did(guild().act("hit", a)); last = out
-	if out.ok: (game.feature("stats") as Stats).hit(on, out)
+	if out.ok:
+		(game.feature("stats") as Stats).hit(on, out)
+		# Counting a new helper can resize the boss. Only the damage in the answer is ours.
+		battle.it.hp = float(out.damage) + (0.0 if out.won else float(state().raid.hp))
+		var used := str(out.get("how", ""))
+		_turn("skill" if used == "skill" else "attack", out.damage)
+		events[0].crit = out.critical
+		if used == "spot": events[0].what = "spot"
 	if out.ok and out.won and game.road.size() > had: out.entry = game.road[-1]
 	return out
 
@@ -155,6 +166,64 @@ func skills() -> bool: return guild().has() and guild().link.can("skill")
 func charge() -> int: return state().charge(guild().link.me) if skills() else 0
 func skill_ready() -> bool: return skills() and ready() and state().charged(guild().link.me)
 func skill_damage() -> float: return state().skill_damage(strengths(), role()) * state().open_bonus()
+
+
+# ---- your side of the fight
+
+## The guild owns the boss's health. It never mends or resists an attack here.
+class Battle extends Fight:
+	var pattern := []
+	func plan() -> Dictionary:
+		var p: Array = pattern[turn % pattern.size()]
+		var n := roundf(it.blow * float(p[1]) * (1.0 + 0.35 * it.rage))
+		return {what = p[0], n = maxf(1.0, n) if p[1] > 0 else 0.0}
+
+var battle := Battle.new()
+var health := 1.0        # a fraction, so changing clothes keeps the same share
+var resting := false
+var events := []
+
+func _save_fight() -> Dictionary:
+	if battle.seed == "": return {}
+	return {key = battle.seed, hp = health, rest = resting, turn = battle.turn, venom = battle.you.venom, bite = battle.you.bite, rage = battle.it.rage}
+
+func _load_fight(d: Variant) -> void:
+	if not d is Dictionary or not d.get("key") is String or not (d.get("hp") is float or d.get("hp") is int): return
+	battle.seed = d.key.left(256); battle.turn = int(clampf(_num(d.get("turn")), 0, 1000000))
+	health = clampf(_num(d.hp), 0.0, 1.0); resting = health <= 0.0 or (is_same(d.get("rest"), true) and health < float(num.revive))
+	battle.you = {venom = int(clampf(_num(d.get("venom")), 0, Fight.VENOM)), bite = clampf(_num(d.get("bite")), 0, 1e15)}
+	battle.it = {rage = int(clampf(_num(d.get("rage")), 0, 3))}
+
+func _key() -> String:
+	var g := state(); return "%s/%d/%d/%d" % [g.id, g.raid.n, g.raid_level(), roundi(g.raid.at * 1000.0)]
+func knocked_out() -> bool: return resting and phase() == "fight" and battle.seed == _key()
+func rest_left() -> float: return maxf(0.0, (float(num.revive) - health) * float(num.heal)) if knocked_out() else 0.0
+
+## Expected health at this boss, rising with its level. Even a new member can survive by guarding.
+func fighter() -> Battle:
+	var g := state(); var n := int(g.raid.n); var key := _key(); var level_ := g.raid_level()
+	var a := Fight.hero(strengths(), role()); a.most = maxf(num.min_hp, a.most); a.charge = charge()
+	var b := Fight.foe(game.week_info(n).silhouette, 1.0, int(GuildState.boss(n).weak)); b.hp = g.raid.hp; b.most = g.raid.most
+	var typical: float = Fight.hero(num.ready[n], 0).most * pow(float(GuildState.num.raid.rise), clampi(level_ - 1, 0, 300))
+	b.blow = minf(typical, a.most * float(num.first_blow if n == 0 and level_ <= 1 else num.hardest))
+	if battle.seed != key:
+		health = 1.0; resting = false; battle.begin(a, b, key)
+	else:
+		a.venom = battle.you.venom; a.bite = minf(battle.you.bite, a.most); b.rage = battle.it.rage
+		battle.you = a; battle.it = b
+	a.hp = maxf(0.0 if resting else 1.0, roundf(health * a.most)); battle.pattern = num.plans[b.kind]
+	return battle
+
+func guard() -> Array:
+	events = []
+	if phase() != "fight" or lost() or knocked_out(): return []
+	fighter(); _turn("guard", 0.0)
+	return events
+
+func _turn(what: String, damage_: float) -> void:
+	events = battle.act(what, damage_); battle.you.charge = charge()
+	health = battle.you.hp / battle.you.most
+	if health <= 0.0: resting = true; battle.you.venom = 0
 
 
 # ---- what it pays
@@ -232,7 +301,10 @@ func train(bar: int, many := PACK) -> bool:
 	return true
 
 
-func passed(seconds: float, _here: bool) -> void: for b in BARS: heat[b] = maxf(0.0, heat[b] - seconds / float(num.supply_falls))
+func passed(seconds: float, _here: bool) -> void:
+	health = minf(1.0, health + seconds / float(num.heal))
+	if health >= float(num.revive): resting = false
+	for b in BARS: heat[b] = maxf(0.0, heat[b] - seconds / float(num.supply_falls))
 
 
 # ---- the screen: ui/raid_panel.gd

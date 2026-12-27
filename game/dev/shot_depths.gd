@@ -1,0 +1,25 @@
+extends Control
+## The page The Depths in all its states: shot_depths.tscn -- --offscreen --save=user://shot_depths.json --phone --window=1080x2400 --dpi=420 [show=new,climb,fight,guardian,room,relic,fell,challenges,upgrades,journal]. Writes user://depths_*.png
+func wait(s: float) -> void: await get_tree().create_timer(s).timeout
+func snap(n: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("user://depths_%s.png" % n); print("SHOT ", n)
+func _ready() -> void:
+	var a := {}; for x in OS.get_cmdline_user_args(): a[x.get_slice("=", 0)] = x.get_slice("=", 1)
+	var f := str(a.get("--save", "user://shot_depths.json")); for q in 3: for e in ["", ".bak", ".deleted"]: if FileAccess.file_exists(Game.slot_path(f, q) + e): DirAccess.remove_absolute(Game.slot_path(f, q) + e)
+	var g := Game.new(JSON.parse_string(FileAccess.get_file_as_string("res://content.json"))); g.path = f; g.reset(); var by: Node = load("res://dev/shot_menus.gd").new(); by._stand(g, "late", {stage = "fight"}); by.free(); g.save()
+	(load("res://main.gd") as GDScript).set("inside", true); var main: Node = load("res://main.tscn").instantiate(); add_child(main); await wait(1.2); var d: Variant = main.game.feature("depths"); var page: GDScript = load("res://ui/depths_page.gd"); d.refresh()
+	for s: String in str(a.get("show", "new,climb,fight,guardian,room,relic,fell,challenges,upgrades,journal")).split(","):
+		if s != "new" and d.record == 0: _far(d, 34)
+		page.tab = s if s in ["challenges", "upgrades", "journal"] else "climb"; d.last = {}
+		if s in ["fight", "guardian", "room", "relic", "fell"] and d.run.is_empty(): d.begin(1)
+		if s in ["fight", "guardian", "room", "relic", "fell"]: _at(d, {fight = 23, guardian = 30, room = 25, relic = 21, fell = 36}[s], s == "relic", 0 if s != "guardian" else 5)
+		if s == "fell": while not d.run.is_empty(): d.act("attack"); if d.run.get("stage", "") != "fight" and not d.run.is_empty(): d.finish("Fell on floor %d" % d.run.at)
+		if not s in ["fight", "guardian", "room", "relic"] and not d.run.is_empty(): d.finish()
+		if s in ["climb", "new"]: d.last = {}
+		main._go("yard"); await wait(0.2); main._go("depths"); await wait(0.9); await snap(s)
+	get_tree().quit()
+func _far(d: Variant, floor_: int) -> void:
+	d.record = floor_; d.best = floor_; d.runs = 4; d.xp = 700; d.sum = {trips = 14, floors = 310, guards = 26, lamps = 2}; for i in range(1, floor_ + 1): d.paid.append(i)
+	d.pending = {"30": 1}; var k: Array = d._tasks.map(func(c: Dictionary) -> String: return c.id); d.progress[k[0]] = 9999; for c: Dictionary in d._tasks: d.progress[c.id] = {0: int(c.of), 1: int(c.of) + 1}.get(k.find(c.id), int(c.of) / 3)
+func _at(d: Variant, floor_: int, due: bool, many: int) -> void:
+	d.run.at = floor_; d.best = maxi(d.best, floor_ - 1); d.record = maxi(d.record, d.best); d.run.relics = ["whetstone", "purse", "ward"] + (["prism", "flask", "satchel", "crowbar", "torch"] if many else []); d.run.due = int(due); d.run.gold = 5.2e21; d.run.bag = {iron = 3}; d._fight = null; d._stage()
+	if many: d.act("attack"); d.run.note = "The last torch saved you."

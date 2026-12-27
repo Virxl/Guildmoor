@@ -24,7 +24,7 @@ const ON_2 := Color("553a0c")        # and the smaller ones
 const GOOD := Color("9fdc8a")
 const BEST := Color("7fc6ff")
 ## Each page has a colour of its own: a little light at its top, and its picture in the menu.
-const AREAS := {yard = Color("e2a548"), company = Color("5fb98a"), raid = Color("e0685a"), gear = Color("62a0ee"), goals = Color("a98af0"), settings = Color("8fa0c8")}
+const AREAS := {yard = Color("e2a548"), company = Color("5fb98a"), raid = Color("e0685a"), depths = Color("5cc3c9"), gear = Color("62a0ee"), goals = Color("a98af0"), settings = Color("8fa0c8")}
 
 const WOOD := Color("6b4a33")
 const WOOD_D := Color("432e24")

@@ -1,6 +1,7 @@
 extends SceneTree
 ## godot --headless --path . --script res://dev/depth_pace.gd -- 24
 ## Start and Auto use think() with starting and target gear. Smart and +2 use target gear without and with two health levels.
+## With points=4,8 it shows instead how Auto and a good player do with that many Delver points spent, health first: -- 24 6 points=0,4,8 [hard=1.05]
 ## Each column uses the same days and roles. One loot run a day, no lanterns, pass gifts or pauses.
 const Depths = preload("res://play/depths.gd")
 const GEAR := [[150,135,132], [152,137,137], [188,165,168], [222,204,202], [270,243,243], [300,270,270], [324,289,293], [350,310,315]]
@@ -19,6 +20,7 @@ func _init() -> void:
 	game.reset(); game.made = true; game.rules.lv[0] = 50; game.boosts()
 	for i in 2: game.road.append({n = i, star = 1, cash = 50, bags = 0, at = game.now(), first = true, part = 1.0, drops = []})
 	d.game = game
+	for x in args: if x.begins_with("points="): _points(args, x.trim_prefix("points=").split(",")); return
 	print("Rank   Start   Auto   Smart  Win%  Turns   +2 Win%  Gold min   Mats")
 	for rank in range(4, 11):
 		if args.size() > 1 and rank != int(args[1]): continue
@@ -26,6 +28,17 @@ func _init() -> void:
 		var smart := sample(rank, false, true, false); var later := sample(rank, false, true, true)
 		print("%4d  %6.1f %6.1f %6.1f %5.1f %6.1f %8.1f %9.1f %6.1f" % [rank, early.at, auto.at, smart.at, smart.wins, smart.turns, later.wins, smart.gold, smart.mats])
 	week(); game.let_go(); quit()
+
+const ORDER: Array[String] = ["health", "health", "relic", "health", "potions", "health", "charge", "attack", "health", "health", "relic", "potions", "charge", "attack", "attack", "guard", "guard", "charge", "charge", "attack", "attack", "attack", "guard", "guard", "guard", "heal", "heal", "heal", "heal", "heal", "loot", "loot", "loot", "loot", "loot", "loot"]
+var spent := {}
+func _points(args: PackedStringArray, all: PackedStringArray) -> void:
+	for x in args: if x.begins_with("hard="): Depths.num.hard = float(x.trim_prefix("hard="))
+	for p in all:
+		spent = {}; for k: String in ORDER.slice(0, int(p)): spent[k] = int(spent.get(k, 0)) + 1
+		var auto := sample(int(args[1]), false, false, false); var smart := sample(int(args[1]), false, true, false)
+		var early := sample(int(args[1]), true, false, false)
+		print("RESULT rank %s, %2d points: first day floor %.0f, Auto floor %.0f, %.0f%% clear; good player floor %.0f, %.0f%% clear in %.0f turns" % [args[1], int(p), early.at, auto.at, auto.wins, smart.at, smart.wins, smart.turns])
+	game.let_go(); quit()
 
 ## Seven daily visits at rank 6, including the milestone ticket, challenges and all collected milestones.
 func week() -> void:
@@ -52,6 +65,7 @@ func sample(rank: int, early: bool, smart: bool, later: bool) -> Dictionary:
 		d.record = 100 if rank > 4 else 0 if early else 40
 		d.gear = GEAR[rank - 3 - int(early)]
 		if later: d.learned = {health = 2}
+		if not spent.is_empty(): d.learned = spent.duplicate();
 		d.begin(1)
 		var count := play(smart)
 		floors += d.last.at

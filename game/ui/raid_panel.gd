@@ -41,12 +41,8 @@ static func kept(raid: Raid, hero: RaidBits.Hero) -> void: if raid.role() != int
 var note: Label; var steps: Steps        # why something does not work stands in the place of the steps
 func _depths(row: HBoxContainer) -> void:
 	var d: Variant = raid.game.feature("depths")
-	if not Phone.on or d == null or raid.game.road.is_empty(): return
-	if not d.open(): var why := Kit.text("Depths: beat the %s" % Armory.boss_name(1), 14, Pal.MUTED); why.name = "DepthsShut"; why.size_flags_vertical = SIZE_SHRINK_CENTER; row.add_child(why); return
-	var b := Kit.button("Depths", "soft", 15)
-	b.name = "Depths"; b.custom_minimum_size.y = 44
-	b.pressed.connect(func() -> void: panels.open("depths"))
-	row.add_child(b)
+	if not Phone.on or d == null or raid.game.road.is_empty() or d.open(): return
+	var why := Kit.text("Depths: beat the %s" % Armory.boss_name(1), 14, Pal.MUTED); why.name = "DepthsShut"; why.size_flags_vertical = SIZE_SHRINK_CENTER; row.add_child(why)
 
 func _top(title: String, sub := "") -> void:
 	if Phone.tall_:

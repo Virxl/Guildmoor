@@ -271,49 +271,46 @@ func depths() -> void:
 		for t: Toasts.Toast in main.toasts.all: t.left = 0.0        # the notes lie over it for a moment
 		await wait(0.2)
 		await press(main.plaque); await wait(0.5)
-		ok(main.pop.kind == "depths", "the town shortcut opens the same camp")
-		main.pop.shut(); await wait(0.3)
+		ok(main.panels.kind == "depths", "the town shortcut opens the same page")
 	deep.runs = before; deep.record = was
 	var road: Array = main.game.road.duplicate(true); main.game.road.assign(road.slice(0, 1).map(func(e: Dictionary) -> Dictionary: var x := e.duplicate(); x.n = 0; return x))
 	await press(main.icons.raid); await wait(0.6)
 	var shut: Label = main.panels.find_child("DepthsShut", true, false); ok(shut != null and shut.text.contains("Cave Spider") and main.panels.find_child("Depths", true, false) == null, "before that boss it says what opens The Depths")
 	if shut: ok(shut.get_theme_font("font").get_string_size(shut.text, 0, -1, 14).x <= shut.size.x + 1.0, "and the line fits")
 	await look("Depths shut", main.panels); await depth_shot("shut"); main.game.road.assign(road); main._go("yard"); await wait(0.4)
-	await press(main.icons.raid); await wait(0.6)
-	var door: Button = main.panels.find_child("Depths", true, false)
-	ok(door != null, "the raid page opens The Depths")
-	if door == null: return
-	await press(door); await wait(0.5)
-	var pop: Panels = main.pop
-	await look("Depths camp", pop)
-	var d: Variant = main.game.feature("depths"); d.gift(3); d.record = int(arg("record", "0")); main.panels.open("depths"); await wait(0.5); await depth_shot("camp")
-	await press(pop.find_child("Journal", true, false)); await wait(0.4); await look("Depths journal", pop); await depth_shot("journal"); await press(pop.find_child("Home", true, false)); await wait(0.4)
-	await press(pop.find_child("Begin", true, false)); await wait(0.5)
-	await look("Depths relics", pop); await depth_shot("relics"); ok(d.offer().size() == 3 and pop.find_child("Enter", true, false).disabled, "a relic comes first")
-	await press(pop.find_child("Relic1", true, false)); await wait(0.2); await press(pop.find_child("Enter", true, false)); await wait(0.5); ok(d.run.relics.size() == 1, "taken")
-	await look("Depths doors", pop); depth_words(pop)
-	var first: Control = pop.find_child("Door0", true, false); ok(first.size.y >= 160 and first.size.x > 120, "door artwork, cost and loot have room")
-	await press(first); await wait(0.25); var enter: Button = pop.find_child("Enter", true, false); ok(not enter.disabled, "select a door")
-	ok(pop.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.visible and l.text.contains(" left, ")), "what is left is said before entering"); await depth_shot("doors")
-	var from := int(d.run.at); await press(enter); await wait(1.2); ok(d.run.at > from and pop.find_child("Enter", true, false).disabled, "one floor deeper, and the next doors are there")
-	var kinds := {}
-	for f in range(from + 1, from + 9):        # the rooms that are not fights
-		for br in 2:
-			d.run.at = f; d.run.branch = br; d.run.hearts = 7; d.run.due = 0
-			var a: Array = d.doors().filter(func(x: Dictionary) -> bool: return x.kind not in ["fight", "guardian"] and not kinds.has(x.kind)); if a.is_empty(): continue
-			kinds[a[0].kind] = true; main.panels.open("depths"); await wait(0.4); depth_words(pop); await look("Depths " + a[0].kind, pop); await depth_shot(a[0].kind)
-	ok(kinds.size() == 4, "spring, vault, trader and shaft: %s" % [kinds.keys()])
-	d.run.at = int(d.record) / 10 * 10 + 10; d.record = d.run.at - 1; d.run.hearts = 9; d.run.note = ""; main.panels.open("depths"); await wait(0.5); await look("Depths guardian", pop); depth_words(pop)
-	await press(pop.find_child("Door1", true, false)); await wait(0.2); await depth_shot("guardian"); var had := int(d.run.at); await press(pop.find_child("Enter", true, false)); await wait(0.55); await depth_shot("blow"); await wait(2.4); ok(d.run.at == had + 1 and d.run.due == 1 and pop.find_child("Relic0", true, false) != null, "the guardian falls, and a relic is due")
-	await press(pop.find_child("Home", true, false)); await wait(0.4); await look("Depths return", pop); await depth_shot("return"); ok(d.run.is_empty() and d.last.at == had, "home with the loot")
-	await press(pop.find_child("Home", true, false)); await wait(0.3); ok(not pop.visible, "back to raids")
+	await press(main.icons.depths); await wait(0.6); ok(main.panels.kind == "depths", "The Depths have their own tab")
+	var pop: Panels = main.panels; var d: Variant = main.game.feature("depths"); var page: GDScript = load("res://ui/depths_page.gd")
+	await look("Depths new", pop); await depth_shot("new")
+	d.gift(3); d.best = 34; d.record = 34; d.paid = range(1, 35); d.pending = {"30": 1}; main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.5); depth_fits(pop)
+	await look("Depths climb", pop); await depth_shot("climb"); ok(int(d.waiting()) >= 1, "a reward waits")
+	var pay: Button = pop.find_child("Collect", true, false); ok(pay != null, "and has a button")
+	if pay: await press(pay); await wait(0.3); ok(d.pending.get("30", 0) == 0, "which gives it"); depth_fits(pop)
+	for k in ["Challenges", "Upgrades", "Journal"]: await press(pop.find_child("Tab" + k, true, false)); await wait(0.4); await look("Depths " + k, pop); await depth_shot(k); depth_fits(pop)
+	d.xp = 700; await wait(0.5); await press(pop.find_child("TabUpgrades", true, false)); await wait(0.4); var one: Button = pop.find_child("Buy", true, false); var had: int = d.delver().points; await press(one); await wait(0.3); ok(d.delver().points == had - 1, "a point is spent")
+	d.progress[d._tasks[0].id] = int(d._tasks[0].of); await wait(0.5); await press(pop.find_child("TabChallenges", true, false)); await wait(0.4); var xp: int = d.xp; await press(pop.find_child("Collect", true, false)); await wait(0.3); ok(d.xp > xp, "a challenge pays")
+	await press(pop.find_child("TabClimb", true, false)); await wait(0.4); var left: int = d.runs; await press(pop.find_child("Times1", true, false)); await wait(0.3); await press(pop.find_child("Begin", true, false)); await wait(0.5); ok(d.run.at == 1 and d.runs == left - 1, "a loot run begins on floor 1")
+	await look("Depths fight", pop); await depth_shot("fight"); depth_fits(pop)
+	var from := int(d.run.at); var turns := 0
+	while d.run.get("at", 0) == from and turns < 12: await press(pop.find_child("Attack", true, false)); await wait(1.0); turns += 1
+	ok(d.run.get("at", 0) == from + 1, "beaten in %d turns, and the next floor is there" % turns); ok((pop.find_child("Note", true, false) as Label).text.contains("Floor 1 cleared"), "it says what that paid")
+	main._go("yard"); await wait(0.4); ok(main.next_action in ["depths", "rebuild", "raid"] or main.goal_shown != "", "the town reminds you: " + main.next_action); await press(main.icons.depths); await wait(0.5); ok(d.run.at == from + 1 and pop.find_child("Attack", true, false) != null, "leaving the page only pauses")
+	for q: Array in [[5, false], [11, true], [30, false], [100, false]]:
+		d.run.at = q[0]; d.best = maxi(d.best, q[0] - 1); d.record = maxi(d.record, d.best); d.run.due = int(q[1]); d.run.vault = false; d._fight = null; d._stage(); main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.5); var n := "Depths floor %d" % q[0]; await look(n, pop); depth_fits(pop); await depth_shot(str(q[0]))
+		if q[0] == 5: ok(pop.find_child("Room1", true, false) != null, "two rooms or three"); await press(pop.find_child("Room0", true, false)); await wait(0.4); ok(d.run.at == 6, "a rest leads on")
+		elif q[1]: var many: int = d.run.relics.size(); await press(pop.find_child("Relic_" + str(d.offer()[0].id), true, false)); await wait(0.4); ok(d.run.relics.size() == many + 1 and pop.find_child("Attack", true, false) != null, "a relic, and on")
+	for x: Dictionary in page.get("Depths").data.relics: if not d.has(x.id): d.run.relics.append(x.id)
+	d.run.at = 41; d._fight = null; d._stage(); main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.5); await look("Depths all relics", pop); depth_fits(pop); await depth_shot("relics")
+	var auto: Button = pop.find_child("Fight", true, false).toggle; await press(auto); await wait(1.5); ok(d.run.is_empty() or d.run.at > 41 or d._fight.turn > 1, "Auto fights by itself"); if not d.run.is_empty() and pop.find_child("Fight", true, false): pop.find_child("Fight", true, false).auto = false; await wait(0.8)
+	if d.run.is_empty(): d.begin(0); main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.4)
+	await press(pop.find_child("End", true, false)); await wait(0.2); ok(not d.run.is_empty(), "asks before it ends a run"); await press(pop.find_child("End", true, false)); await wait(0.4); ok(d.run.is_empty() and pop.find_child("Begin", true, false) != null, "then it is over")
+	await look("Depths result", pop); await depth_shot("result"); depth_fits(pop)
 func arg(k: String, usual: String) -> String:
 	for x in OS.get_cmdline_user_args(): if x.begins_with(k + "="): return x.get_slice("=", 1)
 	return usual
-func depth_words(pop: Panels) -> void:
-	for i in 3:
-		var c: Control = pop.find_child("Door%d" % i, true, false); if c == null: continue
-		for l: Label in c.find_children("*", "Label", true, false): ok(c.get_global_rect().grow(1.0).encloses(l.get_global_rect()) and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x <= l.size.x + 1.0, "all of it can be read: " + l.text)
+## The page is as tall as its place, and what is not in a list is on the glass.
+func depth_fits(pop: Panels) -> void:
+	var page: Control = pop.body.find_children("*", "VBoxContainer", true, false).filter(func(c: Node) -> bool: return c.get_script() == load("res://ui/depths_page.gd"))[0]; ok(page.get_parent() == pop.body and absf(page.size.y - pop.body.size.y) < 2.0 and pop.body.size.y <= pop.page.y + 2.0, "the page fills its place: %s in %s" % [page.size.y, pop.page.y])
+	for l: Label in page.find_children("*", "Label", true, false): if l.is_visible_in_tree() and l.autowrap_mode == TextServer.AUTOWRAP_OFF: ok(l.get_theme_font("font").get_string_size(l.text.get_slice("\n", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x <= l.size.x + 1.0, "all of it can be read: " + l.text)
 func depth_shot(n_: String) -> void:
 	if "--depth-shot" in OS.get_cmdline_user_args(): await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("user://d_%s.png" % n_)
 

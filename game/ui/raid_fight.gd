@@ -4,12 +4,13 @@ class_name RaidFight extends VBoxContainer
 var raid: Raid; var panels: Panels; var hero: RaidBits.Hero; var health: RaidBits.Health; var hit: RaidBits.Hit; var pips: RaidBits.Pips; var left: Label; var next: Label; var go_on: Label; var sum: Label; var parts: Array = []; var links: Array[Button] = []; var ranks: Array = []; var none: Label; var u: Dictionary = GuildState.data.raid; var small := false; var waits := 0.0; var shown_ := 0
 const NOISE: Array[String] = ["arrow", "spell", "strike"]
 const THUD: Array[String] = ["roar", "blast", "fall"]        # what a special attack sounds like when it lands
+var view: FightView; var settling := false; var rewards: Array[Label] = []
 var skill: RaidBits.Skill; var mark: RaidBits.Spot; var opened: Label; var side: Control; var stock: Stock; var most_: Label
 
 
 func _init(r: Raid, p: Panels, room: Vector2, less: bool, fresh: bool) -> void:
 	raid = r; panels = p; small = less; var gap := 12 if not small else 8; add_theme_constant_override("separation", gap); var n := raid.target(); var low := clampf(floorf(room.y * 0.30), 164.0 if small else 196.0, 236.0); var bar := 28.0 if not small else 24.0
-	if Phone.tall_: _upright(room, n, fresh); return
+	if Phone.on: _upright(room, n, fresh); return
 	var bring := raid.levels() and raid.gathering(); var strip := bring and room.y >= 420.0        # on a low glass the supplies take the place of the list of damage
 	if strip: stock = Stock.new(raid, panels, 0, small)
 	hero = RaidBits.Hero.new(raid, n, Vector2(room.x, room.y - low - gap - (stock.custom_minimum_size.y + gap if strip else 0.0)), 0.0, bar + 40.0, RaidBits.people(raid)); add_child(hero); _level(n); hero.weakness(raid, n); opened = hero.line(RaidBits.Sign.new("shield", 22.0, Pal.EMBER), " ", Pal.EMBER); RaidPanel.kept(raid, hero); hero.plate(); hero.pic.wild = true; hero.pic.steady = not raid.game.settings.shake; hero.pic.put(1.0); hero.mouse_filter = MOUSE_FILTER_STOP; hero.gui_input.connect(_on_boss)
@@ -22,31 +23,69 @@ func _init(r: Raid, p: Panels, room: Vector2, less: bool, fresh: bool) -> void:
 	if raid.state().spot(raid.guild().link.me): hero.ready.connect(func() -> void: await get_tree().process_frame; await get_tree().process_frame; if is_inside_tree() and raid.phase() == "fight": _mark(), CONNECT_ONE_SHOT)
 
 
-## Keep the target and both attacks within reach while the damage list scrolls.
+## The picture and moves stay in reach. Supplies and the damage list share the space between them.
 func _upright(room: Vector2, n: int, fresh: bool) -> void:
-	add_theme_constant_override("separation", 7); size_flags_vertical = SIZE_EXPAND_FILL
-	var broad := room.x >= 640; var bring := raid.levels() and raid.gathering(); if bring: room.y -= 118.0
-	var high := clampf(room.y - 530, 150, 300) if not broad else clampf(room.y - 480, 150, 560)
-	hero = RaidBits.Hero.new(raid, n, Vector2(room.x, high), 0, 0, RaidBits.people(raid)); add_child(hero)
-	_level(n); hero.weakness(raid, n); opened = hero.line(RaidBits.Sign.new("shield", 20, Pal.EMBER), " ", Pal.EMBER); hero.plate()
-	hero.pic.wild = true; hero.pic.steady = not raid.game.settings.shake; hero.pic.put(1.0)
-	hero.mouse_filter = MOUSE_FILTER_STOP; hero.gui_input.connect(_on_boss)
-	health = RaidBits.Health.new(28); health.moves = raid.game.settings.motion; add_child(health)
-	if bring: stock = Stock.new(raid, panels, 2, false); add_child(stock)
-	var list := Kit.col(8); var scroll := panels._scroll(list, 0); scroll.size_flags_vertical = SIZE_EXPAND_FILL; add_child(scroll)
+	size_flags_vertical = SIZE_EXPAND_FILL
+	var host: Container = self
+	var wide := not Phone.tall_
+	if wide: host = Kit.row(12); host.size_flags_vertical = SIZE_EXPAND_FILL; add_child(host)
+	var mid := Kit.col(5); var list := Kit.col(8); var scroll := panels._scroll(list, 0)
+	var high := clampf(room.y - (284 if wide else 594 if raid.gathering() else 486), 84 if wide else 132, 520 if room.x > 640 and not wide else 272)
+	hero = RaidBits.Hero.new(raid, n, Vector2(0, high), 0, 0, RaidBits.people(raid))
+	hero.words.hide(); hero.pic.steady = not raid.game.settings.shake; hero.pic.put(1)
+	if wide: hero.size_flags_vertical = SIZE_EXPAND_FILL
+	else: mid.size_flags_vertical = SIZE_EXPAND_FILL; scroll.size_flags_vertical = SIZE_EXPAND_FILL; mid.add_child(scroll)
+	if raid.levels() and raid.gathering(): stock = Stock.new(raid, panels, 2, false); list.add_child(stock)
 	if raid.role() != int(raid.game.me.role): list.add_child(Kit.wrap(u.role_kept, 15, Pal.MUTED))
-	var boards: Control = list; if broad: boards = Kit.row(10); list.add_child(boards)        # a tablet has room for both beside each other
-	_damage(boards, n)
-	for b in links: b.custom_minimum_size.y = 44
-	if raid.state().members.size() > 1: _ranks(boards, 162 if not broad else 230)
-	go_on = PageBits.centred(Kit.text("", 14, Pal.MUTED)); add_child(go_on)
-	var row := Kit.row(10); add_child(row); left = Kit.text("", 15, Pal.CREAM, "bold"); row.add_child(left)
-	pips = RaidBits.Pips.new(14); row.add_child(pips); next = Kit.text("", 15, Pal.MUTED); row.add_child(next)
-	var two := Kit.row(10); add_child(two); hit = RaidBits.Hit.new(64); hit.size_flags_stretch_ratio = 1.55; hit.act.connect(_strike); two.add_child(hit)
-	skill = RaidBits.Skill.new(64); skill.act.connect(_strike.bind("skill")); two.add_child(skill)
+	opened = Kit.wrap("", 14, Pal.EMBER, "bold"); var bonus := Kit.row(0); bonus.add_child(opened); list.add_child(bonus)
+	var details := Kit.col(6)
+	if raid.state().members.size() > 1:
+		var team := Kit.col(0); list.add_child(team); _ranks(team, 162)
+		var more := Kit.button(raid.words.fight.details, "soft", 15); more.custom_minimum_size.y = 46; list.add_child(more)
+		details.hide()
+		more.pressed.connect(func() -> void:
+			details.visible = not details.visible; team.visible = not details.visible
+			more.text = raid.words.fight.team if details.visible else raid.words.fight.details
+			scroll.ensure_control_visible.call_deferred(more))
+	list.add_child(details); _damage(details, n)
+	var q := RaidBits.board(4, true); details.add_child(q[0]); q[1].add_child(Kit.text(u.rewards, 16, Pal.CREAM, "bold"))
+	for i in 4:
+		var line := Kit.row(6); q[1].add_child(line)
+		line.add_child(RaidBits.grow(Kit.text(u.at % (75 - 25 * i) if i < 3 else u.at_end, 14, Pal.MUTED)))
+		var amount := Kit.text("", 14, Pal.EMBER, "bold"); line.add_child(amount); rewards.append(amount)
+	for b in links: b.custom_minimum_size.y = 46
+	go_on = PageBits.centred(Kit.wrap("", 14, Pal.MUTED)); mid.add_child(go_on)
+	var row := Kit.row(8); mid.add_child(row); left = Kit.text("", 15, Pal.CREAM, "bold"); row.add_child(left)
+	pips = RaidBits.Pips.new(14); row.add_child(pips); next = Kit.text("", 14, Pal.MUTED); row.add_child(next)
+	var title: String = raid.game.week_info(n).tower
+	if raid.state().raid_level() > 1: title += "  ·  " + raid.words.fight.level % raid.state().raid_level()
+	view = FightView.new()
+	view.setup(raid.fighter(), {}, {name = title, moves = ["attack", "guard", "skill"] if raid.skills() else ["attack", "guard"], raid = raid, hero = hero, middle = mid}, raid.game.settings.motion)
+	view.move.connect(_turn); host.add_child(view)
+	if wide: scroll.size_flags_horizontal = SIZE_EXPAND_FILL; host.add_child(scroll)
 	_live(true); panels.live.append(_live)
-	if fresh: _begin()
+	if fresh and raid.game.settings.motion: hero.ready.connect(func() -> void: hero.pic.arrive(); panels.wants.emit("sound", "roar"), CONNECT_ONE_SHOT)
 	if raid.state().spot(raid.guild().link.me): hero.ready.connect(func() -> void: await get_tree().process_frame; await get_tree().process_frame; if is_inside_tree() and raid.phase() == "fight": _mark(), CONNECT_ONE_SHOT)
+
+func _turn(what: String) -> void:
+	if view.busy or settling or raid.phase() != "fight" or (what != "guard" and not raid.ready()): return
+	raid.game.touch(); settling = true
+	var quarters := int(raid.state().raid.quarters)
+	if what == "guard": raid.guard()
+	else: panels.wants.emit("attack", "" if what == "attack" else what)
+	settling = false
+	if raid.phase() != "fight" or not is_inside_tree(): return
+	if raid.events.is_empty(): view.auto = false; view.refresh(); return
+	var e: Dictionary = raid.events[0]
+	panels.wants.emit("sound", "strike" if what == "guard" else THUD[raid.role()] if e.what == "skill" else NOISE[raid.role()])
+	if e.what == "spot" and is_instance_valid(mark): mark.queue_free()
+	for i in range(quarters, int(raid.state().raid.quarters)):
+		panels.wants.emit("sound", "coin")
+		if raid.game.settings.motion: hero.pop(u.quarter % [75 - 25 * i, Kit.cash(raid.pay(raid.target()) * float(GuildState.num.quarter))], hero.size / 2, 18, RaidBits.GOLD)
+	await view.show_turn(raid.events)
+	if not is_inside_tree() or raid.phase() != "fight": return
+	if what != "guard" and raid.last.get("spot", false): _mark()
+	panels.refresh()
 
 
 ## How strong the boss has come back stands beside its name.
@@ -88,7 +127,7 @@ func _mark() -> void:
 	if not raid.skills(): return
 	mark = RaidBits.Spot.new(raid.game.settings.motion)
 	if Phone.tall_: mark.custom_minimum_size = Vector2(64, 64); mark.size = mark.custom_minimum_size; mark.pivot_offset = mark.size / 2
-	mark.pressed.connect(_strike.bind("spot")); hero.add_child(mark); mark.position = (hero.pic.body() - mark.size / 2).clamp(Vector2.ZERO, (hero.size - Vector2(0, hero.pic.foot) - mark.size).max(Vector2.ZERO))
+	mark.pressed.connect(_turn.bind("spot") if view else _strike.bind("spot")); hero.add_child(mark); mark.position = (hero.pic.body() - mark.size / 2).clamp(Vector2.ZERO, (hero.size - Vector2(0, hero.pic.foot) - mark.size).max(Vector2.ZERO))
 
 
 # ---- what your damage is made of
@@ -96,10 +135,10 @@ func _mark() -> void:
 func _damage(h: Control, n: int) -> void:
 	var q := RaidBits.board(5 if not small else 2, small); h.add_child(q[0]); var v: Control = q[1]; var t := Kit.row(8); v.add_child(t); t.add_child(RaidBits.grow(Kit.text(u.gear, 18 if not small else 16, Pal.CREAM, "bold"))); sum = Kit.text("", 22 if not small else 18, Pal.CREAM, "bold"); t.add_child(sum); var w := RaidBits.weak(n); var best := RaidBits.best(n)
 	for b in Raid.BARS:
-		var r := Kit.row(9); r.size_flags_vertical = SIZE_EXPAND_FILL; v.add_child(r); var c := Pal.BEST if b == best else Pal.CREAM; r.add_child(RaidBits.Sign.new(RaidBits.ICONS[b], 24.0 if not small else 20.0, c)); var a := Kit.text(raid.words.bars[b].name, 16, c, "bold"); a.custom_minimum_size.x = 66; var num := Kit.text("", 16, c, "bold"); num.custom_minimum_size.x = 44
+		var r := Kit.row(5 if Phone.on else 9); r.size_flags_vertical = SIZE_EXPAND_FILL; v.add_child(r); var c := Pal.BEST if b == best else Pal.CREAM; r.add_child(RaidBits.Sign.new(RaidBits.ICONS[b], 24.0 if not small else 20.0, c)); var a := Kit.text(raid.words.bars[b].name, 16, c, "bold"); a.custom_minimum_size.x = 66; var num := Kit.text("", 16, c, "bold"); num.custom_minimum_size.x = 44
 		var m := Kit.text(u.counts % RaidBits.times(w[b]), 14, c if b == best else Pal.MUTED); m.custom_minimum_size.x = 40; var line := RaidBits.Track.new(9.0); line.mine = 1.0; var d := Kit.text("", 15, c, "bold"); d.custom_minimum_size.x = 52; d.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; for x: Control in [a, num, m, line, d]: x.size_flags_vertical = SIZE_SHRINK_CENTER; r.add_child(x)
 		parts.append([num, line, d]); r.mouse_filter = MOUSE_FILTER_PASS
-	most_ = Kit.text(u.most, 14, Pal.MUTED); most_.visible = false; v.add_child(RaidBits.short(most_))
+	most_ = Kit.wrap(u.most, 14, Pal.MUTED) if Phone.on else RaidBits.short(Kit.text(u.most, 14, Pal.MUTED)); most_.visible = false; v.add_child(most_)
 	var f := Kit.row(8); v.add_child(f)
 	for i in 2:
 		if i == 1 and raid.game.feature("armory") == null: continue
@@ -128,18 +167,28 @@ func _live_ranks(g: GuildState, first: bool) -> void:
 func _process(d: float) -> void: waits += d; if waits > 0.2: waits = 0.0; _clock()
 func _clock() -> void:
 	if raid.phase() != "fight": return
-	var n := raid.hits(); var most := raid.hits_most(); var wait_ := raid.next_hit(); var share := 1.0 - wait_ / float(GuildState.num.hit_every) if n < most else 0.0; var can := raid.skills(); skill.visible = can
+	var n := raid.hits(); var most := raid.hits_most(); var wait_ := raid.next_hit(); var share := 1.0 - wait_ / float(GuildState.num.hit_every) if n < most else 0.0; var can := raid.skills(); if skill: skill.visible = can
 	if side: for i in side.get_parent().get_child_count(): (side.get_parent().get_child(i) as Control).size_flags_stretch_ratio = [1.3, 1.08, 0.82][i] if can else 1.0
-	skill.put(raid.role(), raid.skill_ready(), raid.charge(), int(GuildState.num.skill_every), raid.game.settings.motion); if is_instance_valid(mark): mark.visible = raid.ready()
+	if skill: skill.put(raid.role(), raid.skill_ready(), raid.charge(), int(GuildState.num.skill_every), raid.game.settings.motion)
+	if is_instance_valid(mark): mark.visible = raid.ready() and (not view or not view.busy)
 	var open := raid.state().opened(); opened.get_parent().visible = open > 0; if open > 0: RaidBits.say(opened, u.open_one % int(GuildState.num.open_more) if open == 1 else u.open % [open, int(GuildState.num.open_more)])
+	if view:
+		if not settling: view.refresh()
+		pips.put(n, most, share); RaidBits.say(left, u.hits % [n, most]); RaidBits.say(next, "" if n >= most else u.hits_next % Game.span(ceilf(wait_)))
+		return
 	var can_hit := raid.ready(); hit.put(can_hit, u.hit_for % Kit.num(raid.damage_now()) if can_hit else GuildState.data.why.no_connection if n > 0 else u.hits_none % Game.span(ceilf(wait_)), share if n < 1 else 0.0, raid.game.settings.motion); pips.put(n, most, share)
 	RaidBits.say(left, u.hits % [n, most]); RaidBits.say(next, "" if n >= most or n < 1 else u.hits_next % Game.span(ceilf(wait_))); for b in links: var kind := "soft" if n > 0 else "go"; if b.get_meta("kind", "") != kind: b.set_meta("kind", kind); Kit.paint(b, kind)        # without attacks left, a better one is what you can work on
 
 
 func _live(first := false) -> void:
 	if raid.phase() != "fight": return
-	var g := raid.state(); var n := int(g.raid.n); var pays: Array[String] = []; for i in 4: pays.append(Kit.num(raid.pay(n) * (float(GuildState.num.quarter) if i < 3 else 1.0)))
-	health.put(g.raid.hp / g.raid.most, u.health % [Kit.num(g.raid.hp), Kit.num(g.raid.most)], pays, int(g.raid.quarters), first); hero.pic.weaken(1.0 - g.raid.hp / g.raid.most); var more := RaidBits.attacks(raid, n, g.raid.hp); RaidBits.say(go_on, u.to_go_one if more == 1 else u.to_go_many % Kit.num(more) if more > 200 else u.to_go % more)
+	var g := raid.state(); var n := int(g.raid.n)
+	for i in rewards.size():
+		RaidBits.say(rewards[i], u.got if i < int(g.raid.quarters) else Kit.cash(raid.pay(n) * (float(GuildState.num.quarter) if i < 3 else 1.0)))
+	if health:
+		var pays: Array[String] = []; for i in 4: pays.append(Kit.num(raid.pay(n) * (float(GuildState.num.quarter) if i < 3 else 1.0)))
+		health.put(g.raid.hp / g.raid.most, u.health % [Kit.num(g.raid.hp), Kit.num(g.raid.most)], pays, int(g.raid.quarters), first)
+	hero.pic.weaken(1.0 - g.raid.hp / g.raid.most); var more := RaidBits.attacks(raid, n, g.raid.hp); RaidBits.say(go_on, u.to_go_one if more == 1 else u.to_go_many % Kit.num(more) if more > 200 else u.to_go % more)
 	var have := raid.strengths(); var all := raid.damage_now(); var w := RaidBits.weak(n); var bare := maxf(1e-9, GuildState.damage_of(have, n)); RaidBits.say(sum, Kit.num(all))
 	for b in Raid.BARS: var x := GuildState.gear_worth(have[b]) * float(w[b]) / bare; RaidBits.say(parts[b][0], str(have[b])); parts[b][1].put(x * 0.998, first or not raid.game.settings.motion); RaidBits.say(parts[b][2], Kit.num(x * all))
 	most_.visible = raid.levels() and raid.at_most(); if stock: stock.live(first)
@@ -157,9 +206,12 @@ class Stock extends PanelContainer:
 		var to: BoxContainer = Kit.col(5) if how == 1 else Kit.row(14 if how == 0 else 8); RaidBits.grow(to); to.size_flags_vertical = SIZE_EXPAND_FILL if how == 1 else SIZE_FILL; room.add_child(to)
 		for b in Raid.BARS:
 			var cell: BoxContainer = Kit.col(4) if how == 2 else Kit.row(9); RaidBits.grow(cell); if how == 1: cell.size_flags_vertical = SIZE_EXPAND_FILL
-			to.add_child(cell); var v := Kit.col(4); v.size_flags_vertical = SIZE_SHRINK_CENTER; RaidBits.grow(v); cell.add_child(v); var top := Kit.row(4); v.add_child(top)
-			top.add_child(RaidBits.grow(RaidBits.short(Kit.text(GuildState.data.supplies[b].name, 14, Pal.CREAM, "bold")))); var num := Kit.text("", 14, Pal.MUTED, "bold"); top.add_child(num); var track := RaidBits.Track.new(9.0); v.add_child(track)
+			to.add_child(cell); var v := Kit.col(4); v.size_flags_vertical = SIZE_SHRINK_CENTER; RaidBits.grow(v); cell.add_child(v); var top: BoxContainer = Kit.col(0) if how == 2 else Kit.row(4); v.add_child(top)
+			top.add_child(RaidBits.grow(RaidBits.short(Kit.text(GuildState.data.supplies[b].name, 14, Pal.CREAM, "bold")))); var num := Kit.text("", 14, Pal.MUTED, "bold"); top.add_child(num)
+			if how == 2: top.get_child(0).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			var track := RaidBits.Track.new(9.0); v.add_child(track)
 			var buy := Bring.new(46.0 if how == 2 else 38.0 if how == 1 else 40.0); buy.act.connect(_bring.bind(b)); cell.add_child(buy); if how != 2: buy.size_flags_horizontal = SIZE_FILL; buy.size_flags_vertical = SIZE_SHRINK_CENTER; buy.custom_minimum_size.x = 112
+			if how == 2: buy.custom_minimum_size.x = 0
 			var full := Kit.row(5); full.alignment = BoxContainer.ALIGNMENT_CENTER; full.custom_minimum_size = buy.custom_minimum_size; full.add_child(RaidBoard.tick()); var l := Kit.text(u.full, 15, Pal.GOOD, "bold"); l.size_flags_vertical = SIZE_SHRINK_CENTER; full.add_child(l); full.size_flags_horizontal = buy.size_flags_horizontal; full.size_flags_vertical = SIZE_SHRINK_CENTER; cell.add_child(full); cells.append([num, track, buy, full])
 	func live(first := false) -> void:
 		var g := raid.state(); if g.raid.is_empty(): return

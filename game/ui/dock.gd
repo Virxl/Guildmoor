@@ -12,8 +12,8 @@ const LOW := 62.0                    # on a phone held upright it lies along the
 
 
 func setup(motion_: bool) -> void:
-	motion = motion_; mouse_filter = MOUSE_FILTER_STOP; var n := 1
-	for q: Array in Hud.words.dock: var b := Item.new(q[0], q[1], Phone.word("%s  (%d)" % [q[2], n])); b.dock = self; b.visible = false; b.pressed.connect(func() -> void: b.fresh = 0.0; chosen.emit(q[0])); items[q[0]] = b; add_child(b); n += 1
+	motion = motion_; mouse_filter = MOUSE_FILTER_STOP
+	for q: Array in Hud.words.dock: var b := Item.new(q[0], q[1], Phone.word("%s  (%d)" % [q[2], Panels.KEYS.find(q[0]) + 1] if q[0] in Panels.KEYS else q[2])); b.dock = self; b.visible = false; b.pressed.connect(func() -> void: b.fresh = 0.0; chosen.emit(q[0])); items[q[0]] = b; add_child(b)
 
 
 ## Puts the icon there or takes it away. True if it is there for the first time.
@@ -26,10 +26,10 @@ func offer(k: String, yes: bool) -> bool:
 	return true
 ## Under each other at the left, or side by side along the foot. On a phone that is turned round the camera hole is on the other side.
 func place() -> void:
-	var there: Array = items.values().filter(func(x: Item) -> bool: return x.visible); var y := TOP; var wide := minf(130.0, size.x / maxf(1.0, there.size())); var left := (size.x - wide * there.size()) / 2.0
+	var there: Array = items.values().filter(func(x: Item) -> bool: return x.visible); var y := TOP; var wide := minf(130.0, size.x / maxf(1.0, there.size())); var left := (size.x - wide * there.size()) / 2.0; var tall := minf(TALL, floorf((size.y - TOP - 2.0) / maxf(1.0, there.size()))) if Phone.on and size.y > 200.0 else TALL
 	for i in there.size():
 		var x: Item = there[i]; if Phone.tall_: x.fit(Vector2(wide, LOW)); x.position = Vector2(left + wide * i, 0)
-		else: x.fit(Vector2(WIDE, TALL)); x.position = Vector2(Phone.edge.x, y); y += TALL
+		else: x.fit(Vector2(WIDE, tall)); x.position = Vector2(Phone.edge.x, y); y += tall
 	queue_redraw()
 func any() -> bool: return items.values().any(func(b: Item) -> bool: return b.visible)
 
@@ -47,7 +47,7 @@ class Item extends Button:
 		icon_ = Kit.Icon.new(k, ""); icon_.mouse_filter = MOUSE_FILTER_IGNORE; icon_.size = icon_.custom_minimum_size; icon_.scale = Vector2(1.35, 1.35); icon_.position = Vector2(Dock.WIDE / 2 - 19 * 1.35, 13); add_child(icon_)
 	func fit(z: Vector2) -> void:
 		if size == z: return
-		custom_minimum_size = z; size = z; var k := 1.2 if Phone.tall_ else 1.35; icon_.scale = Vector2(k, k); icon_.position = Vector2(z.x / 2 - 19 * k, 5.0 if Phone.tall_ else 13.0); queue_redraw()
+		custom_minimum_size = z; size = z; var k := 1.2 if Phone.tall_ else 1.35; icon_.scale = Vector2(k, k); icon_.position = Vector2(z.x / 2 - 19 * k, 5.0 if Phone.tall_ else 13.0 - minf(9.0, (Dock.TALL - z.y) * 0.6)); queue_redraw()
 	## hot: something is waiting there.
 	func say(s: String, hot := false) -> void: if s != status or hot != lit: status = s; lit = hot; queue_redraw()
 	func dot(yes: bool) -> void: if yes != mark: mark = yes; queue_redraw()

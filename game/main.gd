@@ -455,7 +455,7 @@ func _unlock() -> void:
 	if not big: return
 	var r := game.rules; var old := game.road.size() > 0 or r.begun_again(); var n := 0
 	purse.visible = game.clicks > 0 or r.bank > 0.0 or r.lv[0] > 1 or old; rate.visible = "stone" in game.met or r.lv[0] > 1 or r.best > 0 or old
-	for k: String in dock.items: n += 1; if dock.offer(k, _has(k)) and k != "yard": note({raid = "e:sword", company = "moves", gear = "e:shield", goals = "jobs"}[k], Hud.words.toast.new % (dock.items[k] as Dock.Item).word, Hud.words.toast.about[k], k, 9.0)
+	for k: String in dock.items: n += 1; if dock.offer(k, _has(k)) and k != "yard": note({depths = "e:sword", raid = "e:sword", company = "moves", gear = "e:shield", goals = "jobs"}[k], Hud.words.toast.new % (dock.items[k] as Dock.Item).word, Hud.words.toast.about[k], k, 9.0)
 	if dock.visible != dock.any() or side.visible != (_side_on() and opener == "yard"): dock.visible = dock.any(); _layout(true)
 	plaque.visible = next_action != "" or not game.goal_now().is_empty() or not done_step.is_empty(); if arrived and not shifts.visible and dock.settled and game.shifts_worked == 0 and "quest" in game.met: note("jobs", Hud.words.toast.new % Hud.words.jobs.get_slice(" ", 0), Hud.words.toast.about.quests, "", 9.0)
 	shifts.visible = arrived; tap.visible = watching.is_empty() and opener == "yard"; _next_up()
@@ -471,7 +471,7 @@ func _lead() -> void:
 	if next_action != "":
 		game.touch()
 		match next_action:
-			"depths": panels.open("depths")
+			"depths": _go("depths")
 			"rebuild": panels.open("rebuild")
 			"trips":
 				(game.feature("pets") as Pets).ask = true
@@ -520,12 +520,12 @@ func _goals() -> void:
 		if depth.open():
 			depth.refresh()
 			var trips: Trips = game.feature("trips"); var raid: Raid = game.feature("raid")
-			if not depth.run.is_empty(): _next("depths", "Continue on floor %d" % depth.run.at)
-			elif trips.open() and range(trips.out.size()).any(trips.ready): _next("trips", "Collect your pet's finds")
+			if trips.open() and range(trips.out.size()).any(trips.ready): _next("trips", "Collect your pet's finds")
 			elif depth.runs > 0 and depth.record == 0: _next("depths", "New: The Depths")
 			elif g.is_empty() and game.can_prestige(): _next("rebuild", "Claim your next rank")
 			elif g.is_empty() and raid.ready(): _next("raid", "Use your raid attacks")
 			elif g.is_empty() and raid.due() and raid.may_start(): _next("raid", "Choose a raid boss")
+			elif not depth.run.is_empty(): _next("depths", "Continue on floor %d" % depth.run.at)
 			elif depth.runs > 0: _next("depths", "Explore The Depths")
 			elif g.is_empty():
 				if game.quests_open() and game.rules.charges >= 1: _next("shift", "Take a quest")
@@ -803,6 +803,7 @@ func _marks(raid: Raid) -> void:
 	var on := func(k: String) -> bool: return opener != k and game.features.any(func(f: Feature) -> bool: return f.mark(k))
 	dock.items.yard.dot(game.can_prestige()); var at := raid.phase(); var share := raid.share(); dock.items.raid.say("" if at in ["none", "pick"] else str(raid.hits()) if raid.ready() else "%d%%" % (ceili((1.0 - share) * 100.0) if at == "fight" else int(share * 100.0)), raid.mark("raid") and opener != "raid"); dock.items.raid.dot(at in ["none", "pick"] and raid.mark("raid"))
 	var gl: Guild = game.feature("guild"); var arm: Armory = game.feature("armory")        # how much waits there, or a dot when it is nothing to count
+	var deep: int = game.feature("depths").call("waiting") if game.feature("depths") and game.feature("depths").has_method("waiting") else 0; dock.items.depths.say(str(deep) if deep > 0 else "", true); dock.items.depths.dot(deep == 0 and on.call("depths"))
 	for k: String in ["company", "gear"]: var yes: bool = on.call(k); var many := 0 if not yes else arm.places.filter(arm.upgrade_in).size() if k == "gear" else gl.waits_for_you(); dock.items[k].say(str(many) if many > 0 else "", true); dock.items[k].dot(yes and many == 0)
 	var n: int = tracker.ready_ + (game.feature("collection") as Collection).waiting().size() if game.feature("goals").open() else 0; dock.items.goals.say(str(n) if n > 0 else "", true); dock.items.goals.dot(n == 0 and on.call("goals"))
 
@@ -1058,7 +1059,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				if get_viewport().gui_get_focus_owner() is BaseButton: pass
 				elif not big: _do("buy", -1)
 				elif opener == "yard" and not pop.visible and watching.is_empty(): spaced = 0.0; _spend()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6: var k: String = Panels.PAGES[e.keycode - KEY_1]; if watching.is_empty() and icons[k].visible: _toggle(k)
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6: var k: String = Panels.KEYS[e.keycode - KEY_1]; if watching.is_empty() and icons[k].visible: _toggle(k)
 			KEY_E: if big and watching.is_empty(): visits.press(true)
 			KEY_C: if watching.is_empty() and not over().visible: game.touch(); _collect_all()
 			KEY_M: _do("set", ["mute", not game.settings.mute])

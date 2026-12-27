@@ -138,7 +138,8 @@ func climb(game: Game, d: Depths) -> void:
 	ok(d.delver().points == points + 1 and d.runs == 2 and d.arm().count(rare) > count, "point, ticket and needed boss material")
 	ok(not d.upgrade("unknown") and d.upgrade("relic") and d.begin() and d.offer().size() == 3, "permanent starting relic")
 	d.pick(d.offer()[0].id); d.act(d.fight().think()); var kept := d.run.gold as float
-	d.rebuilt()
+	d.pending = {"100": 1}; points = int(d.delver().points); d.rebuilt(); ok(d.delver().points == points + 1, "a prestige pays what was not collected")
+	game.rules.rank = 4; d.extra = 0; var first := d._harder(); game.rules.rank = 6; var third := d._harder(); game.rules.rank = 8; ok(first == 1.0 and third > first and d._harder() > third, "harder after every prestige"); d.extra = 50; ok(d._harder() <= d.num.harder_most, "but not without end"); d.extra = 1
 	ok(d.best == 0 and d.record == 100 and d.run.is_empty() and d.last.gold == kept and d._perk("relic") == 1 and d.pending.is_empty(), "prestige keeps progress and loot")
 	d.xp = 100000; d.from_dict(d.to_dict())
 	for u: Dictionary in d.upgrades():

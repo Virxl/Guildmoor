@@ -69,4 +69,51 @@ func _init() -> void:
 	for x in range(20, 900, 7): ok(GuildState.gear_worth(x) >= x * pow(1.25, x / 25) * 0.999999 and GuildState.gear_worth(x) <= x * pow(1.25, x / 25.0) * 1.000001 and GuildState.gear_worth(x + 5) > GuildState.gear_worth(x) * 1.045, "strength %d" % x)
 	raid.reset(); raid.lv.assign([40, 9, 0]); raid.paid.assign([31, 5, 0]); var kept: Dictionary = JSON.parse_string(JSON.stringify(raid.to_dict())); raid.reset(); raid.from_dict(kept); ok(Array(raid.paid) == [31, 5, 0] and Array(raid.lv) == [40, 9, 0], "kept"); ok(kept.paid[0] == 11.0 and kept.paid[1] == 2.0, "0.16 asks no less for the next"); kept.erase("points"); raid.from_dict(kept); ok(Array(raid.paid) == [33, 6, 0], "and back from it")
 	raid.from_dict({"lv": [30, 0, 0], "paid": [10, 0, 0]}); ok(is_equal_approx(raid.cost(0), (Raid._price(10) * 3.0 + Raid._price(11) * 2.0) / 3.0), "points cost what they did")
+	_turns()
 	print("RESULT %d checks, %d failed" % [n, bad]); quit()
+
+## A visit with ten attacks. Hold the boss's health high to see the whole pattern.
+func _turns() -> void:
+	var g := fresh(); g.met.append("grown"); g.rules.lv[0] = 20; g.boosts()
+	var guild: Guild = g.feature("guild"); guild.create("Tower", 1, 0)
+	var raid: Raid = g.feature("raid"); var state := guild.state(); var me := guild.me()
+	for i in GuildState.bosses():
+		var gear: Array = raid.num.ready[i]
+		raid.lv.assign(gear)
+		while raid.have(0) > gear[0]: raid.lv[0] -= 1
+		var plain := 0
+		for safe in [false, true]:
+			state._start_now(i, guild.now() + int(safe)); state.raid.most = 1e9; state.raid.hp = 1e9
+			me.hits = 10; me.hits_at = guild.now(); me.charge = 0
+			var f := raid.fighter(); ok(f.turn == 0 and raid.health == 1.0, "new raid at full health")
+			for j in 16:
+				if not raid.ready(): break
+				var before := raid.hits(); var hp: float = state.raid.hp; var p := f.plan()
+				if safe and p.what == "heavy":
+					var charge := raid.charge(); var events := raid.guard()
+					ok(raid.hits() == before and charge == raid.charge() and hp == state.raid.hp and events[1].n == roundf(p.n * Fight.GUARD), "guard does not spend or charge an attack")
+				else:
+					var out := raid.attack()
+					ok(out.ok and raid.events[1].what == p.what and raid.events[1].n == p.n and raid.hits() == before - 1 and is_equal_approx(hp - state.raid.hp, out.damage), "only guild damage, then the announced move")
+			if not safe:
+				plain = 10 - raid.hits()
+				ok((plain == 10 and not raid.knocked_out()) if i == 0 else (plain in [6, 7] and raid.knocked_out()), "plain attacks against %d: %d" % [i + 1, plain])
+			else:
+				ok(raid.hits() == 0 and raid.health > 0.05, "all ten with guards against %d" % (i + 1))
+				print("BOSS %d plain %d, guarded %d%% left" % [i + 1, plain, roundi(100 * raid.health)])
+	state._start_now(1, guild.now()); me.hits = 10; me.hits_at = guild.now(); raid.lv.assign([125,130,130])
+	raid.attack(); raid.attack(); var saved := raid.fighter(); var h := again(g); var copy: Raid = h.feature("raid"); var after := copy.fighter()
+	ok(after.turn == 2 and after.plan() == saved.plan() and after.you.venom == Fight.VENOM and absf(copy.health - raid.health) < 0.01, "saved through venom and a heavy blow")
+	while raid.ready(): raid.attack()
+	var held := raid.hits(); var turn := raid.battle.turn
+	ok(held > 0 and raid.knocked_out() and not raid.attack().ok and raid.guard().is_empty() and held == raid.hits() and turn == raid.battle.turn, "knocked out without losing attacks")
+	h = again(g); copy = h.feature("raid"); ok(copy.knocked_out() and copy.fighter().turn == turn, "rest saved")
+	h.skip += 700; h.visit(); ok(copy.knocked_out() and copy.rest_left() <= 21, "almost ready")
+	h.skip += 21; h.visit(); ok(copy.ready() and copy.health >= 0.30 and copy.health < 0.32, "ready again at thirty percent")
+	h.skip += 1680; h.visit(); ok(copy.health == 1 and copy.fighter().you.hp == copy.battle.you.most, "full after forty minutes")
+	var old := raid.to_dict(); old.erase("fight"); raid.from_dict(old)
+	ok(raid.fighter().turn == 0 and raid.health == 1, "old saves start at full health")
+	var damaged := raid.to_dict(); damaged.fight.merge({hp = -1, turn = 1e25, venom = 42, rage = -1, bite = INF}, true); raid.from_dict(damaged)
+	ok(raid.knocked_out() and raid.fighter().turn == 1000000 and raid.battle.you.venom == Fight.VENOM and raid.battle.it.rage == 0 and raid.battle.you.bite == 0, "clamped")
+	state._start_now(1, guild.now() + 60); var blow: float = raid.fighter().it.blow; state.raid.level = 2
+	ok(raid.fighter().it.blow > blow and raid.health == 1 and raid.ready(), "returning bosses hit harder and start fresh")

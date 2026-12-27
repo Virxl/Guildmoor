@@ -281,6 +281,10 @@ class Icon extends Button:
 				for y: float in [-7.0, 0.6]: draw_polyline(PackedVector2Array([o + Vector2(-7.4, y + 7.2), o + Vector2(0, y), o + Vector2(7.4, y + 7.2)]), c, 2.6, true)
 			"company":        # a banner
 				draw_colored_polygon(PackedVector2Array([o + Vector2(-6.6, -9.4), o + Vector2(6.6, -9.4), o + Vector2(6.6, 9.2), o + Vector2(0, 4.6), o + Vector2(-6.6, 9.2)]), c); draw_line(o + Vector2(-9, -9.4), o + Vector2(9, -9.4), c, 2.2, true); draw_colored_polygon(Kit.star(o + Vector2(0, -2.2), 4.4, 0.45), Pal.PANEL)
+			"depths":        # an arch with steps going down
+				var v := PackedVector2Array([o + Vector2(-8.6, 9.4)]); for i in 13: v.append(o + Vector2(0, -1.0) + Vector2.from_angle(PI + i * PI / 12) * 8.6)
+				v.append(o + Vector2(8.6, 9.4)); draw_colored_polygon(v, c); v = PackedVector2Array([o + Vector2(-5.4, 9.4)]); for i in 13: v.append(o + Vector2(0, -0.6) + Vector2.from_angle(PI + i * PI / 12) * 5.4)
+				v.append(o + Vector2(5.4, 9.4)); draw_colored_polygon(v, Pal.PANEL); for i in 3: draw_rect(Rect2(o.x - 5.4 + i * 3.6, o.y + 1.2 + i * 2.8, 10.8 - i * 3.6, 2.8), c)
 			"gear":        # a helmet
 				draw_colored_polygon(PackedVector2Array([o + Vector2(-7.4, 1), o + Vector2(-7, -4), o + Vector2(-4, -8.2), o + Vector2(0, -9.6), o + Vector2(4, -8.2), o + Vector2(7, -4), o + Vector2(7.4, 1), o + Vector2(7.4, 8.6), o + Vector2(2, 8.6), o + Vector2(2, 1.6), o + Vector2(-2, 1.6), o + Vector2(-2, 8.6), o + Vector2(-7.4, 8.6)]), c); draw_line(o + Vector2(-6.4, -0.8), o + Vector2(6.4, -0.8), Pal.PANEL, 1.8, true)
 			"team":        # three of them

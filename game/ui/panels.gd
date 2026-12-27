@@ -4,7 +4,8 @@ class_name Panels extends PanelContainer
 signal closed
 signal wants(what: String, arg: Variant)
 
-const PAGES: Array[String] = ["yard", "company", "raid", "gear", "goals", "settings"]
+const PAGES: Array[String] = ["yard", "company", "raid", "depths", "gear", "goals", "settings"]
+const KEYS: Array[String] = ["yard", "company", "raid", "gear", "goals", "settings"]        # 1 to 6 on a keyboard
 var page := Vector2(952, 500)        # the room inside a page
 var fixed := Vector2.ZERO            # in the window: how large the page is. Zero for a floating panel
 var pop: Panels                      # in the window: where everything that is not a page opens
