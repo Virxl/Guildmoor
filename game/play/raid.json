@@ -18,7 +18,7 @@
 		}
 	},
 	"fight": {
-		"you": "You", "guard": "Guard", "potion": "Potion ×%d", "auto": "Auto", "on": "Auto on",
+		"you": "You", "guard": "Guard", "potion": "Potion ×%d", "auto": "Auto", "on": "Auto ✓",
 		"about": "About %s", "block": "Blocks %d%%", "free": "Free · −%d%%", "heal": "Heals %s", "full": "Full health", "empty": "None left",
 		"soon": "In %d turns", "one": "In 1 turn", "charge": "Skill %d/%d", "venom": "Venom %d", "shield": "Shield up",
 		"next": "Next", "hit": "Blow, %s", "heavy": "Heavy blow, %s", "poison": "Venom, %s", "raise": "Raises its shield", "rage": "Powers up", "mend": "Heals %s",

@@ -56,7 +56,7 @@ func combos(d: Depths) -> void:
 	save.battle.you.chain = 900; save.run.relics.append_array(["sun", "unknown"]); d.from_dict(save)
 	ok(d.fight().you.chain == 2 and d.run.relics.size() == 5, "streak and duplicate relics clamped")
 	save.record = 49; save.battle.you.repeated = "guard"; d.from_dict(save)
-	ok(d.fight().you.chain == 0 and d.run.relics == ["bloom", "echo"], "only unlocked relics and valid moves")
+	ok(d.fight().you.chain == 0 and d.run.relics == ["echo"], "only unlocked relics and valid moves")
 	d.finish()
 
 func stops(d: Depths) -> void:

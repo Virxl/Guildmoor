@@ -120,7 +120,7 @@
 		},
 		{
 			"id": "many",
-			"title": "Unlock Goals",
+			"title": "Buy 25 upgrades",
 			"help": ""
 		},
 		{
@@ -168,7 +168,7 @@
 		"id": "prestige",
 		"title": "Reach your first rank",
 		"again": "Reach the next rank",
-		"help": "Prestige resets the town for %sx income."
+		"help": "Start the town again and earn %s times as much."
 	},
 	"cards": [
 		"Your town opens the chests it finds. Earns gold by itself.",

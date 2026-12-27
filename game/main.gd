@@ -62,7 +62,12 @@ var tap: Hud.Tap                         # the sign on the strongbox
 var coins: Hud.Coins
 var flock: Big.Flock                      # the same for a chest that throws stars or leaves
 var more: Big.Next                       # on a phone: the next upgrade of the chest, beside its sign
-var taps := 0
+var amount: Label
+var amount_way: Tween
+var burst := 0.0
+var lucky_burst := false
+var last_reward := -1000
+var last_finger := Vector2.ZERO
 var purse_way: Tween
 var seen := Rect2(0, 0, 1280, 720)       # the part of the world on screen
 var seen_to := Rect2(0, 0, 1280, 720)    # and where the picture is gliding to
@@ -97,7 +102,12 @@ var done_until := 0.0                    # a step was just met: let it be seen
 var done_step := {}
 
 
+func _button(node: Node) -> void:
+	if node is BaseButton and is_ancestor_of(node): Kit.give(node)
+
+
 func _ready() -> void:
+	if Phone.on: get_tree().node_added.connect(_button)
 	theme = Kit.tips(); get_window().title = Game.display_name; Phone.words(GuildState.data)        # the server reads that file too, and knows nothing about phones
 	get_tree().auto_accept_quit = false
 	var content: Dictionary = Phone.read("res://content.json")
@@ -295,7 +305,7 @@ func _sheet(h: float) -> void:
 	side.shop.tall(h - Panels.Grip.TALL - 2.0); side.custom_minimum_size = Vector2(W, h); side.size = side.custom_minimum_size; side.position = Vector2(0, _tall() - _nav() - h); side.set_deferred("size", side.custom_minimum_size)
 func sheet_to(n: int) -> void:
 	stop = clampi(n, 0, 2); pulling = false; if sheet_way: sheet_way.kill()
-	var to := stop_tall(stop); if game.settings.motion: sheet_way = create_tween(); sheet_way.tween_method(_sheet, sheet_h, to, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var to := stop_tall(stop); if game.settings.motion: sheet_way = Kit.flow(self); sheet_way.tween_method(_sheet, sheet_h, to, Kit.PAGE)
 	else: _sheet(to)
 	_layout(true)
 ## A finger that came down here and has moved this far: the sheet it pulls, or nothing. bar: the list under it.
@@ -313,18 +323,19 @@ func pull(what: Panels, by: float) -> void:
 func pulled(what: Panels, speed: float) -> void:
 	if what == pop:
 		if speed > 650.0 or fell > pop.size.y * 0.30: Phone.buzz("turn"); _drop(); return
-		_fall(0.0, 0.2); return
+		_fall(0.0); return
 	var to := sheet_h - speed * 0.16; var best := 0; for n in 3: if absf(stop_tall(n) - to) < absf(stop_tall(best) - to) - 1.0: best = n
 	var gone := sheet_h - stop_tall(stop); if best == stop and absf(gone) > 56.0 and gone * speed <= 0.0: best = clampi(stop + int(signf(gone)), 0, 2)        # pulled on purpose, if not very far
 	if best != stop: Phone.buzz("turn")
 	sheet_to(best)
-func _fall(to: float, long: float) -> void:
+func _fall(to: float) -> void:
 	if fell_way: fell_way.kill()
 	if not game.settings.motion: fell = to; return
-	fell_way = create_tween(); fell_way.tween_property(self, "fell", to, long).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	fell_way = Kit.flow(self); fell_way.tween_property(self, "fell", to, Kit.PAGE)
 func _drop() -> void:
-	_fall(pop.size.y, 0.16); if fell_way and game.settings.motion: await fell_way.finished
-	if pop.visible: pop.shut()
+	var closing := pop.body
+	_fall(pop.size.y); if fell_way and game.settings.motion: await fell_way.finished
+	if pop.visible and pop.body == closing: pop.shut()
 
 
 ## Turned from upright to sideways or back: whatever is open is built again for the new glass.
@@ -437,7 +448,7 @@ func _build_window() -> void:
 	for l: Label in [cap_title, cap_line]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; caption.add_child(l)
 	caption.modulate.a = 0; caption.mouse_filter = MOUSE_FILTER_IGNORE; add_child(caption); _veil(cap_title, func() -> Rect2: return Rect2(cap_title.size.x / 2 - 620, -70, 1240, 230))
 	hud = Control.new(); hud.mouse_filter = MOUSE_FILTER_IGNORE; add_child(hud); bar = hud; bar_row = hud; act = Control.new(); act.mouse_filter = MOUSE_FILTER_IGNORE; hud.add_child(act)
-	was_tall = Phone.tall_; Phone.buzz_on = game.settings.buzz; Phone.turn(game.settings.turn); tap = Hud.Tap.new(); tap.button_down.connect(func() -> void: held_for = 0.0; _gather()); act.add_child(tap); head = BossPlate.new(); head.pressed.connect(func() -> void: _go("raid")); head.act.connect(func(what: String, arg: Variant) -> void: _do(what, arg)); act.add_child(head); clan = ClanCard.new(); clan.act.connect(func(what: String, arg: Variant) -> void: _do(what, arg)); act.add_child(clan)
+	was_tall = Phone.tall_; Phone.buzz_on = game.settings.buzz; Phone.turn(game.settings.turn); tap = Hud.Tap.new(); tap.button_down.connect(func() -> void: held_for = 0.0; _gather(tap.get_global_rect().get_center())); act.add_child(tap); head = BossPlate.new(); head.pressed.connect(func() -> void: _go("raid")); head.act.connect(func(what: String, arg: Variant) -> void: _do(what, arg)); act.add_child(head); clan = ClanCard.new(); clan.act.connect(func(what: String, arg: Variant) -> void: _do(what, arg)); act.add_child(clan)
 	plaque = StationCard.Plaque.new(); plaque.pressed.connect(_lead); plaque.later.pressed.connect(func() -> void:
 		game.touch(); sound.say("tick")
 		if Phone.on: (game.feature("goals") as Goals).hints = false
@@ -461,7 +472,9 @@ func _unlock() -> void:
 	purse.visible = game.clicks > 0 or r.bank > 0.0 or r.lv[0] > 1 or old; rate.visible = "stone" in game.met or r.lv[0] > 1 or r.best > 0 or old
 	for k: String in dock.items: n += 1; if dock.offer(k, _has(k)) and k != "yard": note({depths = "e:sword", raid = "e:sword", company = "moves", gear = "e:shield", goals = "jobs"}[k], Hud.words.toast.new % (dock.items[k] as Dock.Item).word, Hud.words.toast.about[k], k, 9.0)
 	if dock.visible != dock.any() or side.visible != (_side_on() and opener == "yard"): dock.visible = dock.any(); _layout(true)
-	plaque.visible = next_action != "" or not game.goal_now().is_empty() or not done_step.is_empty(); if arrived and not shifts.visible and dock.settled and game.shifts_worked == 0 and "quest" in game.met: note("jobs", Hud.words.toast.new % Hud.words.jobs.get_slice(" ", 0), Hud.words.toast.about.quests, "", 9.0)
+	if next_action != "" or (game.goal_now().is_empty() and done_step.is_empty()): plaque.visible = next_action != ""
+	elif not (Phone.on and not (game.feature("goals") as Goals).hints): plaque.visible = true
+	if arrived and not shifts.visible and dock.settled and game.shifts_worked == 0 and "quest" in game.met: note("jobs", Hud.words.toast.new % Hud.words.jobs.get_slice(" ", 0), Hud.words.toast.about.quests, "", 9.0)
 	shifts.visible = arrived; tap.visible = watching.is_empty() and opener == "yard"; _next_up()
 
 
@@ -517,12 +530,15 @@ func _goals() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	if t > done_until:
 		var met := game.goal_step(); done_step = met if met.get("id", "") == goal_shown else {}
-		if not done_step.is_empty() and (game.feature("goals") as Goals).hints: done_until = t + 1.0; sound.say("goal")
+		if not done_step.is_empty() and (not Phone.on or (game.feature("goals") as Goals).hints): done_until = t + 1.0; sound.say("goal")
 	var g := game.goal_now() if done_step.is_empty() else done_step
-	goal_shown = g.get("id", ""); plaque.wait((Phone.on or goal_shown == "guild") and done_step.is_empty())
-	next_action = ""
-	if Phone.on and not (game.feature("goals") as Goals).hints: plaque.hide(); return
-	if Phone.on and done_step.is_empty() and goal_shown in ["", "aim", "buy"]:
+	goal_shown = g.get("id", ""); next_action = ""
+	# The opening steps can be hidden on a phone. The shortcuts that come after them stay.
+	var lesson: bool = game.first.goals.any(func(x: Dictionary) -> bool: return x.id == goal_shown)
+	plaque.wait((lesson if Phone.on else goal_shown == "guild") and done_step.is_empty())
+	var hushed: bool = Phone.on and lesson and not (game.feature("goals") as Goals).hints
+	if hushed and not done_step.is_empty(): plaque.hide(); return
+	if Phone.on and done_step.is_empty() and (hushed or goal_shown in ["", "aim", "buy"]):
 		var depth: Variant = game.feature("depths")
 		if depth.open():
 			depth.refresh()
@@ -539,6 +555,7 @@ func _goals() -> void:
 				elif raid.phase() == "fight" and raid.next_hit() > 0: _next("raid", "Raid attack in " + Game.span(raid.next_hit()))
 				else: _next("gear", "Check your equipment")
 			if next_action != "": return
+	if hushed: plaque.hide(); return
 	if g.is_empty(): return
 	if goal_shown != "guild": asked_since = t
 	elif opener == "company": looked = true
@@ -573,7 +590,7 @@ func _layout(soft := false) -> void:
 	var t := _tall(); size = Vector2(W, t); _frame(); pic_w = minf(area.size.x, area.size.y * seen_to.size.x / seen_to.size.y); pic_h = minf(area.size.y, pic_w * seen_to.size.y / seen_to.size.x + 0.5); var px := _px(); var over := clampf(2400.0 / px.x, 1.0, 1.25); var z := Vector2i((Vector2(px) * over).round())
 	if view.size != z: view.size = z; view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	pic.scale = Vector2(pic_w, pic_h) / Vector2(z); pic.position = area.position + Vector2(0.0 if Phone.on else (area.size.x - pic_w) / 2, area.size.y - pic_h); if glide: glide.kill()
-	if soft and game.settings.motion and watching.is_empty(): glide = create_tween(); glide.tween_method(_see, seen, seen_to, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if soft and game.settings.motion and watching.is_empty(): glide = Kit.flow(self); glide.tween_method(_see, seen, seen_to, Kit.PAGE)
 	else: _see(seen_to)
 	for c: Control in [hud, shade]: c.size = Vector2(W, t)
 	if front: front.size = Vector2(W, t); front._fit()
@@ -596,7 +613,7 @@ func _show_page() -> void:
 	elif on and side_for == r.size and side.shop: side.visible = true; side.refresh()
 	elif on and Phone.tall_: side_for = r.size; side.fixed = r.size; side.due = "yard"; side.open("yard"); _sheet(stop_tall(stop))
 	elif on and (not side.visible or side_for != r.size or side.shop == null):
-		var slides: bool = not side.visible and game.settings.motion and not upright(); side_for = r.size; side.fixed = r.size; side.due = "yard"; side.open("yard"); side.position = r.position; if slides: side.position.x = W; side_way = side.create_tween(); side_way.tween_property(side, "position:x", r.position.x, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		var slides: bool = not side.visible and game.settings.motion and not upright(); side_for = r.size; side.fixed = r.size; side.due = "yard"; side.open("yard"); side.position = r.position; if slides: side.position.x = W; side_way = Kit.flow(side); side_way.tween_property(side, "position:x", r.position.x, Kit.PAGE)
 	elif not on and side.visible: side.visible = false
 	if on and side_for == r.size and not side.position.is_equal_approx(r.position) and upright() and not Phone.tall_: side.position = r.position
 	if Phone.on and not Phone.tall_ and on and side_for == r.size and not (side_way and side_way.is_running() and side.get_meta("to", r.position) == r.position): side.position = r.position; if side_way: side_way.kill()
@@ -611,6 +628,10 @@ func _show_page() -> void:
 	else: top.settings.visible = true
 	if top.shut != (over_ and Phone.on and not Phone.tall_): top.shut = not top.shut; top._fit()
 	if over_: _fit_page()
+	if Phone.on:
+		# Phone pages are opaque and cover the town. Keep the simulation running.
+		pic.visible = not over_; act.visible = not over_
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED if over_ else SubViewport.UPDATE_ONCE
 	_doze()
 
 
@@ -746,11 +767,13 @@ func _toggle(k: String) -> void:
 
 
 func _place() -> void:
-	if is_instance_valid(milestone): milestone.visible = opener == "yard" and not over().visible
+	if is_instance_valid(milestone): milestone.visible = _banner_room()
 	if big:
-		shade.visible = pop.visible; if not pop.visible: popped = ""; fell = 0.0; return
+		shade.visible = pop.visible; if not pop.visible:
+			if fell_way: fell_way.kill(); fell_way = null
+			popped = ""; fell = 0.0; return
 		if Phone.tall_:
-			pop.reset_size(); if popped != pop.kind: var up := popped == ""; popped = pop.kind; if up: fell = pop.size.y if game.settings.motion else 0.0; _fall(0.0, 0.26)
+			pop.reset_size(); if popped != pop.kind: var up := popped == ""; popped = pop.kind; if up: fell = pop.size.y if game.settings.motion else 0.0; _fall(0.0)
 			pop.position = Vector2(0, _tall() - pop.size.y + fell).round(); shade.color.a = (0.0 if pop.kind == "lit" else 0.62) * clampf(1.0 - fell / maxf(1.0, pop.size.y), 0.0, 1.0); return
 		pop.reset_size(); pop.position = Vector2(maxf(W * 0.045, Phone.edge.x + 8.0 if Phone.on else 0.0) if pop.kind == "lit" else maxf((W - pop.size.x) / 2, Phone.edge.x if Phone.on else -9999.0), maxf(10.0, (_tall() - pop.size.y) / 2)).round(); shade.color.a = 0.0 if pop.kind == "lit" else 0.62; return
 	if not panels.visible: return
@@ -761,7 +784,7 @@ func _place() -> void:
 
 func _process(d: float) -> void:
 	Store.shop().poll()
-	if big and view and not asleep: _paint()
+	if big and view and not asleep and pic.visible: _paint()
 	game.greeting = panels != null and over().kind == "away"; if toasts: toasts.hold = game.greeting
 	if front: slow += d; if slow > 0.25: slow = 0.0; _doze()
 	if front or (big and not inside) or away_: return
@@ -770,9 +793,13 @@ func _process(d: float) -> void:
 	(game.feature("guild") as Guild).link.poll((game.feature("guild") as Guild).profile)
 	if not big: (pic.material as ShaderMaterial).set_shader_parameter("fade", 0.12 if not watching.is_empty() else 0.36)
 	var r := game.rules; var b := r.bank
-	shown = b if absf(b - shown) < maxf(1.0, b * 0.001) else lerpf(shown, b, 1.0 - exp(-d * 9.0)); supplies.text = Kit.num(floorf(shown) if shown < 1000 else shown); slow += d; saved += d
-	var q := r.best_buy(); var k: int = q.k
-	if k >= 0 and pill:
+	var gain := b - shown
+	shown = b if not game.settings.motion or gain <= maxf(1.0, b * 0.0001) else lerpf(shown, b, minf(1.0, d * 24.0))
+	var cash := Kit.num(floorf(shown) if shown < 1000 else shown)
+	if supplies.text != cash: supplies.text = cash
+	slow += d; saved += d
+	var k := int(r.best_buy().k) if pill else -1
+	if k >= 0:
 		var n := Panels.buy_count(r, k); var c := r.price_n(k, n); pill.put(("Open " if r.lv[k] == 0 else "Upgrade ") + the(game.content.stations[k].name), "" if r.lv[k] == 0 else "to level %d" % (r.lv[k] + n), Kit.cost(c), b / maxf(c, 0.01), r.can_afford(k, n))
 	if later > 0:
 		later -= 1; if later == 1: tracker.tick()
@@ -781,7 +808,7 @@ func _process(d: float) -> void:
 		var raid: Raid = game.feature("raid"); slow = 0; shifts.visible = arrived; shifts.put(game)
 		if top: top.earn(r.rate(), (game.feature("events") as Events).brief())
 		else: rate.text = "+%s a second" % Kit.cash(r.rate())
-		bar.queue_redraw(); panels.refresh(); if big: if opener == "yard" or ticks % 4 == 0: side.refresh()
+		panels.refresh(); if big and side.visible: side.refresh()
 		ticks += 1; if big: pop.refresh(); _fit_side(); top.put(game); clan.put(game.feature("guild")); clan.visible = clan.visible and not visits.offer.visible; head.motion = game.settings.motion; tap.motion = game.settings.motion; dock.motion = game.settings.motion; head.put(raid); tap.put("+" + Kit.cash(game.click_worth()), game.goal_now().get("id", "") == "stone"); _doze()
 		else:
 			_clock(raid); icons.raid.mark = raid.mark("raid") and opener != "raid"; icons.raid.queue_redraw(); icons.yard.mark = game.can_prestige() and opener != "yard"; icons.yard.queue_redraw(); for i_: String in ["company", "gear"]: icons[i_].mark = opener != i_ and game.features.any(func(f: Feature) -> bool: return f.mark(i_)); icons[i_].queue_redraw()
@@ -812,7 +839,7 @@ func _marks(raid: Raid) -> void:
 	var gl: Guild = game.feature("guild"); var arm: Armory = game.feature("armory")        # how much waits there, or a dot when it is nothing to count
 	var deep: int = game.feature("depths").call("waiting") if game.feature("depths") and game.feature("depths").has_method("waiting") else 0; dock.items.depths.say(str(deep) if deep > 0 else "", true); dock.items.depths.dot(deep == 0 and on.call("depths"))
 	for k: String in ["company", "gear"]: var yes: bool = on.call(k); var many := 0 if not yes else arm.places.filter(arm.upgrade_in).size() if k == "gear" else gl.waits_for_you(); dock.items[k].say(str(many) if many > 0 else "", true); dock.items[k].dot(yes and many == 0)
-	var n: int = tracker.ready_ + (game.feature("collection") as Collection).waiting().size() if game.feature("goals").open() else 0; dock.items.goals.say(str(n) if n > 0 else "", true); dock.items.goals.dot(n == 0 and on.call("goals"))
+	var n: int = tracker.ready_ + (game.feature("collection") as Collection).waiting().size() if game.feature("goals").open() else 0; dock.items.goals.say("9+" if n > 9 else str(n) if n > 0 else "", true); dock.items.goals.dot(n == 0 and on.call("goals"))
 
 
 func _hints() -> void:
@@ -915,7 +942,7 @@ func _click_window(at: Vector2) -> void:
 		var q := _under(_to_world(at), true); if q.get("what", "") == "person" and q.i > 0: _go("company"); return
 		if q.get("what", "") == "clan": _go("company"); return
 	match u.get("what", ""):
-		"stone": held_for = 0.0; _gather()
+		"stone": held_for = 0.0; _gather(at)
 		"visit": visits.press()
 		"station", "plot": _point_card("s%d" % u.k)
 		"tower": _go("raid")
@@ -947,32 +974,57 @@ func _hold_space(d: float) -> void:
 
 
 ## One blow at the strongbox.
-func _gather() -> void:
+func _gather(finger := Vector2.ZERO) -> void:
 	struck_at = Time.get_ticks_msec() / 1000.0
-	var x := game.click(); if x <= 0.0: return
+	var x := game.click()
+	if big and Phone.on:
+		if finger != Vector2.ZERO: last_finger = finger
+		if x > 0.0: _tapped(x, game.lucky, finger if finger != Vector2.ZERO else last_finger if held_for >= 0.0 else Vector2.ZERO)
+		elif game.settings.motion and not world.stations.is_empty(): world.stations[0].kick(); view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		return
+	if x <= 0.0: return
 	if game.get("lucky"): _lucky(x); return
-	if big and Phone.on: _tapped(x, false); return
 	_click_sound(); Phone.buzz("tap"); world.strike(world.slot(0) + Vector2(randf_range(-22, 4), randf_range(-22, -10))); if game.settings.floats: _float("+" + Kit.cash(x), world.slot(0) + Vector2(randf_range(-20, 4), -84))
 	if game.settings.motion and not world.stations.is_empty(): var s := world.stations[0]; var z := vista._size(0); s.scale = Vector2(1.05, 0.92) * z; s.create_tween().tween_property(s, "scale", Vector2.ONE * z, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## The large chest of a phone: what it paid stands over it in large numbers, one beside the other, and some of the gold flies up to the rest.
-const LANES: Array[float] = [0.0, 1.0, -1.0]
-func _tapped(x: float, lucky: bool) -> void:
+## The chest spring is part of the town. Render this frame even between town updates.
+func _tapped(x: float, lucky: bool, finger := Vector2.ZERO) -> void:
 	if lucky: sound.say("bag"); Phone.buzz("good")
 	else: _click_sound(); Phone.buzz("tap")
-	vista.tapped(lucky); taps += 1; var at := _to_ui(vista.over_chest()); var moves: bool = game.settings.motion
-	if lucky or game.settings.floats: _amount(("Lucky!  +" if lucky else "+") + Kit.cash(x).trim_suffix(" gold"), at + Vector2(0, 34) if lucky else at + Vector2(LANES[taps % 3] * 78.0, 62.0), 40 if lucky else 28, 1.5 if lucky else 0.85)
+	vista.tapped(lucky); var at := _to_ui(vista.over_chest()); var moves: bool = game.settings.motion
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if lucky or game.settings.floats: _amount(x, lucky, finger if finger != Vector2.ZERO else at + Vector2(0, 64))
 	if not moves: return
 	var to := purse.get_global_rect().position + Vector2(22, 30); var from := at + Vector2(0, 24); var n := 10 if lucky else 2
 	if vista.fly_ > 0: flock.fly(from, to, n, vista.fly_)
 	else: coins.fly(from, to, n)
 	if purse_way: purse_way.kill()
 	purse.pivot_offset = Vector2(22, 24); purse_way = create_tween(); purse_way.tween_interval(0.62); purse_way.tween_property(purse, "scale", Vector2.ONE * (1.09 if lucky else 1.045), 0.05); purse_way.tween_property(purse, "scale", Vector2.ONE, 0.14)
-func _amount(s: String, at: Vector2, fs: int, long: float) -> void:
-	var l := Kit.text(s, fs, Color("fff3cf") if fs < 36 else Color("ffd95e"), "serif"); l.add_theme_color_override("font_outline_color", Color("3a1f0c")); l.add_theme_constant_override("outline_size", 9 if fs < 36 else 13); act.add_child(l); var z := l.get_minimum_size(); l.pivot_offset = z / 2
-	l.position = Vector2(clampf(at.x - z.x / 2, area.position.x + 6.0, maxf(area.position.x + 6.0, free_rect().end.x - z.x - 6.0)), at.y - z.y / 2); var t := l.create_tween().set_parallel(); t.tween_property(l, "modulate:a", 0.0, long * 0.35).set_delay(long * 0.65); t.chain().tween_callback(l.queue_free); if not game.settings.motion: return
-	l.scale = Vector2.ONE * 0.6; var m := l.create_tween().set_parallel(); m.tween_property(l, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); m.tween_property(l, "position:y", l.position.y - (88.0 if fs < 36 else 44.0), long)
+
+## Reuse the same label during a burst. Each press extends its life, including lucky hits.
+func _amount(x: float, lucky: bool, at: Vector2) -> void:
+	var now := Time.get_ticks_msec()
+	if amount_way: amount_way.kill()
+	if not is_instance_valid(amount) or amount.is_queued_for_deletion():
+		amount = Kit.text("", 28, Pal.CREAM, "serif"); act.add_child(amount)
+		amount.add_theme_color_override("font_outline_color", Color("3a1f0c")); amount.add_theme_constant_override("outline_size", 9)
+	if now - last_reward > 225: burst = 0.0; lucky_burst = false
+	last_reward = now; burst += x; lucky_burst = lucky_burst or lucky
+	amount.text = ("Lucky  +" if lucky_burst else "+") + Kit.num(burst)
+	amount.add_theme_color_override("font_color", Color("ffd95e") if lucky_burst else Color("fff3cf"))
+	amount.add_theme_font_size_override("font_size", 32 if lucky_burst else 28)
+	amount.reset_size(); var z := amount.size; amount.pivot_offset = z / 2
+	var room := free_rect().grow(-6.0)
+	amount.position = (at - Vector2(z.x / 2, z.y + 24)).clamp(room.position, (room.end - z).max(room.position))
+	amount.modulate.a = 1.0; amount.scale = Vector2.ONE
+	amount_way = Kit.flow(amount).set_parallel()
+	if game.settings.motion:
+		amount.scale *= 1.08
+		amount_way.tween_property(amount, "scale", Vector2.ONE, Kit.PRESS)
+		amount_way.tween_property(amount, "position:y", maxf(room.position.y, amount.position.y - 48.0), 0.8)
+	amount_way.tween_property(amount, "modulate:a", 0.0, Kit.PAGE).set_delay(0.6)
+	amount_way.chain().tween_callback(amount.queue_free)
 
 
 func _lucky(x: float) -> void:
@@ -990,8 +1042,11 @@ func _cheer(k: int, s: String) -> void:
 
 
 ## The first million, the first billion and so on: words over the town, a shower of coins, and a gift.
+func _banner_room() -> bool:
+	return big and not front and not crown and watching.is_empty() and not over().visible and opener == "yard" and not (Phone.tall_ and (stop == 2 or pulling or sheet_h > stop_tall(1) + 1.0))
+
 func _height() -> void:
-	if not big or front or crown or not watching.is_empty() or over().visible or opener != "yard" or (Phone.tall_ and stop == 2): return        # it waits until you see the town
+	if is_instance_valid(milestone) or not _banner_room(): return        # it waits until you see the town
 	var h := game.reach(); if h.is_empty(): return
 	var w := Hud.Height.new("Your first %s!" % h.name, "A gift: +" + Kit.cash(h.gold), game.settings.motion); milestone = w; add_child(w); w.z_index = 12; var end := side.position.x if side.visible and not Phone.tall_ else area.end.x; w.size = Vector2(minf(end - area.position.x, 620.0), 190); w.position = Vector2((area.position.x + end - w.size.x) / 2, area.position.y + clampf(area.size.y * 0.30, 70.0, 190.0)).round()
 	for c: Control in [head, clan]: var a := c.create_tween(); a.tween_property(c, "modulate:a", 0.0, 0.15); a.tween_interval(Hud.Height.LONG - 0.5); a.tween_property(c, "modulate:a", 1.0, 0.35)        # out of the way of the words
@@ -1189,7 +1244,13 @@ func _collect_all(to := "") -> void:
 	elif big and some and game.settings.motion: coins.fly(size / 2, purse.get_global_rect().position + Vector2(22, 30), 14)
 	match to:
 		"": pass
-		"raid", "company": if opener != to or not panels.visible: _toggle(to)
+		"trips":
+			(game.feature("pets") as Pets).ask = true
+			(game.feature("trips") as Trips).ask = true
+			_go("goals"); panels.refresh()
+		"company":
+			panels.clan_home(); _go(to)
+		"raid", "depths": _go(to)
 		"rebuild": panels.open("rebuild")
 		_ when big: _point_card(to)
 		_: if opener != "yard" or not panels.visible: _toggle("yard")

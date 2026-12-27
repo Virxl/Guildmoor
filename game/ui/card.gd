@@ -27,8 +27,8 @@ class Plaque extends Button:
 	func _narrow() -> void:
 		if help == "" and title.begins_with("Next   "):
 			draw_string(Kit.sans(true), Vector2(16, 30), "Next", HORIZONTAL_ALIGNMENT_LEFT, 50, 16, Pal.GOLD_L)
-			draw_string(Kit.sans(true), Vector2(68, 30), Kit.cut(title.substr(7), size.x - 188, 16, true), HORIZONTAL_ALIGNMENT_LEFT, size.x - 188, 16, Pal.CREAM)
-			var tip := Vector2(size.x - 120, 24)
+			draw_string(Kit.sans(true), Vector2(68, 30), Kit.cut(title.substr(7), size.x - 106, 16, true), HORIZONTAL_ALIGNMENT_LEFT, size.x - 106, 16, Pal.CREAM)
+			var tip := Vector2(size.x - 17, 24)
 			draw_polyline(PackedVector2Array([tip + Vector2(-5, -6), tip, tip + Vector2(-5, 6)]), Pal.GOLD_L, 2.0, true)
 			return
 		var m := Vector2(26, 27); var x := 50.0; var w := size.x - x - (116.0 if later.visible else 14.0); draw_circle(m, 14.0, Pal.DEEP, true, -1, true); draw_arc(m, 14.0, 0, TAU, 40, Pal.GOOD if done else Pal.LINE, 2.4, true)

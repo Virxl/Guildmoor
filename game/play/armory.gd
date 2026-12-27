@@ -339,6 +339,8 @@ func shifts(n: int) -> void:
 func raided(e: Dictionary) -> void:
 	var n := posmod(int(e.n), bosses()); var dice := RandomNumberGenerator.new(); dice.seed = hash("gear %d %d" % [int(e.get("roll", 0)), n]); if not e.get("drops") is Array: e.drops = []
 	var m := "boss%d" % n; wins[n] = mini(MOST, wins[n] + 1); var many := int(mats[m].first) if wins[n] == 1 else ceili(int(mats[m].first) * dice.randf_range(float(num.drop_least), float(num.drop_most))); _add(m, many); e.drops.append({id = m, n = many})
+	if n == 0 and wins[0] == 1 and own.is_empty():        # the first win is enough to make a weapon
+		many = maxi(0, int(num.first_leather) - count("leather")); if many > 0: _add("leather", many); e.drops.append({id = "leather", n = many})
 	var old := behind(n); if old >= 0: many = ceili(int(mats["boss%d" % old].first) * float(num.old_share)); _add("boss%d" % old, many); e.drops.append({id = "boss%d" % old, n = many})
 	var left := drops_of(n).filter(func(x: Dictionary) -> bool: return not own.has(x.id)); if left.is_empty(): return
 	var rule: Dictionary = data.tiers[int(left[0].tier) - 1].drop; dry[n] += 1

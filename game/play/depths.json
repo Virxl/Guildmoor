@@ -24,10 +24,10 @@
 		{"id": "heart", "name": "Second heart", "text": "Gain 10% more health.", "floor": 40},
 		{"id": "map", "name": "Old map", "text": "Heal 2% after every third floor.", "floor": 50},
 		{"id": "crown", "name": "Broken crown", "text": "Guardians hit 25% less hard.", "floor": 60},
-		{"id": "sun", "name": "Sunstone", "text": "Hit 25% harder at full health.", "floor": 80},
-		{"id": "spur", "name": "Iron spur", "text": "Guard gives 1 extra charge.", "floor": 70},
-		{"id": "echo", "name": "Echo bell", "text": "Repeat Attack or Magic for +10% on hit 3.", "floor": 30},
-		{"id": "bloom", "name": "Blood bloom", "text": "Your skill restores 0.75% health.", "floor": 40},
+		{"id": "sun", "name": "Sunstone", "text": "Hit 15% harder at full health.", "floor": 80},
+		{"id": "spur", "name": "Iron spur", "text": "Guard gives 1 extra charge.", "floor": 50},
+		{"id": "echo", "name": "Echo bell", "text": "Same attack 3 times: the third hits 10% harder.", "floor": 30},
+		{"id": "bloom", "name": "Blood bloom", "text": "Your skill restores 1% of your health.", "floor": 70},
 		{"id": "shard", "name": "Glass thorn", "text": "Magic hits shields 20% harder.", "floor": 90}
 	],
 	"words": {
@@ -186,10 +186,10 @@
 			"heart": 0.1,
 			"map": 0.02,
 			"crown": 0.75,
-			"sun": 0.25,
+			"sun": 0.15,
 			"spur": 1,
 			"echo": 0.10,
-			"bloom": 0.0075,
+			"bloom": 0.01,
 			"shard": 0.20
 		},
 		"perk": {

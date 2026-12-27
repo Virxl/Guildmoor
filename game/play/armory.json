@@ -1,6 +1,6 @@
 {
 	"numbers": {
-		"quest_least": 1, "quest_most": 3,
+		"first_leather": 6, "quest_least": 1, "quest_most": 3,
 		"quest_weights": [3, 2, 1, 1, 1],
 		"gem_chance": 0.15,
 		"drop_least": 0.7, "drop_most": 1.0,

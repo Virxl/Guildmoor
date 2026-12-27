@@ -147,7 +147,8 @@ func one_page(k: String) -> void:
 			"company":
 				var p := guild()
 				for t: String in p._tabs(): await press(p.words[t]); await wait(0.3); ok(p.tab == t, "the tab %s opens" % t); await look("guild, " + t); await pulls("guild, " + t)
-				p.turn("members"); await frames(); (p.body as GuildMembers)._invite(true); await over("guild, invite"); (p.body as GuildMembers).open_("p1"); await over("guild, somebody else"); p.editing = true; p._build(); await look("guild, edit"); await pulls("guild, edit"); p.editing = false; p._build()
+				p.turn("members"); await frames(); main._go("yard"); await wait(0.8); main._go("company"); await wait(0.3); p = guild()
+				ok(p.tab == "members", "the guild keeps its tab"); p.turn("members"); await frames(); (p.body as GuildMembers)._invite(true); await over("guild, invite"); (p.body as GuildMembers).open_("p1"); await over("guild, somebody else"); p.editing = true; p._build(); await look("guild, edit"); await pulls("guild, edit"); p.editing = false; p._build()
 			"raid":
 				await look("raid")
 				for o: Node in main.panels.find_children("*", "", true, false).filter(func(c: Node) -> bool: return c is RaidPanel.Off):
@@ -210,18 +211,29 @@ func clan() -> void:
 
 ## Only what you see after being away, the statistics, and the question before a prestige with rewards waiting. "pages" has the first two as well.
 func came_back() -> void:
-	main.panels.open("away", {hours = 30.0, supplies = 4.2e18}); await wait(1.6); await look("away", main.pop); ok(fits(main.pop.get_global_rect()), "all of it is on the glass %s" % main.pop.get_global_rect()); ok(long_lists(main.pop).is_empty() or Phone.tall_, "without scrolling")
+	main.panels.open("away", {hours = 30.0, supplies = 4.2e18}); await wait(0.36)
+	var sum: Label = main.pop.find_child("Sum", true, false)
+	await tap(sum.get_global_rect().get_center()); await frames()
+	ok(main.pop.visible and sum.text == "+" + Kit.cash(4.2e18), "a tap finishes the gold without closing the sheet")
+	await wait(0.4); ok(sum.text == "+" + Kit.cash(4.2e18), "the gold stays counted")
+	await look("away", main.pop); ok(fits(main.pop.get_global_rect()), "all of it is on the glass %s" % main.pop.get_global_rect()); ok(long_lists(main.pop).is_empty(), "without scrolling")
 	var b: Button = main.pop.find_child("Way_company", true, false); ok(b != null, "the chest is offered"); if b: await press(b); await wait(0.6); ok(main.opener == "company" and not main.pop.visible, "a tap leads to it")
 	(main.game.feature("guild") as Guild).waiting.append({kind = "quest", minutes = 30.0, at = 0.0, coins = 0, mats = 0}); main.panels.open("rebuild"); await wait(0.5); var p: PrestigePage = main.pop.find_children("*", "", true, false).filter(func(c: Node) -> bool: return c is PrestigePage)[0]; if main.game.can_prestige(): p.asks = true; p.refresh(); await wait(0.3); await look("prestige, are you sure", main.pop); ok(fits(main.pop.get_global_rect()), "the question is on the glass %s" % main.pop.get_global_rect())
 	main.pop.shut(false); await press(main.icons.goals); await wait(0.6); (page(GoalsPanel) as GoalsPanel).show_tab(5); await wait(0.4); await look("statistics"); await pulls("statistics")
 
 
 func touches() -> void:
-	main._go("yard"); await wait(1.0); var g: Game = main.game; var chest: Vector2 = main._to_ui(main.world.slot(0) + Vector2(-16, -14)); var c := g.clicks; await tap(chest); ok(g.clicks == c + 1, "a tap on the chest counts once, %d" % (g.clicks - c)); await wait(1.1)
+	main._go("yard"); await wait(1.0); var g: Game = main.game; var chest: Vector2 = main._to_ui(main.world.slot(0) + Vector2(-16, -14)); var c := g.clicks; await touch(chest, true)
+	ok(g.clicks == c + 1 and is_instance_valid(main.amount), "the number appears on contact")
+	await touch(chest, false); await frames(); ok(g.clicks == c + 1, "a tap on the chest counts once, %d" % (g.clicks - c)); await wait(1.1)
 	c = g.clicks; for r in 2: for i in 3: await touch(chest + Vector2(i * 6 - 6, 0), true, i)
 	for i in 3: await touch(chest, false, i)
 	ok(g.clicks - c >= 3 and g.clicks - c <= 6, "three fingers count, each for itself: %d" % (g.clicks - c)); await wait(1.2); c = g.clicks; var t := Time.get_ticks_msec(); for i in 40: await touch(chest, true, i % 4); await touch(chest, false, i % 4)
 	var took := (Time.get_ticks_msec() - t) / 1000.0; ok(g.clicks - c <= int(12.0 * (took + 1.0)) + 1 and g.clicks - c >= 8, "and never more than the game allows: %d in %.1f s" % [g.clicks - c, took]); await wait(0.5)
+	# Interrupt transitions with taps on successive tabs.
+	for k: String in ["raid", "gear", "goals", "company"]:
+		await tap(mid(main.icons[k])); ok(main.opener == k and main.panels.body.modulate.a > 0.0, "the next tab responds immediately, " + k)
+	main._go("yard")
 	# nothing stays lit
 	await press(main.icons.goals); await wait(0.4); var over := get_viewport().gui_get_hovered_control(); ok(over == null or over == main, "nothing stays lit after a tap: %s" % over); if Phone.tall_: main._back()
 	else: await press(main.closer)
@@ -238,6 +250,9 @@ func touches() -> void:
 	# a fling runs on, and a tap stops it
 	main.game.settings.motion = true; await press(main.icons.gear); await wait(0.5); (page(GearPage) as GearPage).look_at_place("ring"); await wait(0.3); var bar: ScrollBar = (page(GearPage) as GearPage).roll.get_v_scroll_bar(); bar.value = 0; at = Fingers.seen(bar.get_parent()).get_center(); await drag(at, Vector2(0, -90), 0.0); var v := bar.value; await wait(0.25); ok(bar.value > v + 3.0 or bar.value >= bar.max_value - bar.page - 1.0, "a quick pull runs on, %.0f then %.0f" % [v, bar.value])
 	# the keyboard
+	await wait(1.2); var scroll := bar.value; await press(main.icons.company); await wait(0.5); await press(main.icons.gear); await wait(0.35)
+	var back := (page(GearPage) as GearPage).roll
+	ok(GearPage.slot == "ring" and absf(back.scroll_vertical - scroll) < 3.0, "returns to the same ring and position: %s %s %s" % [GearPage.slot, back.scroll_vertical, scroll])
 	await press(main.icons.company); await wait(0.5); var p := guild(); await press(p.words.chat); await wait(0.4); var f: LineEdit = (p.body as GuildChat).field; await press(f); ok(f.has_focus(), "a tap on the line to write in"); Phone.keys = int(get_window().size.y * 0.52); await wait(0.7)
 	var line := get_viewport().global_canvas_transform * f.get_global_rect(); ok(line.end.y <= main._tall() * 0.48 + 1.0 and line.position.y >= 0.0, "the line stays above the keyboard %s" % line); var send: Rect2 = get_viewport().global_canvas_transform * (p.body as GuildChat).send_.get_global_rect(); f.text = "Hello"; f.text_changed.emit("Hello"); await tap(send.get_center()); await wait(0.3); ok(f.text == "", "Send can be tapped while the keyboard is up, left: '%s'" % f.text)
 	Phone.keys = 0; await wait(0.7); ok(get_viewport().global_canvas_transform.origin.length() < 0.5, "and everything comes back when it goes"); f.release_focus()
@@ -346,6 +361,7 @@ func upright() -> void:
 	var chest: Vector2 = main._to_ui(main.world.slot(0) - Vector2(0, 20)); ok(chest.y < side.position.y and chest.y > main.TOP, "the chest is in sight"); var had: int = main.game.clicks; Phone.feels.clear(); await tap(chest); ok(main.game.clicks == had + 1 and "tap" in Phone.feels, "a tap on it counts, and is felt")
 	var beast: Vector2 = main._to_ui(Vector2(main.world.tower_x, main.world.base - 40)); ok(beast.x < main.W - 10.0 and beast.y < side.position.y, "so is the boss")
 	await drag(Vector2(x, side.position.y + 12), Vector2(0, -260), 0.0); await wait(0.5); ok(main.stop == 2 and side.position.y < main.TOP + 30.0, "pulled up it takes all of the page: %d, %.0f; finger %s, sheet %s, on %s, offer %s, pop %s, open %s" % [main.stop, side.position.y, Fingers.one.state, Fingers.one.sheet, Fingers.one.on, main.visits.offer.visible, main.pop.visible, main.opener]); await look("upgrades, all the way up", side)
+	if is_instance_valid(main.milestone): ok(not main.milestone.visible, "the banner leaves the upgrades clear")
 	var s: Shop = side.shop; var at := s.roll.get_global_rect().get_center(); await drag(at, Vector2(0, -200)); await wait(0.3); ok(main.stop == 2 and s.roll.scroll_vertical > 60, "a finger on the list pulls the list"); s.roll.go(0.0, false); await frames(3)
 	await drag(at, Vector2(0, 240), 0.0); await wait(0.5); ok(main.stop < 2, "at the top of the list the sheet comes down: %d, list at %.0f, sheet %.0f of %.0f %.0f %.0f" % [main.stop, s.roll.get_v_scroll_bar().value, main.sheet_h, main.stop_tall(0), main.stop_tall(1), main.stop_tall(2)]); main.sheet_to(1); await wait(0.5)
 	await drag(Vector2(x, side.position.y + 12), Vector2(0, 260), 0.0); await wait(0.5); ok(main.stop == 0 and side.get_global_rect().end.y > tabs.position.y - 2.0, "pulled down only the next purchase is left"); await look("upgrades, let down")

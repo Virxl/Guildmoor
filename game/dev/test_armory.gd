@@ -65,7 +65,8 @@ func _bosses() -> void:
 		for b in 12:
 			var sum := 0; var since := 0; var of: int = a.sure(b).of; var drops := Armory.drops_of(b).size()
 			for w in 24:
-				i += 1; var e := {n = b, cash = 1.0, first = w == 0, part = 1.0, drops = [], roll = s * 100003 + i * 7919}; a.raided(e); var x: int = e.drops[0].n; sum += x
+				i += 1; var e := {n = b, cash = 1.0, first = w == 0, part = 1.0, drops = [], roll = s * 100003 + i * 7919}; a.raided(e); if b == 0 and w == 0: ok(a.count("leather") >= 6, "enough leather for a weapon"); e.drops = e.drops.filter(func(q: Dictionary) -> bool: return q.id != "leather")
+				var x: int = e.drops[0].n; sum += x
 				if s == 0: ok(e.drops[0].id == "boss%d" % b, "always its material")
 				if s == 0: ok(x == int(Armory.mats["boss%d" % b].first) if w == 0 else x >= int(Armory.mats["boss%d" % b].first) * 0.69 and x <= int(Armory.mats["boss%d" % b].first), "as much as there should be"); ok(e.drops.all(func(q: Dictionary) -> bool: return Armory.name_of(q.id) != "" and q.n > 0), "all of it has a name")
 				if drops == 0: ok(e.drops.size() == 1, "nothing twice"); continue
@@ -74,7 +75,7 @@ func _bosses() -> void:
 				elif since >= of: ok(false, "certain after %d wins" % of)
 			ok(a.count("boss%d" % b) == sum and a.wins[b] == 24, "it adds up"); ok(Armory.drops_of(b).all(func(q: Dictionary) -> bool: return a.owned(q.id)), "24 wins give both")
 	# a win also brings some of what is still missing from a weaker boss, and nothing when nothing is missing
-	var g_ := fresh(14); var c := arm(g_); var first_ := {n = 0, roll = 1, drops = []}; c.raided(first_); ok(first_.drops.size() == 1 and c.behind(0) == -1, "there is no weaker boss yet"); for m in ["leather", "iron", "steel", "gem"]: c.have[m] = 500
+	var g_ := fresh(14); var c := arm(g_); var first_ := {n = 0, roll = 1, drops = []}; c.raided(first_); ok(first_.drops.size() == 2 and first_.drops[1].id == "leather" and c.has_materials("weapon1") and c.behind(0) == -1, "there is no weaker boss yet, and leather for a weapon"); for m in ["leather", "iron", "steel", "gem"]: c.have[m] = 500
 	g_.rules.bank = 1e200; ok(c.craft("weapon3") and c.craft("armor3"), "the first win is enough for two pieces"); var second := {n = 1, roll = 1, drops = []}; c.raided(second); ok(second.drops.any(func(q: Dictionary) -> bool: return q.id == "boss0" and q.n == ceili(int(Armory.mats.boss0.first) * float(Armory.num.old_share))) and c.count("boss0") == ceili(int(Armory.mats.boss0.first) * float(Armory.num.old_share)), "the next boss brings some of the last one: %s" % [second.drops])
 	c.have.boss0 = 99; second = {n = 1, roll = 2, drops = []}; c.raided(second); ok(not second.drops.any(func(q: Dictionary) -> bool: return q.id == "boss0"), "but not more than is needed")
 	ok(most <= 12, "never more than 12 wins without one"); print("a ring or amulet every %.1f wins, at most %d" % [wins_ / float(got_), most])

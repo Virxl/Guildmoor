@@ -33,7 +33,7 @@ func _fits(v: FightView) -> void:
 	for c: Control in v.buttons.values() + [v.toggle]:
 		ok(c.size.y >= 44 and fits(c.get_global_rect()), "move in reach " + str(c.get_global_rect()))
 		if c is FightView.Choice: ok(Kit.sans(false).get_string_size(c.hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x < c.size.x and Kit.sans(true).get_string_size(c.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x < c.size.x, c.title + " / " + c.hint)
-	ok(v.column.get_combined_minimum_size().x <= v.size.x + 1, "column fits")
+	ok(v.column.get_combined_minimum_size().x <= v.size.x + 1, "column fits: %s in %s, %s" % [v.column.get_combined_minimum_size().x, v.size.x, v.column.get_children().map(func(c: Control) -> float: return c.get_combined_minimum_size().x)])
 	for bar: FightView.Meter in v.bars:
 		for line: String in [bar.title, bar.note]: ok(Kit.sans(true).get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x < bar.size.x, line)
 	await look("fight", v)

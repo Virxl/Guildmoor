@@ -14,7 +14,11 @@ var shop: Shop                       # the grid of upgrades while it is shown
 var slim := false                    # the upgrades, beside the town
 var due := ""                        # in the window: the page that main.gd is opening. Any other one is asked for there
 var last: Variant = null              # and with what it was opened
-static var left := {}                # page: how far down each of its lists was when you left it
+var left := {}                       # list positions for this character and tab
+var section := ""
+var guild_tab := ""
+var kept := {}                       # detached phone pages with a live refresh, no processing or input
+var built_for := Vector2.ZERO
 
 var game: Game
 var kind := ""
@@ -32,10 +36,18 @@ func setup(g: Game) -> void:
 func open(k: String, arg: Variant = null) -> void:
 	if pop and k not in PAGES: pop.open(k, arg); return
 	if fixed != Vector2.ZERO and k != due: wants.emit("page", k); return
-	if back and k in PAGES: shut(); wants.emit("page", k); if back.kind == k: back.open(k)
-	if back and k in PAGES: return
-	_leave(); var again := visible and kind == k; var from := PAGES.find(kind) if visible else -1; kind = k; last = arg; shop = null; live.clear(); var whole := fixed != Vector2.ZERO
+	if back and k in PAGES: shut(); wants.emit("page", k); return
+	_leave(k); var again := visible and kind == k; var from := PAGES.find(kind) if visible else -1; kind = k; last = arg; shop = null; live.clear(); var whole := fixed != Vector2.ZERO
 	for c in get_children(): remove_child(c); c.queue_free()
+	Kit.motion = game.settings.motion
+	built_for = fixed
+	if kept.has(k):
+		var old: Dictionary = kept[k]; kept.erase(k)
+		if old.size_ == fixed and old.tall == Phone.tall_ and old.motion == Kit.motion and old.rank == game.rules.rank and old.section == _section():
+			body = old.body; live = old.live; section = old.section; page = old.page
+			add_theme_stylebox_override("panel", Backing.new(Pal.area(k))); add_child(old.root); visible = true
+			custom_minimum_size = fixed; size = fixed; refresh(); _enter(from); return
+		old.root.queue_free()
 	body = Kit.col(12)
 	if whole: add_theme_stylebox_override("panel", Backing.new(Pal.area(k))); add_child(Kit.pad(body, 18 if slim else 24, 12 if slim else 16, 18 if slim else 24, 0)); custom_minimum_size = Vector2.ZERO; clip_contents = true; page = fixed - (Vector2(36, 12) if slim else Vector2(48, 16)); _tight()
 	elif Phone.tall_: _as_sheet()
@@ -51,13 +63,18 @@ func open(k: String, arg: Variant = null) -> void:
 		"lit": _lit(arg)
 		"sheet": _head(str(arg.title), str(arg.sub)); (arg.make as Callable).call(body, self)
 	for f in game.features: f.panel(k, body, self)
-	if left.has(k): _return(body, left[k])
 	if slim and Phone.tall_: add_child(Grip.new())
 	visible = true; _keep_on_screen(body); if whole: custom_minimum_size = fixed; size = fixed        # whatever is in it, a page is as large as its place
 	else: reset_size()
-	if again: return        # the same page, built anew because something in it has changed: no blinking
-	Kit.motion = game.settings.motion; if Phone.tall_ and whole and not slim and from >= 0: _glide(body, signf(PAGES.find(k) - from))
-	elif not Phone.tall_ or whole: Kit.arrive(body, 0.0, 8.0)
+	section = _section()
+	if left.has(section): _return(body, left[section])
+	if not again: _enter(from)
+
+
+func _enter(from: int) -> void:
+	if Phone.on and fixed != Vector2.ZERO and not slim:
+		Kit.arrive(body, 0.0, 0.0, 12.0 * signf(PAGES.find(kind) - from))
+	elif not Phone.tall_ or fixed != Vector2.ZERO: Kit.arrive(body, 0.0, 8.0)
 
 
 ## On a phone held upright: more about one thing, in a sheet over the page. make gets the column to fill and the sheet itself, whose `live` keeps it up to date and whose `shut` closes it.
@@ -67,10 +84,6 @@ func glass() -> Vector2: var w := get_window(); return Vector2(w.size) / w.conte
 ## On a phone held upright whatever is not a page comes up from the foot, as wide as the glass, with a grip to pull it down again.
 func _as_sheet() -> void:
 	var z := glass(); page = Vector2(z.x - 32.0, z.y - Phone.edge.y - Phone.edge.w - 96.0); custom_minimum_size = Vector2(z.x, 0); add_theme_stylebox_override("panel", Backing.new(Pal.area(kind) if kind in Pal.AREAS else Pal.AREAS.settings, 18)); add_child(Kit.pad(body, 16, 24, 16, 14 + ceili(Phone.edge.w))); add_child(Grip.new())
-## A page comes from the side its tab is on.
-func _glide(c: Control, side: float) -> void:
-	if not Kit.motion: return
-	c.offset_transform_visual_only = true; c.offset_transform_enabled = true; c.offset_transform_position = Vector2(44.0 * side, 0); c.modulate.a = 0.0; var t := c.create_tween().set_parallel(); t.tween_property(c, "offset_transform_position", Vector2.ZERO, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); t.tween_property(c, "modulate:a", 1.0, 0.14); t.chain().tween_callback(func() -> void: c.offset_transform_enabled = false)
 
 
 ## The short bar on top of a sheet: here it can be pulled.
@@ -89,14 +102,48 @@ func _tight() -> void:
 
 
 ## Lists stay where you scrolled them to, page by page.
-func _leave() -> void:
-	if kind in PAGES and kind != "yard" and body and is_instance_valid(body): left[kind] = _lists(body).map(func(s: ScrollContainer) -> int: return s.scroll_vertical)
-static func _lists(of: Control) -> Array: return of.find_children("*", "ScrollContainer", true, false)
+func _section() -> String:
+	match kind:
+		"company": return kind + guild_tab
+		"settings": return kind + part
+		"goals": return kind + str(GoalsPanel.tab) + (str(PetsPage.part) if GoalsPanel.tab == 2 else "")
+		"gear": return kind + ("sets" if Phone.tall_ and GearPage.by_set else GearPage.slot)
+		"depths": return kind + str(body.get_child(0).get("tab")) if body.get_child_count() else kind
+	return kind
+
+func _leave(next := "") -> void:
+	if not visible or kind not in PAGES or kind == "yard" or not is_instance_valid(body): return
+	var reuse := Phone.on and built_for != Vector2.ZERO and kind != next and body.get_parent() == get_child(0)
+	if kind == "company":
+		var clan := body.get_child(0) as GuildPage
+		guild_tab = clan.tab
+		reuse = reuse and not clan.editing and (clan.body is GuildHome or clan.body is GuildHall)
+	elif kind == "gear": reuse = reuse and (body.get_child(0) as GearPage).ask == null
+	else: reuse = false
+	if kind != "settings": section = _section()
+	left[section] = _lists(body).map(func(s: ScrollContainer) -> int: return s.scroll_vertical)
+	if reuse:
+		var root := get_child(0); remove_child(root)
+		kept[kind] = {root = root, body = body, live = live.duplicate(), section = section, page = page, size_ = built_for, tall = Phone.tall_, motion = Kit.motion, rank = game.rules.rank}
+
+func _exit_tree() -> void:
+	for saved: Dictionary in kept.values(): saved.root.free()
+	kept.clear()
+
+static func _lists(of: Control) -> Array:
+	return of.find_children("*", "ScrollContainer", true, false).filter(func(s: ScrollContainer) -> bool: return s.is_visible_in_tree() and not s is PageBits.Strip)
+
 func _return(of: Control, at: Array) -> void:
-	if at.max() == null or int(at.max()) <= 0: return
+	if at.is_empty(): return
+	var key := section
 	for i in 3: await get_tree().process_frame
-	if not is_instance_valid(of) or of != body: return
-	var all := _lists(of); for i in mini(all.size(), at.size()): (all[i] as ScrollContainer).scroll_vertical = at[i]
+	if not is_instance_valid(of) or of != body or not visible or key != _section(): return
+	var all := _lists(of)
+	for i in mini(all.size(), at.size()):
+		var list: ScrollContainer = all[i]
+		if is_instance_valid(Fingers.one) and Fingers.one.bar == list.get_v_scroll_bar(): continue
+		if list is ShopBits.Roll: list.go(at[i], false)
+		else: list.scroll_vertical = at[i]
 
 
 ## On a very short screen the whole panel scrolls, so its last button can always be reached.
@@ -157,8 +204,14 @@ static func buy_count(r: Rules, k: int) -> int:
 
 # ---- the clan
 
+## The next time the guild opens, it is on its first tab.
+func clan_home() -> void:
+	guild_tab = ""
+	if kept.has("company"): kept.company.root.free(); kept.erase("company")
+	if visible and kind == "company": (body.get_child(0) as GuildPage).turn((body.get_child(0) as GuildPage)._tabs()[0])
+
 func _company() -> void:
-	var p := GuildPage.new(); body.add_child(p); p.setup(game.feature("guild"), self)
+	var p := GuildPage.new(); p.tab = guild_tab; body.add_child(p); p.setup(game.feature("guild"), self)
 
 
 # ---- moments

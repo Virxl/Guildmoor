@@ -20,7 +20,7 @@ static func build(game: Game, p: Panels, a: Dictionary) -> void:
 	var parts := Parts.new(game, p, wide); body.add_child(parts); body.add_child(Kit.gap(0, 12 if not low else 8))
 	var b := Kit.button(Hud.words.away.next, "go", 17); b.name = "Return"; b.custom_minimum_size.y = 46; b.pressed.connect(func() -> void: p.shut(); p.wants.emit("return", "")); body.add_child(b); p.live.append(parts.refresh)
 	if not game.settings.motion: return
-	sum.custom_minimum_size.x = sum.get_minimum_size().x; sum.text = "+" + Kit.cash(0.0); var t := sum.create_tween(); t.tween_interval(0.3); t.tween_method(func(x: float) -> void: sum.text = "+" + Kit.cash(x), 0.0, float(a.supplies), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT); t.tween_callback(func() -> void: p.wants.emit("sound", "coin"))
+	_count_up(sum, float(a.supplies), p)
 
 
 ## Upright phone sheet: single column, full width, gold bar never clips at 412 wide.
@@ -36,7 +36,16 @@ static func _build_tall(game: Game, p: Panels, a: Dictionary, wide: float, win_y
 	var parts := Parts.new(game, p, wide); body.add_child(parts)
 	var b := Kit.button(Hud.words.away.next, "go", 17); b.name = "Return"; b.custom_minimum_size.y = 56; b.pressed.connect(func() -> void: p.shut(); p.wants.emit("return", "")); body.add_child(b); p.live.append(parts.refresh)
 	if not game.settings.motion: return
-	sum.custom_minimum_size.x = sum.get_minimum_size().x; sum.text = "+" + Kit.cash(0.0); var t := sum.create_tween(); t.tween_interval(0.3); t.tween_method(func(x: float) -> void: sum.text = "+" + Kit.cash(x), 0.0, float(a.supplies), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT); t.tween_callback(func() -> void: p.wants.emit("sound", "coin"))
+	_count_up(sum, float(a.supplies), p)
+
+
+## The gold counts up once. A tap anywhere shows all of it.
+static func _count_up(sum: Label, all: float, p: Panels) -> void:
+	sum.custom_minimum_size.x = sum.get_minimum_size().x; sum.text = "+" + Kit.cash(0.0); var t := sum.create_tween(); t.tween_interval(0.3)
+	t.tween_method(func(x: float) -> void: sum.text = "+" + Kit.cash(x), 0.0, all, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT); t.tween_callback(func() -> void: p.wants.emit("sound", "coin"))
+	var skip := func(e: InputEvent) -> void:
+		if t.is_running() and ((e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed)): t.custom_step(5.0)
+	sum.get_window().window_input.connect(skip); sum.tree_exiting.connect(func() -> void: if sum.get_window().window_input.is_connected(skip): sum.get_window().window_input.disconnect(skip))
 
 
 ## What "Continue" collects: [[sign, words, gold], ...].
