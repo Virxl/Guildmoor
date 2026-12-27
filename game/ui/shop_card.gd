@@ -216,9 +216,7 @@ func _price(b: Rect2, over: bool) -> void:
 		if state == DONE: x += 9.0; draw_style_box(box("quiet", Color("4d8f5c", 0.30), 6), b); draw_polyline(PackedVector2Array([Vector2(x - 19, y - 5), Vector2(x - 14, y), Vector2(x - 6, y - 10)]), Pal.GOOD, 2.2, true)
 		draw_string(bold if state == DONE else Kit.sans(), Vector2(x, y), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.GOOD if state == DONE else Pal.FAINT); return
 	if can: draw_style_box(Kit.plate("go" if best or not Phone.on else "soft", "hover" if over else "normal"), b)        # on a phone only the best one is red
-	elif Phone.on:
-		if fill > 0.03: draw_style_box(box("fill_line", Color("5a3a3e"), 1), Rect2(b.position.x + 4.0, b.end.y - 1.0, (b.size.x - 8.0) * fill, 2.0))
-	else:
+	elif not Phone.on:
 		var soon := look() == "soon"; draw_style_box(box("soon_" if soon else "wait_", Pal.DEEP, 6, Color("6b4347") if soon else Color("332c2e")), b)
 		if fill > 0.03:
 			var x := maxf(8.0, (b.size.x - 2.0) * fill); draw_style_box(box("fill_soon", Color("47242a"), 5) if soon else box("fill", Color("383132"), 5), Rect2(b.position + Vector2(1, 1), Vector2(x, b.size.y - 2.0)))

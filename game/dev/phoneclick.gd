@@ -4,6 +4,7 @@ extends Node
 const SIZES := [[1600, 720, 320.0, 90], [2400, 1080, 420.0, 0], [2400, 1080, 420.0, 110], [2340, 1080, 391.0, 90], [2560, 1600, 320.0, 0], [1080, 2400, 420.0, 90], [720, 1520, 320.0, 50], [1600, 2560, 320.0, 0]]        # dots, dpi, and the camera hole at the left, or on top of a phone held upright
 const LEAST := 46.0                  # 53 units are 44 dp. A little less is still fine where two buttons stand beside each other
 const FILE := "user://phoneclick.json"
+var reading := false        # a sheet with nothing but words
 var main: Node; var bad := 0; var n := 0; var tag := ""; var pressed := []; var heard := {}; var glass := Vector2i.ZERO; var only: PackedStringArray = []
 func ok(c: bool, what: String) -> void:
 	n += 1; if not c: bad += 1; print("FAIL %s: %s" % [tag, what])
@@ -63,7 +64,7 @@ func look(what: String, top: Node = null) -> void:
 	clear(); await frames(3); var from: Node = top if top else main; var glass_ := safe().grow(1.0); var whole := Rect2(0, 0, main.W, main._tall()).grow(1.0); var all: Array = from.find_children("*", "Control", true, false).filter(Fingers.taps); var seen := {}; var open: Panels = main.panels
 	if open.visible and top == null: all = all.filter(func(c: Control) -> bool: return open.is_ancestor_of(c) or not open.get_global_rect().grow(2.0).encloses(Fingers.seen(c)))        # the page lies over them
 	for c: Control in all: var r := Fingers.seen(c); if r.size.x > 6.0 and r.size.y > 6.0: seen[c] = r
-	ok(seen.size() > 0 or what == "window, credits" or what.ends_with(", Bag"), what + ": there is something to tap")
+	ok(seen.size() > 0 or what == "window, credits" or reading, what + ": there is something to tap")
 	if top == null and open.visible: var need := open.body.get_combined_minimum_size().x; ok(need <= open.page.x + 1.0, "%s: the page is not wider than its place, %.0f of %.0f" % [what, need, open.page.x])
 	for c: Control in seen:
 		var r: Rect2 = seen[c]; var full := c.get_global_rect(); ok(glass_.encloses(r), "%s: %s is on the glass %s" % [what, words(c), r]); var list := Fingers.list(c)
@@ -117,7 +118,7 @@ func behind(on: Node, names: Array, what: String) -> void:
 	if not Phone.tall_: return
 	for n: String in names:
 		var b := on.find_child(n, true, false) as BaseButton; ok(b != null and b.is_visible_in_tree(), "%s: %s is there" % [what, n]); if b == null or not b.is_visible_in_tree(): continue
-		await press(b); await over("%s, %s" % [what, n])
+		reading = true; await press(b); await over("%s, %s" % [what, n]); reading = false
 ## Everything in it, one page after the other, only by tapping.
 func pages() -> void:
 	if only.is_empty() or "yard" in only: await yard()
@@ -157,7 +158,10 @@ func one_page(k: String) -> void:
 				var p := guild()
 				for t: String in p._tabs(): await press(p.words[t]); await wait(0.3); ok(p.tab == t, "the tab %s opens" % t); await look("guild, " + t); await pulls("guild, " + t)
 				p.turn("members"); await frames(); main._go("yard"); await wait(0.8); main._go("company"); await wait(0.3); p = guild()
-				ok(p.tab == "members", "the guild keeps its tab"); p.turn("members"); await frames(); (p.body as GuildMembers)._invite(true); await over("guild, invite"); (p.body as GuildMembers).open_("p1"); await over("guild, somebody else"); p.editing = true; p._build(); await look("guild, edit"); await pulls("guild, edit"); p.editing = false; p._build()
+				ok(p.tab == "members", "the guild keeps its tab"); p.turn("clan"); await wait(0.3); await behind(p, ["PatrolMore", "ChestMore", "TaskMore"], "guild")
+				if Phone.tall_:
+					var fold := p.find_child("Fold_guild", true, false) as BaseButton; await press(fold); await wait(0.2); await look("guild, unfolded"); await press(fold); p.turn("hall"); await wait(0.3); await behind(p, ["HallMore"], "guild hall")
+				p.turn("members"); await frames(); (p.body as GuildMembers)._invite(true); await over("guild, invite"); (p.body as GuildMembers).open_("p1"); await over("guild, somebody else"); p.editing = true; p._build(); await look("guild, edit"); await pulls("guild, edit"); p.editing = false; p._build()
 			"raid":
 				await look("raid"); if page(RaidFight): await behind(page(RaidFight), ["FightMore"], "raid")
 				for o: Node in main.panels.find_children("*", "", true, false).filter(func(c: Node) -> bool: return c is RaidPanel.Off):
@@ -165,11 +169,14 @@ func one_page(k: String) -> void:
 					if Phone.tall_: main.pop.shut(false)
 			"gear":
 				for s: String in ["weapon", "ring"]: (page(GearPage) as GearPage).look_at_place(s); await wait(0.2); await look("equipment, " + s); await pulls("equipment, " + s)
-				(page(GearPage) as GearPage).show_sets(); await wait(0.3); await look("equipment, sets"); await behind(page(GearPage), ["Worn", "Best", "Materials"], "equipment")
-				if Phone.tall_: var s: GearSets.Set = (page(GearPage) as GearPage).sets[1]; var small := s.small; (page(GearPage) as GearPage).roll.go(0.0, false); await wait(0.2); await press(s.head); await wait(0.2); ok(s.small != small, "a tap opens or closes a set"); await look("equipment, another set"); GearSets.Set.picked = false
+				if Phone.tall_:
+					(page(GearPage) as GearPage).show_sets(); await wait(0.3); await look("equipment, sets"); await behind(page(GearPage), ["Worn", "Best", "Materials"], "equipment")
+					var s: GearSets.Set = (page(GearPage) as GearPage).sets[1]; var small := s.small; (page(GearPage) as GearPage).roll.go(0.0, false); await wait(0.2); await press(s.head); await wait(0.2); ok(s.small != small, "a tap opens or closes a set"); await look("equipment, another set"); GearSets.Set.picked = false
 				await old_gear()
 			"goals":
 				var p: GoalsPanel = (page(GoalsPanel) as GoalsPanel)
+				if Phone.tall_:
+					ok(not main.tracker.is_visible_in_tree(), "no box with goals over the town"); p.show_tab(0); await wait(0.3); await behind(p, ["More"], "goals"); p.show_tab(2); await wait(0.3); await behind(p, ["PetsMore"], "pets"); await behind(p.pets_, ["More"], "a pet")
 				for i in 6: p.show_tab(i); await wait(0.3); await look("goals, tab %d" % i); await pulls("goals, tab %d" % i)
 				if Phone.tall_: p.show_tab(1); await wait(0.3); await press(p.log_.rows[1]); await over("goals, a set of the log")
 				await trips(p)

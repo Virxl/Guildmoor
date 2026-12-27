@@ -132,7 +132,7 @@ func refresh(first := false) -> void:
 	if not body is GuildForm: body.call("refresh", first)
 	if not had: (words.find as GuildBits.Tab).put(tab != "find" and not (guild.invitations().is_empty() and guild.waiting.is_empty())); return
 	head.refresh(first); if purse: GuildBits.say(purse, Kit.num(guild.coins()))
-	var on := {clan = guild.chests() > 0 or not guild.waiting.is_empty() or guild.patrol_full() or not guild.wanting().is_empty(), hall = not hall.fresh().is_empty(), members = guild.state().officer(me()) and not guild.asking().is_empty(), chat = guild.unread() > 0}; for k: String in on: (words[k] as GuildBits.Tab).put(tab != k and on[k])
+	var on := {clan = guild.chests() > 0 or not guild.waiting.is_empty() or guild.patrol_full() or not guild.wanting().is_empty(), hall = not Phone.on and not hall.fresh().is_empty(), members = guild.state().officer(me()) and not guild.asking().is_empty(), chat = guild.unread() > 0}; for k: String in on: (words[k] as GuildBits.Tab).put(tab != k and on[k])
 	var l := guild.state().level(); if l != guild.log_seen: var was := guild.log_seen; guild.log_seen = l; if was > 0 and l > was: head.rise(l, was)
 
 

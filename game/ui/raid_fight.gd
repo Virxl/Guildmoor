@@ -28,7 +28,7 @@ func _upright(room: Vector2, n: int, fresh: bool) -> void:
 	size_flags_vertical = SIZE_EXPAND_FILL
 	var host: Container = self
 	var wide := not Phone.tall_
-	if wide: host = Kit.row(12); host.size_flags_vertical = SIZE_EXPAND_FILL; add_child(host)
+	if wide: host = Kit.row(12); host.size_flags_vertical = SIZE_EXPAND_FILL; host.custom_minimum_size.y = room.y - 4.0; add_child(host)        # without a height of its own the lists beside the fight would not show
 	var mid := Kit.col(5); var list := Kit.col(8); var scroll := panels._scroll(list, 0)
 	var high := 84.0 if wide else 132.0
 	hero = RaidBits.Hero.new(raid, n, Vector2(0, high), 0, 0, RaidBits.people(raid))
@@ -59,7 +59,7 @@ func _upright(room: Vector2, n: int, fresh: bool) -> void:
 var more_: PageBits.Open        # upright: the way to who did how much, what your damage is made of, and what the fight pays
 ## Upright the lists are in a sheet, so that the page is the boss and your moves.
 func _sheet(n: int) -> void:
-	panels.sheet(u.damage, "", func(v: VBoxContainer, pop: Panels) -> void:
+	panels.sheet(raid.words.fight.details, "", func(v: VBoxContainer, pop: Panels) -> void:
 		_forget(); var page_ := panels.page; page_.y = pop.page.y - 60.0; var list := Kit.col(10); list.size_flags_horizontal = SIZE_EXPAND_FILL
 		if raid.state().members.size() > 1: _ranks(list, 162)
 		_damage(list, n); _pays(list); if raid.skills(): var tip := Kit.wrap(raid.words.fight.tip % roundi(100 * (1.0 - Fight.GUARD)), 14, Pal.MUTED); tip.size.x = pop.page.x; list.add_child(tip)

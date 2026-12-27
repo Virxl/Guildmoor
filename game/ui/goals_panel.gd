@@ -101,8 +101,8 @@ func take(id_: String, from: Control) -> void:
 
 func refresh() -> void:
 	if pets.ask: show_tab(2); return        # the note about a new pet was clicked
-	tabs[0].put(tab != 0 and goals.mark("goals")); tabs[1].visible = found.open(); tabs[1].put(tab != 1 and found.mark("goals")); tabs[2].visible = not pets.have.is_empty(); tabs[2].put(tab != 2 and (not pets.fresh.is_empty() or goals.game.feature("trips").mark("goals"))); tabs[3].visible = skill.mastery_open(); tabs[3].put(tab != 3 and skill.news)
-	tabs[4].put(tab != 4 and not (goals.game.feature("achieve") as Achieve).fresh.is_empty())
+	tabs[0].put(tab != 0 and goals.mark("goals")); tabs[1].visible = found.open(); tabs[1].put(tab != 1 and (found.mark("goals") if not Phone.on else not found.waiting().is_empty())); tabs[2].visible = not pets.have.is_empty(); tabs[2].put(tab != 2 and ((not Phone.on and not pets.fresh.is_empty()) or goals.game.feature("trips").mark("goals"))); tabs[3].visible = skill.mastery_open(); tabs[3].put(tab != 3 and skill.news and not Phone.on)
+	tabs[4].put(tab != 4 and not Phone.on and not (goals.game.feature("achieve") as Achieve).fresh.is_empty())
 	tabs[6].visible = _has_pass(); tabs[6].put(tab != 6 and _has_pass() and town.mark("pass")); if tab == 6: all.visible = false; pass_.refresh(); return
 	if tab == 4: all.visible = false; achieve_.refresh(); return
 	if tab == 5: all.visible = false; stats_.refresh(); return
