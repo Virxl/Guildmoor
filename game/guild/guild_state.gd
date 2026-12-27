@@ -24,7 +24,7 @@ const CLAN := "clan"                                         # who brought it, w
 const LOOK: Array[String] = ["skin", "hair", "tint", "hat", "beard", "cloak", "flame", "trim", "paint", "tag", "wear"]
 const WEAR := 4782968                                        # what somebody wears is one number: Outfit.packed(), at most 9^6 * 9 - 1
 const OWN := {trim = 13, paint = 5, tag = 5}                 # those of them that are bought or earned, and how many there are of each. 0 is none, and so is what this game does not know. A server asks what the player owns: clan_server.gd, _own_looks
-const RULES := 2                                             # what this file knows, see `rules`
+const RULES := 3                                             # what this file knows, see `rules`. 3 is 1.0: bosses with a trait, and the talents of the classes
 const IN_CHAT: Array[String] = ["joined", "leads", "officer", "level", "start", "won", "chest"]        # what also stands in the chat
 
 static var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://guild/guild.json"))
@@ -128,6 +128,8 @@ static func found(who: String, profile: Dictionary, name_: String, colour_: int,
 ## Whoever keeps the true copy says what it knows: a server for its guilds, a game for a guild on this PC. Never for a copy that came from a server.
 func keep() -> void: if rules < RULES: rules = RULES; version += 1
 func knows() -> bool: return rules >= 2
+## The bosses fight with their traits, and talents count: see traits().
+func knows_traits() -> bool: return rules >= 3
 static func clean(s: String) -> String: return plain(s, int(num.name_length))
 ## One line of plain text: without signs that cannot be seen or that turn the direction of writing, and without towers of accents.
 static func plain(s: String, most: int) -> String:
@@ -152,10 +154,13 @@ static func _look(v: Variant) -> Dictionary:
 	var out := {}; if v is Dictionary: for k in LOOK: if v.has(k): out[k] = _whole(v[k], WEAR if k == "wear" else 100) if not OWN.has(k) else own_look(k, v[k])
 	return out
 static func own_look(k: String, v: Variant) -> int: var x := _whole(v); return x if x <= int(OWN[k]) else 0
+## Which talents a member has picked for raids: [the row about the skill, the row about luck], each 0 or 1, and -1 for none. Anything else is none.
+static func _picks(v: Variant) -> Array:
+	return range(2).map(func(i: int) -> int: return int(v[i]) if v is Array and v.size() == 2 and (v[i] is int or v[i] is float) and (v[i] == 0 or v[i] == 1) else -1)
 static func _three(v: Variant) -> Array: return range(3).map(func(i: int) -> int: return _whole(v[i], 1000000) if v is Array and i < v.size() else 0)
 ## What a member has besides who they are. d is an older copy, or empty.
 func _own(d: Dictionary) -> Dictionary:
-	var x := {week_points = _whole(d.get("week_points")), coins = _whole(d.get("coins")), owned = [], title = "", day = {d = 0, n = {}}, power = _three(d.get("power")), worn = _three(d.get("worn")), can = [], pace = {}, idle = d.get("idle") is bool and d.idle, extra = _whole(d.get("extra"), int(num.extra_most)), charge = _whole(d.get("charge"), int(num.skill_every)), talk = [], back = _whole(d.get("back"), 1), refilled = is_same(d.get("refilled"), true), lamp = _whole(d.get("lamp"), 4096)}        # back: has helped win a raid, in any guild
+	var x := {week_points = _whole(d.get("week_points")), coins = _whole(d.get("coins")), owned = [], title = "", day = {d = 0, n = {}}, power = _three(d.get("power")), worn = _three(d.get("worn")), picks = _picks(d.get("picks")), can = [], pace = {}, idle = d.get("idle") is bool and d.idle, extra = _whole(d.get("extra"), int(num.extra_most)), charge = _whole(d.get("charge"), int(num.skill_every)), talk = [], back = _whole(d.get("back"), 1), refilled = is_same(d.get("refilled"), true), lamp = _whole(d.get("lamp"), 4096)}        # back: has helped win a raid, in any guild
 	if d.get("owned") is Array: for i: Variant in d.owned: if not item(str(i)).is_empty() and str(i) not in x.owned: x.owned.append(str(i))
 	if str(d.get("title", "")) in x.owned: x.title = str(d.title)
 	if d.get("day") is Dictionary: x.day = {d = _whole(d.day.get("d")), n = _by(d.day.get("n"))}
@@ -164,7 +169,7 @@ func _own(d: Dictionary) -> Dictionary:
 	if d.get("talk") is Array: for t: Variant in d.talk.slice(-int(num.talk)): x.talk.append(_n(t))
 	return x
 func _add(who: String, a: Dictionary, now: float) -> void:
-	var m := _profile(a); m.merge({rank = MEMBER, joined = now, seen = now, played = now, points = 0, hits = float(num.hits), hits_at = now, room = 0, pat = float(num.patrol.hold), pat_at = now}); m.merge(_own({power = a.get("power"), worn = a.get("worn"), can = a.get("can"), pace = a.get("pace")})); members[who] = m; if not raid.is_empty() and raid.left.has(who): m.hits = 0.0; m.hits_at = float(raid.left[who])        # somebody who left during this raid does not come back with new attacks
+	var m := _profile(a); m.merge({rank = MEMBER, joined = now, seen = now, played = now, points = 0, hits = float(num.hits), hits_at = now, room = 0, pat = float(num.patrol.hold), pat_at = now}); m.merge(_own({power = a.get("power"), worn = a.get("worn"), picks = a.get("picks"), can = a.get("can"), pace = a.get("pace")})); members[who] = m; if not raid.is_empty() and raid.left.has(who): m.hits = 0.0; m.hits_at = float(raid.left[who])        # somebody who left during this raid does not come back with new attacks
 	asked.erase(who); invited.erase(who); barred.erase(who); mail[who] = []; version += 1
 	for k in buildings(): if given[k].is_empty(): size_[k] = recent(now)        # nobody has begun on this level yet, so it counts everybody who plays
 	for g: Dictionary in goals: if g.by.is_empty() and g.done == 0.0: g.need = _goal_need(g.kind)
@@ -278,7 +283,7 @@ func _edit(who: String, a: Dictionary, now: float) -> Dictionary:
 ## Your name, look or strength have changed, what you could do for a task, or you may save up more attacks.
 func _set_profile(who: String, a: Dictionary) -> Dictionary:
 	var m: Dictionary = members[who]; var p := _profile(a); p.role = m.role; if p.name == "": p.name = m.name
-	m.merge(p, true); m.room = clampi(int(_n(a.get("room"))), 0, int(num.hits_more)); var x := _own({power = a.get("power"), worn = a.get("worn"), can = a.get("can"), pace = a.get("pace"), idle = a.get("idle")}); for k in ["power", "worn", "can", "pace", "idle"]: m[k] = x[k]
+	m.merge(p, true); m.room = clampi(int(_n(a.get("room"))), 0, int(num.hits_more)); var x := _own({power = a.get("power"), worn = a.get("worn"), picks = a.get("picks"), can = a.get("can"), pace = a.get("pace"), idle = a.get("idle")}); for k in ["power", "worn", "picks", "can", "pace", "idle"]: m[k] = x[k]
 	if not m.idle: m.played = maxf(float(m.played), float(m.seen))
 	return {ok = true}
 
@@ -348,7 +353,9 @@ func _start_old(n: int, now: float) -> void:
 ## Seconds until any member can start a raid, not only the leader and the officers.
 func free_in(now: float) -> float: return maxf(0.0, over_at + float(num.raid.pick_free) * 3600.0 - now)
 func _start_now(n: int, now: float) -> void:
-	raid = {n = n, at = now, stage = FIGHT, size = 1, need = 1, parts = [{}, {}, {}], hp = 1.0, most = 1.0, damage = {}, hits = {}, quarters = 0, boost = 0, roles = {}, left = {}, open = 0, spot = {}, level = boss_level(n), who = {}, brought = [0, 0, 0], day = floori(now / DAY)}; _gather_round(now); _resize()
+	raid = {n = n, at = now, stage = FIGHT, size = 1, need = 1, parts = [{}, {}, {}], hp = 1.0, most = 1.0, damage = {}, hits = {}, quarters = 0, boost = 0, roles = {}, left = {}, open = 0, spot = {}, level = boss_level(n), who = {}, brought = [0, 0, 0], day = floori(now / DAY)}
+	if knows_traits(): raid.merge({traits = 1, picks = {}, today = {}, today_on = floori(now / DAY), more = {}})
+	_gather_round(now); _resize()
 
 ## A boss is one level higher for every time the guild has beaten it.
 func boss_level(n: int) -> int: return 1 + int(won.get(str(n), 0))
@@ -375,14 +382,15 @@ func _gather_round(now: float) -> void:
 ## What a raid on boss n would take if it began now: [health, how many of each supply].
 func asks_for(n: int, now: float) -> Array:
 	var x := members.values().filter(func(m: Dictionary) -> bool: return now - float(m.played) < float(num.recent)).map(func(m: Dictionary) -> float: return could(m.power, n)); if x.is_empty(): x = [1.0]
-	var most: float = x.max(); return [hp_each(n, boss_level(n)) * x.reduce(func(a: float, d: float) -> float: return a + (clampf(d / most, float(num.raid.weight), 1.0) if most > 0.0 else 1.0), 0.0), int(num.raid.supplies[n]) * x.size()]
+	var most: float = x.max(); return [hp_each(n, boss_level(n)) * (health_of(n, x.size()) if knows_traits() else 1.0) * x.reduce(func(a: float, d: float) -> float: return a + (clampf(d / most, float(num.raid.weight), 1.0) if most > 0.0 else 1.0), 0.0), int(num.raid.supplies[n]) * x.size()]
 func _weight(who: String, gear := []) -> float:
-	var most := 0.0; for x: String in members: if x == who or raid.who.has(x): most = maxf(most, _plain(members[x].power))
-	return snappedf(clampf(_plain(members[who].power if gear.is_empty() else gear) / most, float(num.raid.weight), 1.0), 0.001) if most > 0.0 else 1.0
+	var plain := func(x: Array) -> float: return minf(most_damage(raid.n, raid_level()), damage_of(x, raid.n) * bonus(int(num.yard)))        # against the weakness it begins with: a boss that changes its own does not grow
+	var most := 0.0; for x: String in members: if x == who or raid.who.has(x): most = maxf(most, plain.call(members[x].power))
+	return snappedf(clampf(plain.call(members[who].power if gear.is_empty() else gear) / most, float(num.raid.weight), 1.0), 0.001) if most > 0.0 else 1.0
 ## Health and supplies follow who is counted. How much of both is done, in percent, stays the same.
 func _resize() -> void:
 	var sum := 0.0; for x: String in raid.who: sum += float(raid.who[x])
-	var most := minf(1e300, hp_each(raid.n, raid.level) * maxf(float(num.raid.weight), sum)); raid.hp = clampf(float(raid.hp) / float(raid.most) * most, most * 1e-6, most); raid.most = most
+	var most := minf(1e300, hp_each(raid.n, raid.level) * tough() * maxf(float(num.raid.weight), sum)); raid.hp = clampf(float(raid.hp) / float(raid.most) * most, most * 1e-6, most); raid.most = most
 	var need_ := maxi(1, int(num.raid.supplies[raid.n]) * raid.who.size()); for b in BARS: raid.brought[b] = need_ if int(raid.brought[b]) >= int(raid.need) else mini(need_ - 1, roundi(int(raid.brought[b]) * need_ / float(raid.need)))
 	raid.size = maxi(1, raid.who.size()); raid.need = need_
 ## Somebody who was not counted when it began, and now takes part. And whoever attacks much stronger than they were counted, counts for that: nobody makes a raid small by taking off their equipment before it.
@@ -422,7 +430,7 @@ static func most_damage(n: int, level_: int) -> float: var x := least_hits(n, le
 
 
 ## What a plain attack on boss n would do in the next raid, once all supplies are there.
-func could(gear: Array, n: int) -> float: return minf(most_damage(n, boss_level(n)), damage_of(gear, n) * bonus(int(num.yard)))
+func could(gear: Array, n: int, weak_ := -1) -> float: return minf(most_damage(n, boss_level(n)), damage_of(gear, n, weak_) * bonus(int(num.yard)))
 ## So many of these attacks it takes for one member's part of boss n, critical hits counted in.
 func tries(gear: Array, n: int) -> float: return hp_each(n, boss_level(n)) / maxf(1.0, could(gear, n) * (1.0 + float(num.critical) * (float(num.critical_times) - 1.0)))
 
@@ -449,7 +457,9 @@ func _supply(who: String, a: Dictionary, now: float) -> Dictionary:
 	var n := mini(int(num.supply_own) if role_of(who) == b else 1, int(raid.need) - part(b)); _role(who); _bring(who, b, n, now); _count("supply", who, n, now); return {ok = true, n = n, fight = raid.stage == FIGHT}
 ## Your class for this raid is the one you had when you first helped. Changing it later does not double another supply.
 func role_of(who: String) -> int: return int(raid.roles[who]) - 1 if not raid.is_empty() and raid.roles.has(who) else int(members[who].role)
-func _role(who: String) -> void: if not raid.roles.has(who): raid.roles[who] = int(members[who].role) + 1        # counted from 1, because a 0 is not kept
+func _role(who: String) -> void:
+	if not raid.roles.has(who): raid.roles[who] = int(members[who].role) + 1        # counted from 1, because a 0 is not kept
+	if raid.has("picks") and not raid.picks.has(who): raid.picks[who] = members[who].picks.duplicate()
 func _put(who: String, b: int, n: int) -> void:
 	raid.parts[b][who] = int(raid.parts[b].get(who, 0)) + n; if raid.has("brought"): raid.brought[b] = int(raid.brought[b]) + n
 func _bring(who: String, b: int, n: int, now: float) -> void:
@@ -466,32 +476,83 @@ func hits(who: String, now: float) -> float: return _back(who, now) + int(member
 func next_hit(who: String, now: float) -> float: var h := _back(who, now); return 0.0 if h >= hits_most(who) else (1.0 - fmod(h, 1.0)) * float(num.hit_every)
 ## What gear is worth against this boss. Every 5 in one kind of gear multiply what that kind does, 25 by 1.25. (Until 0.17 only every 25 did, so most training was hardly felt.)
 static func gear_worth(x: int) -> float: return x * pow(float(num.gear_times), mini(x / int(num.gear_every), 2000))
-static func damage_of(gear: Array, n: int) -> float:
-	var sum := 0.0
-	for b in BARS: sum += gear_worth(clampi(int(_n(gear[b])), 0, 1000000)) * float(num.weak[boss(n).weak][b])
+static func damage_of(gear: Array, n: int, weak_ := -1) -> float:
+	var sum := 0.0; var w: Array = num.weak[int(boss(n).weak) if weak_ < 0 else weak_]
+	for b in BARS: sum += gear_worth(clampi(int(_n(gear[b])), 0, 1000000)) * float(w[b])
 	return sum
-func _plain(gear: Array) -> float: return minf(most_damage(raid.n, raid_level()), damage_of(gear, raid.n) * bonus(int(num.yard)))
+func _plain(gear: Array) -> float: return minf(most_damage(raid.n, raid_level()), damage_of(gear, raid.n, weakness()) * bonus(int(num.yard)))
 ## Supplies and the bonuses of clan tasks help everybody, also those whose attacks do as much as one may.
 func damage(gear: Array) -> float: return _plain(gear) * (1.0 + raid_bonus()) * supply_factor()
 func at_most(gear: Array) -> bool: return _plain(gear) >= most_damage(raid.n, raid_level()) * 0.999
 ## The share clan tasks have added to everybody's damage, until this raid is won: 0.06 is 6% more. _hit() counts it already.
 func raid_bonus() -> float: return 0.0 if raid.is_empty() else int(raid.boost) / 100.0
+
+
+# ---- what makes a boss its own: numbers.bosses says which trait each has and at what share of its health the next one takes its place, numbers.traits what they do.
+# "eyes": weak spots show more often and are worth more. "colour": the boss is weak to the next strength at every step. "stone": plain attacks do less and skills more. "cracked": more critical hits. "together": more damage for every member who attacked today.
+# A boss whose trait helps the guild has more health, so that it takes about as many attacks as it did without. A raid that began under older rules has no trait and no talents, and ends as it began.
+
+func traits() -> bool: return not raid.is_empty() and raid.has("traits")
+## How many steps of its health the boss of this raid has behind it.
+func stage() -> int: return 0 if not traits() else boss(raid.n).at.filter(func(x: float) -> bool: return float(raid.hp) < float(raid.most) * x).size()
+func trait_() -> String: return str(boss(raid.n).trait[stage()]) if traits() else ""
+## What it is weak to now.
+func weakness() -> int: return (int(boss(raid.n).weak) + (stage() if trait_() == "colour" else 0)) % BARS
+static func health_of(n: int, many: int) -> float: return float(boss(n).health) * (1.0 + _more_together(ceili(many * float(num.traits.together.share))) if "together" in boss(n).trait else 1.0)
+func tough() -> float: return health_of(raid.n, raid.who.size()) if traits() else 1.0
+static func _more_together(many: int) -> float: var t: Dictionary = num.traits.together; return minf(float(t.most), float(t.first) + float(t.each) * (many - 1)) / 100.0 if many > 0 else 0.0
+## How many members have attacked today, and who if they attack now.
+func fighters(who := "") -> int:
+	if not traits(): return 0
+	var today_: Dictionary = raid.today if int(raid.today_on) == floori(clock / DAY) else {}; return today_.size() + int(who != "" and not today_.has(who))
+## What the trait makes of an attack of this member. A Knight's skill breaks stone: it lands in full, and so do the attacks it helps.
+func trait_factor(who: String, skill := false) -> float:
+	match trait_():
+		"stone": return 1.0 if opened() > 0 and not skill or skill and role_of(who) == 2 else float(num.traits.stone["skill" if skill else "plain"])
+		"together": return 1.0 + _more_together(fighters(who))
+	return 1.0
+
+## The talents this member has in this raid: those they had when they first helped, like the class.
+func picks_of(who: String) -> Array:
+	if raid.is_empty(): return members[who].picks if knows_traits() else [-1, -1]
+	return raid.picks.get(who, members[who].picks) if raid.has("picks") else [-1, -1]
+## So many plain attacks charge the skill.
+func skill_every(who: String) -> int: return int(num.talent.every) if picks_of(who)[0] == 0 else int(num.skill_every)
+## What the skill of a class does in numbers: how many times the damage, or for a Knight [how many attacks, how many percent more].
+static func skill_times(role: int, pick: int) -> float: return float(num.talent["mage" if role == 1 else "ranger"]) if pick == 1 else float(num["skill_mage" if role == 1 else "skill_ranger"])
+static func skill_opens(pick: int) -> Array: return [int(num.talent.quick_hits), int(num.talent.quick_more)] if pick == 0 else [int(num.open_hits), int(num.talent.open_more if pick == 1 else num.open_more)]
+func critical_of(who: String) -> float: return (float(num.talent.critical) if picks_of(who)[1] == 1 else float(num.critical)) + (float(num.traits.cracked.critical) if trait_() == "cracked" else 0.0)
+## In percent: how often a weak spot shows after a plain attack, and how much more an attack on it does.
+func spot_chance(who: String) -> int: return int(num.spot_chance) * (int(num.talent.spot_times) if picks_of(who)[1] == 0 else 1) * (int(num.traits.eyes.times) if trait_() == "eyes" else 1)
+func spot_more() -> int: return int(num.traits.eyes.more) if trait_() == "eyes" else int(num.spot_more)
+
+
 ## The special attack of a class. Every plain attack charges it by one, at skill_every it is ready, and it takes an attack like any other. A game asks for it with how = "skill"; whether it is ready is counted here.
-## Ranger: does skill_ranger times the damage. Mage: every strength counts skill_mage times, whatever the boss resists. Knight: the next attacks of the guild, open_hits of them, do open_more percent more.
-func charge(who: String) -> int: return mini(int(num.skill_every), int(members[who].charge))
-func charged(who: String) -> bool: return charge(who) >= int(num.skill_every)
-## So many of the next attacks do more damage, because of a Knight.
+## Ranger: does skill_ranger times the damage. Mage: every strength counts skill_mage times, whatever the boss resists. Knight: the next attacks of the guild, open_hits of them, do open_more percent more. A talent changes these: see skill_times and skill_opens.
+func charge(who: String) -> int: return mini(skill_every(who), int(members[who].charge))
+func charged(who: String) -> bool: return charge(who) >= skill_every(who)
+## So many of the next attacks do more damage, because of a Knight. raid.more says how many of them do more than usual: {percent: how many}. The strongest are used first.
 func opened() -> int: return 0 if raid.is_empty() else int(raid.get("open", 0))
-func open_bonus() -> float: return 1.0 + float(num.open_more) / 100.0 if opened() > 0 else 1.0
-func skill_damage(gear: Array, role: int) -> float:
-	if role == 1: return minf(most_damage(raid.n, raid_level()), gear.reduce(func(sum: float, x: Variant) -> float: return sum + gear_worth(clampi(int(_n(x)), 0, 1000000)), 0.0) * bonus(int(num.yard))) * (1.0 + raid_bonus()) * supply_factor() * float(num.skill_mage)
-	return damage(gear) * (float(num.skill_ranger) if role == 0 else 1.0)
+func open_more() -> int: return raid.get("more", {}).keys().reduce(func(a: int, k: String) -> int: return maxi(a, int(k)), int(num.open_more))
+## So many of the next attacks do just as much more as the next one.
+func opened_alike() -> int: return int(raid.get("more", {}).get(str(open_more()), opened())) if opened() > 0 else 0
+func open_bonus() -> float: return 1.0 + open_more() / 100.0 if opened() > 0 else 1.0
+func _close_one() -> void:
+	var k := str(open_more()); raid.open = maxi(0, opened() - 1); if raid.get("more", {}).has(k): _less(k)
+func _open(how: Array) -> void:
+	raid.open = mini(int(num.open_most), opened() + int(how[0])); if int(how[1]) == int(num.open_more): return
+	raid.more[str(how[1])] = int(raid.more.get(str(how[1]), 0)) + int(how[0]); while total(raid.more) > opened(): _less(raid.more.keys().reduce(func(a: String, b: String) -> String: return b if int(b) < int(a) else a))
+func _less(k: String) -> void:
+	raid.more[k] = int(raid.more[k]) - 1; if raid.more[k] < 1: raid.more.erase(k)
+func skill_damage(gear: Array, role: int, pick := -1) -> float:
+	if role == 1: return minf(most_damage(raid.n, raid_level()), gear.reduce(func(sum: float, x: Variant) -> float: return sum + gear_worth(clampi(int(_n(x)), 0, 1000000)), 0.0) * bonus(int(num.yard))) * (1.0 + raid_bonus()) * supply_factor() * skill_times(1, pick)
+	return damage(gear) * (skill_times(0, pick) if role == 0 else 1.0)
 ## After some plain attacks the boss shows a weak spot to this member, and one attack with how = "spot" does spot_more percent more. When it shows follows from the raid and the number of the attack, so that no game can choose it.
 func spot(who: String) -> bool: return not raid.is_empty() and raid.get("spot", {}).has(who)
-func _shows(who: String) -> bool: return _roll_of(["spot", int(raid.at), who, int(raid.hits[who])]) % 100 < int(num.spot_chance)
+func _shows(who: String) -> bool: return _roll_of(["spot", int(raid.at), who, int(raid.hits[who])]) % 100 < spot_chance(who)
 ## So does whether an attack is critical.
-func _lucky(what: Array) -> bool: return _roll_of(["lucky"] + what) % 10007 < float(num.critical) * 10007.0
-func hit_lucky(who: String) -> bool: return _lucky(["hit", int(raid.at), who, int(raid.hits.get(who, 0))])
+func _lucky(what: Array, chance := float(num.critical)) -> bool: return _roll_of(["lucky"] + what) % 10007 < chance * 10007.0
+func hit_lucky(who: String) -> bool: return _lucky(["hit", int(raid.at), who, int(raid.hits.get(who, 0))], critical_of(who))
 func pat_lucky(who: String) -> bool: return _lucky(["patrol", int(patrol.no), who, int(patrol.by.get(who, 0))])
 func _hit(who: String, a: Dictionary, now: float) -> Dictionary:
 	if raid.is_empty() or raid.stage != FIGHT: return _no("no_raid")
@@ -499,9 +560,12 @@ func _hit(who: String, a: Dictionary, now: float) -> Dictionary:
 	if not a.get("gear") is Array or a.gear.size() != BARS: return _no("unknown")
 	_count_in(who, a.gear); h = _back(who, now); if h < 1.0: members[who].extra = int(members[who].extra) - 1
 	_role(who); members[who].hits = h - 1.0 if h >= 1.0 else h; members[who].hits_at = now; var lucky := hit_lucky(who); var m: Dictionary = members[who]; var how := str(a.get("how", "")); if not (how == "skill" and charged(who) or how == "spot" and spot(who)): how = ""        # what is not there is a plain attack
-	var role := role_of(who); var x := (skill_damage(a.gear, role) if how == "skill" else damage(a.gear) * (1.0 + float(num.spot_more) / 100.0 if how == "spot" else 1.0)) * open_bonus()
-	x = minf(maxf(1.0, x * (float(num.critical_times) if lucky else 1.0)), float(raid.hp)); raid.open = maxi(0, opened() - 1); m.charge = 0 if how == "skill" else mini(int(num.skill_every), charge(who) + 1); if how == "skill" and role == 2: raid.open = mini(int(num.open_most), opened() + int(num.open_hits))
+	var role := role_of(who); var pick: int = picks_of(who)[0]; var x := (skill_damage(a.gear, role, pick) if how == "skill" else damage(a.gear) * (1.0 + spot_more() / 100.0 if how == "spot" else 1.0)) * trait_factor(who, how == "skill") * open_bonus()
+	x = minf(maxf(1.0, x * (float(num.critical_times) if lucky else 1.0)), float(raid.hp)); _close_one(); m.charge = 0 if how == "skill" else mini(skill_every(who), charge(who) + 1); if how == "skill" and role == 2: _open(skill_opens(pick))
 	if how == "spot": raid.spot.erase(who)
+	if traits():
+		if int(raid.today_on) != floori(now / DAY): raid.today = {}; raid.today_on = floori(now / DAY)
+		raid.today[who] = 1
 	raid.hp = maxf(0.0, float(raid.hp) - x); if raid.hp < float(raid.most) * 1e-9: raid.hp = 0.0
 	raid.damage[who] = float(raid.damage.get(who, 0.0)) + x; raid.hits[who] = int(raid.hits.get(who, 0)) + 1; _earn(who, "hit"); _note(who, "skill" if how == "skill" else "hit", role if how == "skill" else int(raid.n), 1, now); _count("hit", who, 1, now)
 	var out := {ok = true, damage = x, critical = lucky, won = false, how = how, spot = how == "" and raid.hp > 0.0 and hits(who, now) >= 1.0 and _shows(who)}; if out.spot: raid.get_or_add("spot", {})[who] = 1
@@ -940,4 +1004,8 @@ func _raid_from(v: Variant) -> Dictionary:
 	if v.get("who") is Dictionary and not v.who.is_empty() and v.get("brought") is Array and v.brought.size() == BARS:        # without these _raids() makes them
 		var who_ := _by(v.who, false); for x: String in who_.keys(): who_[x] = clampf(who_[x], float(num.raid.weight), 1.0)
 		if not who_.is_empty(): out.merge({level = clampi(_whole(v.get("level")), 1, 1000000), who = who_, brought = v.brought.map(func(x: Variant) -> int: return _whole(x, out.need)), day = _whole(v.get("day"))})
+		if out.has("who") and _whole(v.get("traits"), 1) == 1:
+			out.merge({traits = 1, picks = {}, today = {}, today_on = _whole(v.get("today_on")), more = {}}); for x: String in _by(v.get("today")): out.today[x] = 1
+			if v.get("picks") is Dictionary: for x: Variant in v.picks: if out.picks.size() < 1000: out.picks[str(x).left(64)] = _picks(v.picks[x])
+			for k: String in _by(v.get("more")): if int(k) in [int(num.talent.quick_more), int(num.talent.open_more)] and total(out.more) < out.open: out.more[str(int(k))] = mini(_whole(v.more[k]), out.open - total(out.more))
 	return out

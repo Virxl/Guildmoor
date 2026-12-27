@@ -23,21 +23,23 @@
 		"supply_own": 2,
 		"hits": 10, "hits_more": 5, "hit_every": 600, "critical": 0.12, "critical_times": 2.0, "quarter": 0.25,
 		"skill_every": 5, "skill_ranger": 2.0, "skill_mage": 2.2, "open_hits": 5, "open_more": 20, "open_most": 20, "spot_chance": 12, "spot_more": 50,
+		"talent": {"every": 3, "ranger": 2.5, "mage": 2.75, "open_more": 30, "quick_hits": 4, "quick_more": 25, "spot_times": 2, "critical": 0.17},
+		"traits": {"eyes": {"times": 2, "more": 75}, "stone": {"plain": 0.85, "skill": 1.4}, "cracked": {"critical": 0.12}, "together": {"first": 10, "each": 2, "most": 20, "share": 0.6}},
 		"gear_every": 5, "gear_times": 1.0456395526,
 		"weak": [[1.5, 1.0, 0.75], [0.75, 1.5, 1.0], [1.0, 0.75, 1.5]],
 		"bosses": [
-			{"level": 1, "weak": 0, "supplies": 8, "hp": 450, "minutes": 120, "renown": 30},
-			{"level": 2, "weak": 1, "supplies": 44, "hp": 26000, "minutes": 240, "renown": 40},
-			{"level": 3, "weak": 2, "supplies": 80, "hp": 68000, "minutes": 360, "renown": 50},
-			{"level": 4, "weak": 1, "supplies": 100, "hp": 150000, "minutes": 480, "renown": 62},
-			{"level": 5, "weak": 0, "supplies": 105, "hp": 230000, "minutes": 540, "renown": 76},
-			{"level": 6, "weak": 2, "supplies": 110, "hp": 310000, "minutes": 600, "renown": 92},
-			{"level": 8, "weak": 0, "supplies": 115, "hp": 420000, "minutes": 660, "renown": 110},
-			{"level": 9, "weak": 1, "supplies": 120, "hp": 540000, "minutes": 720, "renown": 132},
-			{"level": 11, "weak": 2, "supplies": 125, "hp": 650000, "minutes": 840, "renown": 156},
-			{"level": 12, "weak": 1, "supplies": 130, "hp": 760000, "minutes": 960, "renown": 182},
-			{"level": 14, "weak": 0, "supplies": 135, "hp": 920000, "minutes": 1200, "renown": 210},
-			{"level": 15, "weak": 2, "supplies": 140, "hp": 1100000, "minutes": 1440, "renown": 250}
+			{"level": 1, "weak": 0, "supplies": 8, "hp": 450, "minutes": 120, "renown": 30, "trait": [""], "at": [], "health": 1.0},
+			{"level": 2, "weak": 1, "supplies": 44, "hp": 26000, "minutes": 240, "renown": 40, "trait": ["eyes"], "at": [], "health": 1.07},
+			{"level": 3, "weak": 2, "supplies": 80, "hp": 68000, "minutes": 360, "renown": 50, "trait": ["colour", "colour"], "at": [0.5], "health": 1.0},
+			{"level": 4, "weak": 1, "supplies": 100, "hp": 150000, "minutes": 480, "renown": 62, "trait": ["stone"], "at": [], "health": 1.0},
+			{"level": 5, "weak": 0, "supplies": 105, "hp": 230000, "minutes": 540, "renown": 76, "trait": ["", "cracked"], "at": [0.5], "health": 1.05},
+			{"level": 6, "weak": 2, "supplies": 110, "hp": 310000, "minutes": 600, "renown": 92, "trait": ["colour", "colour"], "at": [0.5], "health": 1.0},
+			{"level": 8, "weak": 0, "supplies": 115, "hp": 420000, "minutes": 660, "renown": 110, "trait": ["together"], "at": [], "health": 1.0},
+			{"level": 9, "weak": 1, "supplies": 120, "hp": 540000, "minutes": 720, "renown": 132, "trait": ["eyes"], "at": [], "health": 1.07},
+			{"level": 11, "weak": 2, "supplies": 125, "hp": 650000, "minutes": 840, "renown": 156, "trait": ["colour", "colour", "colour"], "at": [0.66, 0.33], "health": 1.0},
+			{"level": 12, "weak": 1, "supplies": 130, "hp": 760000, "minutes": 960, "renown": 182, "trait": ["stone"], "at": [], "health": 1.0},
+			{"level": 14, "weak": 0, "supplies": 135, "hp": 920000, "minutes": 1200, "renown": 210, "trait": ["", "cracked"], "at": [0.6], "health": 1.06},
+			{"level": 15, "weak": 2, "supplies": 140, "hp": 1100000, "minutes": 1440, "renown": 250, "trait": ["stone", "cracked"], "at": [0.5], "health": 1.04}
 		]
 	},
 	"buildings": [
@@ -148,7 +150,21 @@
 		"now": "Just now", "ago": ["%dm ago", "%dh ago", "%dd ago"]
 	},
 	"raid": {
-		"title": "Raid", "pick": "Pick this week's boss", "pick_sub": "Bring supplies to boost raid damage.", "next_in": "Next raid in %s", "tasks": "Guild tasks", "locked": "Guild level %d", "weak": "Weak to %s", "beaten": "Beaten %d times", "beaten_one": "Beaten once", "new": "Not beaten yet", "start": "Start this raid", "only_officers": "Only the leader or an officer can start a raid.", "after_days": "If none of them plays for 3 days, anyone can.", "free_in": "Any member can pick one in %s.", "pick_now": "Pick a boss", "pick_sub_now": "Attack any time. Supplies boost damage.", "level": "Level %d", "stronger": "Each win makes this boss stronger.",
+		"title": "Raid", "pick": "Pick this week's boss", "pick_sub": "Bring supplies to boost raid damage.", "next_in": "Next raid in %s", "tasks": "Guild tasks", "locked": "Guild level %d", "weak": "Weak to %s",
+		"traits": {
+			"eyes": "Many eyes: weak spots show up twice as often",
+			"colour": "Its weakness changes during the fight",
+			"stone": "Stone skin: your skill works best",
+			"cracked": "More critical hits below %d%% health",
+			"together": "More damage for every member who attacks",
+			"both": "Stone skin until half health, then it cracks"
+		},
+		"turns": {
+			"colour": "Its scales change. Now weak to %s.",
+			"cracked": "Its bones crack. More critical hits.",
+			"both": "Its stone skin cracks. More critical hits."
+		},
+		 "beaten": "Beaten %d times", "beaten_one": "Beaten once", "new": "Not beaten yet", "start": "Start this raid", "only_officers": "Only the leader or an officer can start a raid.", "after_days": "If none of them plays for 3 days, anyone can.", "free_in": "Any member can pick one in %s.", "pick_now": "Pick a boss", "pick_sub_now": "Attack any time. Supplies boost damage.", "level": "Level %d", "stronger": "Each win makes this boss stronger.",
 		"stock": "Supplies %d%%: attacks do %d%% damage", "stock_tip": "Food, potions and shields boost raid damage.\nEach quest adds 1 supply.", "most": "More training does not help against this boss.", "stop_now": "Call off the raid? Supplies and damage are lost. Gold already earned won't be paid again.",
 		"steps_now": [["Pick a boss", "Each boss pays gold and drops its own materials."], ["Attack", "Attack alongside your guild."], ["Bring supplies", "Food, potions and shields make every attack stronger."]],
 		"none": "Join or create a guild", "none_sub": "Fight bosses for gold and gear.", "none_steps": [["Pick a boss", "Each boss pays gold and drops its own materials."], ["Gather supplies", "All members bring food, potions and shields."], ["Attack", "Attack alongside your guild."]],

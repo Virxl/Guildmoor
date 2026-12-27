@@ -342,7 +342,7 @@ const LATER := 3600.0
 ## The training that helps most for its price and can be paid now, as the id of its card. "" if there is none.
 func trains(must := true) -> String:
 	var raid: Raid = feature("raid"); var out := ""; var top := 0.0
-	for b in Raid.BARS: var x: float = float(GuildState.num.weak[int(GuildState.boss(raid.target()).weak)][b]) / raid.cost(b); if x > top and (not must or raid.can_train(b)): top = x; out = RaidBits.ICONS[b]
+	for b in Raid.BARS: var x: float = float(GuildState.num.weak[raid.weak()][b]) / raid.cost(b); if x > top and (not must or raid.can_train(b)): top = x; out = RaidBits.ICONS[b]
 	return out
 ## The attacks that are ready will not be enough: train first.
 func too_weak() -> bool: var raid: Raid = feature("raid"); return raid.phase() == "fight" and raid.wins_none() and raid.damage() * raid.hits() < float(raid.state().raid.hp) and trains() != ""

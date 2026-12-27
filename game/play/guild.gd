@@ -56,7 +56,9 @@ func has() -> bool: return link.has()
 func state() -> GuildState: return link.guild
 func me() -> Dictionary: return link.guild.members[link.me] if link.has() else {}
 func profile() -> Dictionary:
-	var m := game.me; var raid: Raid = game.feature("raid"); return {name = m.name if m.name != "" else "You", role = m.role, look = {skin = m.skin, hair = m.hair, tint = m.tint, hat = m.hat, beard = m.beard, cloak = m.cloak, flame = m.flame, trim = _worn("cloak"), paint = _worn("name"), tag = _worn("title"), wear = _wears()}, room = int(GuildState.num.hits_more) if (game.feature("perks") as Perks).has("sweep") else 0, power = raid.strengths(), worn = [raid.worn(0), raid.worn(1), raid.worn(2)], can = _can, pace = _pace, idle = game.last_seen - game.last_touch > 900.0}
+	var m := game.me; var raid: Raid = game.feature("raid"); return {name = m.name if m.name != "" else "You", role = m.role, look = {skin = m.skin, hair = m.hair, tint = m.tint, hat = m.hat, beard = m.beard, cloak = m.cloak, flame = m.flame, trim = _worn("cloak"), paint = _worn("name"), tag = _worn("title"), wear = _wears()}, room = int(GuildState.num.hits_more) if (game.feature("perks") as Perks).has("sweep") else 0, power = raid.strengths(), worn = [raid.worn(0), raid.worn(1), raid.worn(2)], picks = _picks(), can = _can, pace = _pace, idle = game.last_seen - game.last_touch > 900.0}
+## What the talents for raids are set to. See GuildState.picks_of.
+func _picks() -> Array: var t := game.feature("talents"); return GuildState._picks(t.call("raid_picks")) if t and t.has_method("raid_picks") else [-1, -1]
 func _wears() -> int: var a := game.feature("armory") as Armory; return Outfit.packed(a.gear()) if a else 0
 func _worn(slot: String) -> int: var w := game.feature("wardrobe") as Wardrobe; return w.worn(slot) if w else 0
 func create(name_: String, colour: int, crest: int) -> bool:

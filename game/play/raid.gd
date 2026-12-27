@@ -22,6 +22,8 @@ const MOST := 100000
 
 var words: Dictionary = Phone.read("res://play/raid.json")
 var num: Dictionary = words.numbers
+var story: Dictionary = Phone.read("res://play/story.json")      # a line before each boss, two after your first win, and the ending
+var ended := false                               # you have seen the ending
 var lv: Array[int] = [0, 0, 0]                   # training, bought or won
 var paid: Array[int] = [0, 0, 0]                 # how many points were bought. Only this raises the price
 var heat: Array[float] = [0.0, 0.0, 0.0]         # how often the price of a supply has risen and not yet fallen again
@@ -29,10 +31,10 @@ var old_stars: Array = []                        # from saves before 0.6: how ma
 
 
 func id() -> String: return "raid"
-func reset() -> void: lv = [0, 0, 0]; paid = [0, 0, 0]; heat = [0.0, 0.0, 0.0]; old_stars = []; battle = Battle.new(); health = 1.0; resting = false; events = []; last = {}
-func to_dict() -> Dictionary: return {lv = lv, paid = paid.map(func(x: int) -> int: return ceili(x / float(THIRD))), points = paid, heat = heat, stars = old_stars, fight = _save_fight()}        # paid is for games before 0.17, which count purchases of three
+func reset() -> void: ended = false; lv = [0, 0, 0]; paid = [0, 0, 0]; heat = [0.0, 0.0, 0.0]; old_stars = []; battle = Battle.new(); health = 1.0; resting = false; events = []; last = {}
+func to_dict() -> Dictionary: return {lv = lv, paid = paid.map(func(x: int) -> int: return ceili(x / float(THIRD))), points = paid, heat = heat, stars = old_stars, fight = _save_fight(), ended = ended}        # paid is for games before 0.17, which count purchases of three
 func from_dict(d: Dictionary) -> void:
-	reset(); _load_fight(d.get("fight")); old_stars.resize(clampi(game.week_n, 0, 1000)); old_stars.fill(1)
+	reset(); _load_fight(d.get("fight")); ended = is_same(d.get("ended"), true); old_stars.resize(clampi(game.week_n, 0, 1000)); old_stars.fill(1)
 	if d.get("lv") is Array: for i in mini(BARS, d.lv.size()): lv[i] = clampi(int(_num(d.lv[i])), 0, MOST)
 	if d.get("heat") is Array: for i in mini(BARS, d.heat.size()): heat[i] = clampf(_num(d.heat[i]), 0.0, 200.0)
 	for i in BARS:        # before the price was counted by purchases it was 40 x 1.55 to the power of the training: nobody pays more now
@@ -76,6 +78,8 @@ func _did(out: Dictionary) -> Dictionary:
 ## What the Raid page has to say about that, or "".
 func trouble() -> String: return GuildState.data.raid.lost if lost() else why if Time.get_ticks_msec() / 1000.0 < why_until else ""
 func beaten(n: int) -> bool: return game.road.any(func(e: Dictionary) -> bool: return int(e.n) % GuildState.bosses() == n)
+## All twelve are beaten and the ending has not been told yet.
+func ending_due() -> bool: return not ended and range(GuildState.bosses()).all(beaten)
 ## The boss of the raid, or the one to do next: the first you have not beaten. If there is none, or it would take too long, the one that pays most for each attack. (On an old server the strongest.)
 func target() -> int:
 	var g := state(); if g and not g.raid.is_empty(): return g.raid.n
@@ -128,7 +132,11 @@ func damage(n := -1) -> float:
 	if g and g.knows(): return g.damage(strengths()) if not g.raid.is_empty() and on == int(g.raid.n) else g.could(strengths(), on)
 	return GuildState.damage_of(strengths(), on) * (state().bonus(int(GuildState.num.yard)) * (1.0 + (state().raid_bonus() if n < 0 or not state().raid.is_empty() and n == int(state().raid.n) else 0.0)) if state() else 1.0)
 ## What the next attack does now, with what tasks and a Knight add.
-func damage_now() -> float: return maxf(1.0, damage() * state().open_bonus())
+func damage_now() -> float: return maxf(1.0, damage() * _trait() * state().open_bonus())
+func _trait(skill := false) -> float: return state().trait_factor(guild().link.me, skill) if phase() == "fight" else 1.0
+## Which strength boss n is weak to: some change that while they are fought.
+func weak(n := -1) -> int:
+	var g := state(); var on := target() if n < 0 else n; return g.weakness() if phase() == "fight" and on == int(g.raid.n) else int(GuildState.boss(on).weak)
 ## About so many attacks of yours a raid on boss n takes, for your part of it.
 func tries(n := -1) -> float: return state().tries(strengths(), target() if n < 0 else n) if state() else 0.0
 ## Your attack does as much as a single one may: more training adds nothing against this boss.
@@ -136,7 +144,7 @@ func at_most() -> bool: var g := state(); return phase() == "fight" and g.at_mos
 ## What more points in one strength add to an attack on the boss of this raid, or the next one: 0.05 is 5%.
 func gain(bar: int, many: int) -> float:
 	var x := strengths(); var n := target(); var g := state()
-	var plain := func() -> float: return g.could(x, n) if g and g.knows() else GuildState.damage_of(x, n)
+	var plain := func() -> float: return g.could(x, n, weak(n)) if g and g.knows() else GuildState.damage_of(x, n)
 	var was: float = plain.call(); x[bar] = have(bar, many)
 	return plain.call() / was - 1.0 if was > 0.0 else 0.0
 ## One attack. {ok, damage, critical, won, entry}: entry is the line in game.road when it was the last one.
@@ -165,7 +173,10 @@ var last := {}                                   # what the last attack did, for
 func skills() -> bool: return guild().has() and guild().link.can("skill")
 func charge() -> int: return state().charge(guild().link.me) if skills() else 0
 func skill_ready() -> bool: return skills() and ready() and state().charged(guild().link.me)
-func skill_damage() -> float: return state().skill_damage(strengths(), role()) * state().open_bonus()
+func skill_damage() -> float: return state().skill_damage(strengths(), role(), picks()[0]) * _trait(true) * state().open_bonus()
+## The talents of yours that count in this raid, or the next one: see GuildState.picks_of.
+func picks() -> Array: return state().picks_of(guild().link.me) if guild().has() else [-1, -1]
+func skill_every() -> int: return state().skill_every(guild().link.me) if guild().has() else int(GuildState.num.skill_every)
 
 
 # ---- your side of the fight
@@ -203,7 +214,7 @@ func rest_left() -> float: return maxf(0.0, (float(num.revive) - health) * float
 func fighter() -> Battle:
 	var g := state(); var n := int(g.raid.n); var key := _key(); var level_ := g.raid_level()
 	var a := Fight.hero(strengths(), role()); a.most = maxf(num.min_hp, a.most); a.charge = charge()
-	var b := Fight.foe(game.week_info(n).silhouette, 1.0, int(GuildState.boss(n).weak)); b.hp = g.raid.hp; b.most = g.raid.most
+	var b := Fight.foe(game.week_info(n).silhouette, 1.0, g.weakness()); b.hp = g.raid.hp; b.most = g.raid.most
 	var typical: float = Fight.hero(num.ready[n], 0).most * pow(float(GuildState.num.raid.rise), clampi(level_ - 1, 0, 300))
 	b.blow = minf(typical, a.most * float(num.first_blow if n == 0 and level_ <= 1 else num.hardest))
 	if battle.seed != key:
@@ -211,7 +222,7 @@ func fighter() -> Battle:
 	else:
 		a.venom = battle.you.venom; a.bite = minf(battle.you.bite, a.most); b.rage = battle.it.rage
 		battle.you = a; battle.it = b
-	a.hp = maxf(0.0 if resting else 1.0, roundf(health * a.most)); battle.pattern = num.plans[b.kind]
+	a.hp = maxf(0.0 if resting else 1.0, roundf(health * a.most)); battle.pattern = num.plans[n]
 	return battle
 
 func guard() -> Array:
