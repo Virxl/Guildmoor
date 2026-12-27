@@ -135,7 +135,10 @@ func tries(n := -1) -> float: return state().tries(strengths(), target() if n < 
 func at_most() -> bool: var g := state(); return phase() == "fight" and g.at_most(strengths())
 ## What more points in one strength add to an attack on the boss of this raid, or the next one: 0.05 is 5%.
 func gain(bar: int, many: int) -> float:
-	var x := strengths(); var was := GuildState.damage_of(x, target()); x[bar] = have(bar, many); return GuildState.damage_of(x, target()) / was - 1.0 if was > 0.0 else 0.0
+	var x := strengths(); var n := target(); var g := state()
+	var plain := func() -> float: return g.could(x, n) if g and g.knows() else GuildState.damage_of(x, n)
+	var was: float = plain.call(); x[bar] = have(bar, many)
+	return plain.call() / was - 1.0 if was > 0.0 else 0.0
 ## One attack. {ok, damage, critical, won, entry}: entry is the line in game.road when it was the last one.
 ## how is "" for a plain one, "skill" for the special attack of your class, "spot" for one on the weak spot.
 func attack(how := "") -> Dictionary:
@@ -162,14 +165,17 @@ func gold(minutes: float, as_ := -1) -> float: return Rules._mul(minutes * 60.0 
 func _earning() -> float: return minf(guild().best_income(), float(num.first_pays) if wins_none() and game.rules.rank == 0 and "grown" not in game.met else INF)
 func pay(n: int) -> float: return gold(float(GuildState.boss(n).minutes) * pay_share(n))
 ## The part of it that a boss pays that has come back stronger.
-func pay_share(n: int) -> float: var g := state(); return 1.0 if g == null or not g.knows() else g.raid_share() if not g.raid.is_empty() and n == int(g.raid.n) else GuildState.pay_share(g.boss_level(n))
+func pay_share(n: int) -> float:
+	var g := state(); if g == null or not g.knows(): return 1.0
+	var level_ := g.raid_level() if not g.raid.is_empty() and n == int(g.raid.n) else g.boss_level(n)
+	return GuildState.pay_share(2 if g.returning(guild().link.me, n, level_) else level_)
 
 
 ## The boss has fallen and you had a part in it.
 func won_(m: Dictionary) -> void:
 	var n := int(m.n); var first := not beaten(n); var all := 0.0; for k: String in m.damage: all += m.damage[k]
 	var was: Dictionary = m.roles if m.get("roles") is Dictionary else {}; var cash := gold(float(m.minutes), int(was[guild().link.me]) - 1 if was.has(guild().link.me) else int(game.me.role)); game.rules._credit(cash); if first: game.rules.tools += 1
-	var me: String = guild().link.me; var e := {n = n, star = 1, cash = cash, bags = 0, at = float(m.at), first = first, part = float(m.damage.get(me, 0.0)) / maxf(1e-9, all), drops = [], roll = int(m.get("roll", 0)), renown = roundi(int(GuildState.boss(n).renown) * minf(1.0, float(m.minutes) / float(GuildState.boss(n).minutes)))}
+	var me: String = guild().link.me; var e := {n = n, star = 1, cash = cash, bags = 0, at = float(m.at), first = first, part = float(m.damage.get(me, 0.0)) / maxf(1e-9, all), drops = [], roll = int(m.get("roll", 0)), renown = int(GuildState.boss(n).renown) if m.get("kind") == "welcome" else roundi(int(GuildState.boss(n).renown) * minf(1.0, float(m.minutes) / float(GuildState.boss(n).minutes)))}
 	game.road.append(e); game.week_n = maxi(game.week_n, n + 1); game.unseen = game.road.size() - 1
 	for f in game.features: f.raided(e)
 	game.boosts(); done.emit(e)

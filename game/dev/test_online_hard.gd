@@ -10,7 +10,7 @@ func who(x: String) -> Dictionary: return {profile = {name = x}}
 func boot() -> void: s = ClanServer.new(); ok(s.start(18470, dir), "it starts")
 func down() -> void: s.save(); s.tcp.stop()
 func ms(f: Callable) -> float: var t := Time.get_ticks_usec(); f.call(); return (Time.get_ticks_usec() - t) / 1000.0
-func _init() -> void: boot(); ids(); words(); moved(); barred(); owner(); reports(); chests_twice(); ranking(); crash_and_pay(); older(); asks(); crash(); s.tcp.stop(); print("RESULT %d checks, %d failed" % [n, bad]); quit(1 if bad else 0)
+func _init() -> void: boot(); ids(); words(); moved(); barred(); owner(); reports(); chests_twice(); ranking(); crash_and_pay(); older(); asks(); transfers(); crash(); s.tcp.stop(); print("RESULT %d checks, %d failed" % [n, bad]); quit(1 if bad else 0)
 
 
 func ids() -> void:
@@ -51,7 +51,7 @@ func barred() -> void:
 func owner() -> void:
 	hi("red-player-1", "Red"); hi("red-player-2", "Red Fox"); ok(order(["ban", "Red", "Fox"]).begins_with("Too many words") and s.banned.is_empty(), "a name without quotes bans nobody"); ok(order(["ban", "Red Fox"]) == "Red Fox is banned." and s.banned.keys() == ["red-player-2"], "with quotes the right one"); ok(order(["rename", "red-player-1", "New", "Name"]).begins_with("Too many") and order(["status", "x"]).begins_with("Too many") and order(["done", "99"]) == "No report 99." and order(["done", "0"]) == "No report 0.", "nothing by accident")
 	var l := hi("boss-0001", "Bo"); var m := hi("mate-0001", "Mo"); var o := hi("mate-0002", "Ma"); s._create(l, {name = "Led"}.merged(who("Bo")), s.now()); for q: ClanServer.Conn in [m, o]: s._join(q, {id = l.clan}.merged(who(s.players[q.who].name)), s.now())
-	var id := l.clan; var g: GuildState = s.clans[id].g; act(l, "promote", {who = "mate-0002"}); g._send(["boss-0001"], {what = "goal", kind = "quest", minutes = 5.0, at = s.now(), coins = 1}); ok(order(["ban", "boss-0001"]) == "Bo is banned." and g.leads("mate-0002") and g.members.size() == 2 and s.players["boss-0001"].clan == "" and s.players["boss-0001"].mail.size() == 1, "a banned leader leaves the guild to an officer, and keeps what was theirs"); order(["unban", "boss-0001"]); ok(s._join(hi("boss-0001", "Bo"), {id = id}.merged(who("Bo")), s.now()) == "", "and can come back later")
+	var id := l.clan; var g: GuildState = s.clans[id].g; act(l, "promote", {who = "mate-0002"}); g._send(["boss-0001"], {what = "goal", kind = "quest", minutes = 5.0, at = s.now(), coins = 1}); ok(order(["ban", "boss-0001"]) == "Bo is banned." and g.leads("mate-0002") and g.members.size() == 2 and s.players["boss-0001"].clan == "" and s.players["boss-0001"].mail.size() == 1, "a banned leader leaves the guild to an officer, and keeps what was theirs"); ok(s._left(l.who) == 0, "a forced departure is not a voluntary one"); order(["unban", "boss-0001"]); ok(s._join(hi("boss-0001", "Bo"), {id = id}.merged(who("Bo")), s.now()) == "", "and can come back later")
 	var z := hi("alone-0001", "Al"); s._create(z, {name = "Alone"}.merged(who("Al")), s.now()); id = z.clan; order(["ban", "alone-0001"]); ok(s.clans.has(id) and s.clans[id].g.entry == "closed", "a guild of one stays, but nobody can join it"); order(["unban", "alone-0001"])
 	ok(s.admin._safe("a\u001b[2Jb\u202ec\nd") == "a?[2Jb?c\nd", "nothing in an answer can play tricks with the window")
 
@@ -107,6 +107,32 @@ func older() -> void:
 	r = letter("older-0001", 62.0); gets(o); act(o, "leave"); into.call(); gets(o); s.here.erase("older-0001"); o = hi("older-0001", "Olaf", 2); ok(gets(o) == [r], "with the new game on the way it is still there"); act(o, "take", {rolls = [r]}); act(o, "leave"); ok(gets(o).is_empty(), "and then settled")
 	o = hi("older-0002", "Olga", 1); s._join(o, {id = a.clan}.merged(who("Olga")), s.now()); act(a, "mute", {who = "older-0002"}); ok(s._known(o, "muted") == "rank" and s._known(a, "muted") == "muted" and s._known(o, "barred") == "closed" and s._known(o, "slow") == "slow", "reasons an older game has words for"); act(a, "remove", {who = "older-0002"}); ok(s._known(o, "silenced") == "busy", "without a guild too")
 	ok(float(s._card(s.clans[a.clan], s.now(), "older-0002").barred) == 86400.0 and not s._card(s.clans[a.clan], s.now(), "payer-0001").has("barred"), "the list says who cannot come back yet")
+
+
+## The server keeps the attack balance even if the last member leaves and the server stops.
+func transfers() -> void:
+	var a := hi("transfer-a", "Ava", 5); var b := hi("transfer-b", "Bea", 5)
+	var home := {name = "Harbour"}.merged(who("Ava")); var away := {name = "Hill"}.merged(who("Bea"))
+	s._create(a, home, s.now()); s._create(b, away, s.now())
+	var into := {id = b.clan}.merged(who("Ava")); var m: Dictionary = s.clans[a.clan].g.members[a.who]
+	m.hits = 12.5; m.room = 5; m.extra = 2; m.charge = 4; m.pat = 1.5; m.hits_at = s.now(); m.pat_at = s.now()
+	m.day = {d = floori(s.now() / GuildState.DAY), n = {materials = 2}}
+	s.save(); act(a, "leave"); s.tcp.stop(); boot()
+	a = hi("transfer-a", "Ava", 5); b = hi("transfer-b", "Bea", 5)
+	ok(s._left(a.who) == 1 and s._join(a, into, s.now()) == "", "leaving the last seat survives an immediate restart")
+	var g: GuildState = s.clans[b.clan].g
+	ok(absf(g.hits(a.who, s.now()) - 14.5) < 0.1 and absf(g.pat(a.who, s.now()) - 1.5) < 0.1 and g.charge(a.who) == 4, "extra capacity, attacks and skill charge travel together")
+	ok(g.left_today(a.who, "materials", s.now()) == 1, "the shop does not reset")
+	act(b, "remove", {who = a.who}); ok(s._left(a.who) == 1, "being removed does not use another departure")
+	g.barred.clear()
+	for i in 2:
+		ok(s._join(a, into, s.now()) == "", "may still join")
+		act(a, "leave")
+	ok(s._left(a.who) == 3 and s._join(a, into, s.now()) == "left_many" and s._ask(a, into, s.now()) == "left_many" and s._create(a, home, s.now()) == "left_many", "three voluntary departures stop joining and founding")
+	a.level = 4; ok(s._join(a, into, s.now()) == "slow", "older games get a familiar reason")
+	s.skew += GuildState.DAY
+	ok(s._join(a, into, s.now()) == "" and g.left_today(a.who, "materials", s.now()) == 3, "tomorrow joining and shopping work again")
+	s.skew = 0.0
 
 
 func asks() -> void:

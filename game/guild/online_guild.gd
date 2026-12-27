@@ -41,8 +41,9 @@ func tick(t: float) -> void: if not remote: super(t)
 
 # ---- in the save
 
-func extra() -> Dictionary: return {key = key, remote = remote, waiting = waiting.map(func(w: Dictionary) -> Dictionary: return {q = w.q, op = w.op, a = w.a, cost = w.cost}), taken = taken.keys(), done = done, q = q}
+func extra() -> Dictionary: return {rest = rest, key = key, remote = remote, waiting = waiting.map(func(w: Dictionary) -> Dictionary: return {q = w.q, op = w.op, a = w.a, cost = w.cost}), taken = taken.keys(), done = done, q = q}
 func from_extra(d: Variant) -> void:
+	super(d)
 	if not d is Dictionary: return
 	if d.get("key") is String: key = d.key
 	remote = is_same(d.get("remote"), true); q = GuildState._whole(d.get("q")); if d.get("taken") is Array: for r: Variant in d.taken: taken[int(GuildState._n(r))] = true
@@ -122,6 +123,7 @@ func _hear(d: Dictionary, t: float) -> void:
 		"clan": _clock(d); _copy(d)
 		"none":
 			if not remote: return        # a clan on this PC is not the server's business
+			if has(): rest = guild.rest_of(me, now(Time.get_unix_time_from_system()))
 			for w: Dictionary in waiting: if w.cost > 0.0: refused.emit(w.op, w.cost)
 			remote = false; found_at = -1e9; raw = {}; guild = null; waiting.clear(); changed.emit()        # taken stays: what waited for you there comes with "owed"
 func _clock(d: Dictionary) -> void: offset = GuildState._n(d.get("now"), Time.get_unix_time_from_system() + offset) - Time.get_unix_time_from_system()
@@ -136,7 +138,7 @@ func _copy(d: Dictionary) -> void:
 	if d.get("whole") == true: raw = {}
 	raw.merge(d.d, true); var g := GuildState.from_dict(raw); if g == null or not g.members.has(me): return
 	var mail: Array = g.mail.get(me, []).duplicate(); _known(mail); kept = []
-	g.version = maxi(g.version, guild.version if guild else 0) + 1; guild = g; remote = true; joining = false; var t := now(Time.get_unix_time_from_system())
+	g.version = maxi(g.version, guild.version if guild else 0) + 1; guild = g; rest = {}; remote = true; joining = false; var t := now(Time.get_unix_time_from_system())
 	for w: Dictionary in waiting: if w.op != "take": g.act(me, w.op, w.a, t)
 	_letters(mail); changed.emit()
 ## Only the server gives something away. What this copy believes to have won is not in your mail yet.
@@ -170,7 +172,7 @@ func send(op: String, a: Dictionary, t: float) -> Dictionary:
 	if op == "profile": waiting = waiting.filter(func(w: Dictionary) -> bool: return w.op != op or w.sent); guild.act(me, op, a, t); _letters(mail); _put(op, a); return {ok = true}
 	if not there: return GuildState._no("no_connection")
 	if waiting.size() >= KEEP: return GuildState._no("wait")
-	a = once(a); if op == "leave": _put(op, a); flush(flushed); guild = null; changed.emit(); return {ok = true}
+	a = once(a); if op == "leave": rest = guild.rest_of(me, t); _put(op, a); flush(flushed); guild = null; changed.emit(); return {ok = true}
 	var out := guild.act(me, op, a, t); _letters(mail); if out.ok: _put(op, a); flush(flushed); changed.emit()
 	return out
 ## What the last request has cost you. You get it back if the server says no.

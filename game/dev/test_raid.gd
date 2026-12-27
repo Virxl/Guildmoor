@@ -15,7 +15,7 @@ func _init() -> void:
 	while raid.phase() == "fight" and many < 400: out = raid.attack(); many += 1; if not out.ok: g.skip += 600.0; g.visit()
 	ok(out.has("entry") and g.road.size() == 1 and g.road[0].first and g.week_n == 1 and r.tools == tools + 1 and g.road[0].part == 1.0 and out.entry.cash > 0.0, "won after %d attacks" % many); ok(raid.hits() == raid.hits_most(), "the very first win brings all attacks back"); ok(raid.phase() == "pick", "and the next can be picked")
 	ok(raid.start(0), "the same boss again"); for b in 3: gl.state()._bring(gl.link.me, b, 9, g.now())
-	raid.lv.assign([90, 90, 90]); ok(raid.at_most() and gl.state().raid_level() == 2 and is_equal_approx(raid.damage() * GuildState.least_hits(0, 2), gl.state().raid.most), "stronger now, and no attack takes more than its part"); gl.state().raid.hp = 1.0; gl.state().raid.quarters = 3; var hits_ := raid.hits(); ok(raid.attack().won and g.road.size() == 2 and not g.road[1].first and r.tools == tools + 1 and g.week_n == 1 and raid.hits() == hits_ - 1, "the trophy comes once, and no attacks with it")
+	raid.lv.assign([90, 90, 90]); ok(raid.gain(0, 5) == 0.0, "training at the cap promises no extra damage"); ok(raid.at_most() and gl.state().raid_level() == 2 and is_equal_approx(raid.damage() * GuildState.least_hits(0, 2), gl.state().raid.most), "stronger now, and no attack takes more than its part"); gl.state().raid.hp = 1.0; gl.state().raid.quarters = 3; var hits_ := raid.hits(); ok(raid.attack().won and g.road.size() == 2 and not g.road[1].first and r.tools == tools + 1 and g.week_n == 1 and raid.hits() == hits_ - 1, "the trophy comes once, and no attacks with it")
 	ok(raid.next_start() == 0.0 and raid.due(), "the next raid can start at once"); g.skip += 7 * 86400.0; g.visit(); ok(raid.due(), "or a week later"); var s_: GuildState = raid.state(); s_._add("twin", {name = gl.me().name, role = 1, look = {}}, g.now()); raid.start(0); for b in 3: s_._bring("twin", b, 99, g.now())
 	s_.raid.hp = 1000.0; s_.raid.most = 1000.0; s_.raid.damage = {"twin": 750.0}; s_.raid.hits = {"twin": 1}; s_.raid.hp = 1.0; g.skip += 600.0; g.visit(); var twin := raid.attack()
 	ok(twin.get("won", false) and twin.entry.part < 0.5, "a member with your name keeps their own damage: %s" % twin.entry.get("part", -1)); s_.act("twin", "leave", {}, g.now())
@@ -42,6 +42,17 @@ func _init() -> void:
 	# goals of the guild are paid when you collect them
 	gl.collect(); gl.waiting.append({kind = "quest", minutes = 6.0, at = 0.0}); r.bank = 0.0; ok(is_equal_approx(gl.collect(), 360.0 * gl.income()) and r.bank > 0.0 and gl.waiting.is_empty(), "collected")
 	for x: Variant in [{}, {"lv": 4}, {"guild": 5, "waiting": 3}, {"me": 4, "guild": {"id": "q", "members": {"z": {}}}}]: raid.from_dict(x); gl.from_dict(x); hall.from_dict(x); ok(gl.link.me != "" and not gl.has(), "damaged data")
+	# A local guild change also passes through the save when the phone is offline.
+	var local := fresh(); local.met.append("grown"); local.rules.lv[0] = 20; local.boosts()
+	var home: Guild = local.feature("guild"); home.create("First", 0, 0)
+	home.me().back = 1; home.me().charge = 3; home.me().hits = 2.0; home.me().hits_at = home.now()
+	home.act("leave"); local = again(local); home = local.feature("guild")
+	var fight: Raid = local.feature("raid")
+	ok(home.create("Second", 0, 0) and fight.hits() == 2 and fight.charge() == 3, "attacks and charge survive a local guild change")
+	ok(fight.pay_share(0) == GuildState.pay_share(2) and fight.start(0) and fight.pay_share(0) == GuildState.pay_share(2), "returning players see repeat gold before and during the fight")
+	home.top = 1e10        # hold the income used for gold steady when this win levels up the guild
+	home.state().raid.hp = 1.0; var expected := fight.pay(0); var result := fight.attack()
+	ok(result.get("won", false) and is_equal_approx(result.entry.cash, expected) and result.entry.renown == GuildState.boss(0).renown and fight.hits() == 1, "personal reward matches the preview while the guild gets full renown")
 	# saves from before 0.6
 	for f in ["a", "b", "c", "d"]:
 		var p := "E:/twelve-fires-tools/oldsave5/%s_old.json" % f; if not FileAccess.file_exists(p): continue

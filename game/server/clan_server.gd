@@ -17,7 +17,7 @@ const SINCE := {"rank": 3, "patrol": 4, "help": 4}        # letters a game only 
 const QUIET_CLAN := 1209600.0              # a clan nobody has played in for two weeks is not offered to anybody
 const REASONS: Array[String] = ["hate", "spam", "name", "other"]
 const REPORT_LINES := 20
-const MOST_LEFT := 3                       # guilds somebody can leave in a day and still join or found another
+const MOST_LEFT := 3                       # after this many voluntary departures, wait until tomorrow
 const HAD := 200                           # so many rewards are remembered for each player
 const MOST_MOVED := 100000                 # letters in a clan that somebody brings
 const FILTER := preload("res://server/word_filter.gd")
@@ -236,7 +236,7 @@ func _chests_for(k: Clan, x: String) -> void:
 ## Their attacks go with them too, or changing the guild would bring new ones. And nobody changes it all day long.
 func _rests(x: String, r: Dictionary) -> void:
 	var p: Dictionary = players[x]; var day := floori(now() / 86400.0); if r.has("left"): p.left = {day = day, n = _left(x) + 1}        # not whoever was removed
-	p.rest = r; players_dirty = true
+	p.rest = r; players_dirty = true; owing = true
 func _rest_for(k: Clan, x: String) -> void: if players[x].has("rest"): k.g.rest_for(x, players[x].rest); players[x].erase("rest"); players_dirty = true; k.dirty = true
 ## So many guilds they have left today.
 func _left(x: String) -> int: var l: Variant = players[x].get("left"); return int(l.n) if l is Dictionary and int(l.day) == floori(now() / 86400.0) else 0
@@ -254,7 +254,7 @@ func _match(list: Dictionary, now_: Dictionary, id: String) -> void:
 		_mine(x)
 func _end(k: Clan) -> void:        # the last one has left
 	for x: String in k.g.asked.keys() + k.g.invited.keys(): for list: Dictionary in [asked, called]: if list.has(x): list[x].erase(k.g.id); _mine(x)
-	clans.erase(k.g.id); if owing and not _save_players(): return        # the file goes when what it owed is safe
+	clans.erase(k.g.id); if owing and not _save_players(): return        # keep the last member’s attacks and letters before deleting the guild
 	var f := "%s/clans/%s.json" % [folder, k.g.id]; for e in [".bak", ""]: if FileAccess.file_exists(f + e): DirAccess.remove_absolute(f + e)
 
 
@@ -452,7 +452,7 @@ func _card(k: Clan, t: float, x := "") -> Dictionary:
 func put_out(x: String) -> void:
 	for id: String in asked.get(x, {}).keys(): if clans.has(id): clans[id].g.act(x, "cancel", {}, now()); _touched(clans[id])
 	var k: Clan = clans.get(players[x].clan); if k == null: return
-	if k.g.members.size() > 1: k.g.act(x, "leave", {}, now())
+	if k.g.members.size() > 1: k.g.act(x, "leave", {}, now()); k.g.rest[x].erase("left")
 	else: k.g.entry = "closed"; k.g.asked.clear(); k.g.invited.clear(); k.g.version += 1
 	_touched(k)
 func _mine(x: String) -> void:

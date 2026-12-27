@@ -154,7 +154,7 @@ static func own_look(k: String, v: Variant) -> int: var x := _whole(v); return x
 static func _three(v: Variant) -> Array: return range(3).map(func(i: int) -> int: return _whole(v[i], 1000000) if v is Array and i < v.size() else 0)
 ## What a member has besides who they are. d is an older copy, or empty.
 func _own(d: Dictionary) -> Dictionary:
-	var x := {week_points = _whole(d.get("week_points")), coins = _whole(d.get("coins")), owned = [], title = "", day = {d = 0, n = {}}, power = _three(d.get("power")), worn = _three(d.get("worn")), can = [], pace = {}, idle = d.get("idle") is bool and d.idle, extra = _whole(d.get("extra"), int(num.extra_most)), charge = _whole(d.get("charge"), int(num.skill_every)), talk = [], back = _whole(d.get("back"), 1)}        # back: they have won a raid with a guild before this one
+	var x := {week_points = _whole(d.get("week_points")), coins = _whole(d.get("coins")), owned = [], title = "", day = {d = 0, n = {}}, power = _three(d.get("power")), worn = _three(d.get("worn")), can = [], pace = {}, idle = d.get("idle") is bool and d.idle, extra = _whole(d.get("extra"), int(num.extra_most)), charge = _whole(d.get("charge"), int(num.skill_every)), talk = [], back = _whole(d.get("back"), 1), refilled = is_same(d.get("refilled"), true)}        # back: has helped win a raid, in any guild
 	if d.get("owned") is Array: for i: Variant in d.owned: if not item(str(i)).is_empty() and str(i) not in x.owned: x.owned.append(str(i))
 	if str(d.get("title", "")) in x.owned: x.title = str(d.title)
 	if d.get("day") is Dictionary: x.day = {d = _whole(d.day.get("d")), n = _by(d.day.get("n"))}
@@ -224,11 +224,13 @@ func _gone(who: String, now: float) -> void:
 	for k in buildings(): size_[k] = clampi(size_[k], 1, maxi(1, members.size())); _built(k, now)
 ## Attacks belong to the player and not to the guild: leaving one and joining or founding another brings no new ones.
 func rest_of(who: String, now: float) -> Dictionary:
-	var m: Dictionary = members[who]; return {hits = _back(who, now), pat = pat(who, now), at = now, extra = int(m.extra), day = m.day.duplicate(true), back = 1 if int(m.back) > 0 or (int(m.points) > 0 and not won.is_empty()) else 0}
+	var m: Dictionary = members[who]; return {hits = _back(who, now), pat = pat(who, now), at = now, room = int(m.room), extra = int(m.extra), charge = int(m.charge), day = m.day.duplicate(true), back = int(m.back), refilled = m.refilled}
 func rest_for(who: String, v: Variant) -> void:
 	if not members.has(who) or not v is Dictionary: return
 	var m: Dictionary = members[who]; var at := minf(_n(v.get("at")), clock); m.hits = clampf(_n(v.get("hits")), 0.0, float(num.hits) + float(num.hits_more)); m.hits_at = at; m.pat = clampf(_n(v.get("pat")), 0.0, float(num.patrol.hold)); m.pat_at = at
-	m.extra = _whole(v.get("extra"), int(num.extra_most)); m.back = _whole(v.get("back"), 1); if v.get("day") is Dictionary: m.day = {d = _whole(v.day.get("d")), n = _by(v.day.get("n"))}
+	m.room = _whole(v.get("room"), int(num.hits_more)); m.extra = _whole(v.get("extra"), int(num.extra_most)); m.charge = _whole(v.get("charge"), int(num.skill_every))
+	m.back = maxi(int(m.back), _whole(v.get("back"), 1)); m.refilled = m.refilled or is_same(v.get("refilled"), true)
+	if v.get("day") is Dictionary: m.day = {d = _whole(v.day.get("d")), n = _by(v.day.get("n"))}
 	version += 1
 func _promote(who: String, a: Dictionary, now: float) -> Dictionary: return _set_rank(who, str(a.get("who", "")), OFFICER, now)
 func _demote(who: String, a: Dictionary, now: float) -> Dictionary: return _set_rank(who, str(a.get("who", "")), MEMBER, now)
@@ -366,7 +368,7 @@ func raid_share() -> float: return pay_share(raid_level()) if raid_level() > 0 e
 
 ## Who a raid is made for: everybody who has played in the last three days, each with what an attack of theirs can do to this boss beside the strongest, but never less than raid.weight. Nobody can do more than most_damage, so somebody very strong does not make the others count for less than they do.
 func _gather_round(now: float) -> void:
-	for x: String in members: if now - float(members[x].played) < float(num.recent) or raid.hits.has(x) or raid.parts.any(func(p: Dictionary) -> bool: return p.has(x)): raid.who[x] = 1.0
+	for x: String in members: if now - float(members[x].played) < float(num.recent): raid.who[x] = 1.0
 	if raid.who.is_empty(): for x: String in here(): raid.who[x] = 1.0
 	for x: String in raid.who.keys(): raid.who[x] = _weight(x)
 ## What a raid on boss n would take if it began now: [health, how many of each supply].
@@ -385,6 +387,9 @@ func _resize() -> void:
 ## Somebody who was not counted when it began, and now takes part. And whoever attacks much stronger than they were counted, counts for that: nobody makes a raid small by taking off their equipment before it.
 func _count_in(who: String, gear := []) -> void:
 	if raid.is_empty() or not raid.has("who"): return
+	# If everyone was away at the daily check, this is the first contribution back.
+	if int(raid.day) < floori(clock / DAY):
+		raid.who.clear(); raid.who[who] = 1.0; raid.day = floori(clock / DAY); _resize(); return
 	var x := _weight(who, gear); if raid.who.has(who) and (gear.is_empty() or x <= float(raid.who[who]) * 1.05): return
 	raid.who[who] = x; _resize()
 ## Once a day whoever has left, or has not played for three days, is no longer counted. What they did stays, they are paid for it, and they count again when they come back. And a raid from before 0.24 becomes one of now: nothing is lost, and as much of it is done as before.
@@ -398,8 +403,10 @@ func _raids(now: float) -> void:
 		raid.stage = FIGHT; raid.level = boss_level(raid.n); raid.who = {}; raid.day = day; _gather_round(now); _resize(); if int(raid.quarters) > 0: got[str(raid.n)] = int(raid.quarters)
 		version += 1; return
 	if int(raid.day) == day: return
-	var was := int(raid.day); raid.day = day; version += 1; if was > day: return        # a clock was ahead
-	var stay: Array = raid.who.keys().filter(func(x: String) -> bool: return members.has(x) and now - float(members[x].played) < float(num.recent)); if stay.is_empty() or stay.size() == raid.who.size(): return
+	if int(raid.day) > day: raid.day = day; version += 1; return        # a clock was ahead
+	var stay: Array = raid.who.keys().filter(func(x: String) -> bool: return members.has(x) and now - float(members[x].played) < float(num.recent)); if stay.is_empty(): return        # retry once somebody is back
+	raid.day = day; version += 1
+	if stay.size() == raid.who.size(): return
 	for x: String in raid.who.keys(): if x not in stay: raid.who.erase(x)
 	_resize()
 
@@ -513,17 +520,34 @@ func helpers() -> Array:
 ## What a member has given to the raid that is on.
 func gave(who: String) -> Dictionary: return {supplies = 0, attacks = 0, damage = 0.0} if raid.is_empty() else {supplies = raid.parts.reduce(func(n: int, p: Dictionary) -> int: return n + int(p.get(who, 0)), 0), attacks = int(raid.hits.get(who, 0)), damage = float(raid.damage.get(who, 0.0))}
 ## The first raid of a guild is a present for new players: a few attacks for a lot. Whoever has had it with another guild gets what this boss pays when it comes back, or it would pay to found guild after guild.
+func returning(who: String, n: int, level_: int) -> bool:
+	return n == 0 and level_ == 1 and members.has(who) and int(members[who].back) > 0
 func _welcome(to: Array, m: Dictionary) -> void:
-	var old := to.filter(func(x: String) -> bool: return int(m.n) == 0 and raid_level() == 1 and int(members[x].back) > 0); _send(to.filter(func(x: String) -> bool: return x not in old), m); if old.is_empty(): return
-	var less := m.duplicate(true); less.minutes = float(m.minutes) * pay_share(2); if m.has("mats"): less.mats = pay_things(0, 2, int(num.raid_mats))
+	var old := to.filter(func(x: String) -> bool: return returning(x, int(m.n), raid_level()))
+	var current := to.filter(func(x: String) -> bool: return x not in old)
+	if m.what == "raid": for x: String in current: _coins(x, int(m.coins))
+	_send(current, m)
+	if old.is_empty(): return
+	var less := m.duplicate(true); less.minutes = float(m.minutes) * pay_share(2)
+	if m.what == "raid":
+		less.kind = "welcome"        # personal repeat pay, but the guild still earns full renown
+		less.mats = pay_things(0, 2, int(num.raid_mats)); less.coins = pay_things(0, 2, int(num.coins.raid))
+		for x: String in old: _coins(x, int(less.coins))
 	_send(old, less)
 func _win(now: float) -> void:
 	var first := won.is_empty(); if first: raid_week = -1        # the first one is short, and does not use up the week
 	var n: int = raid.n; var level_ := raid_level(); won[str(n)] = int(won.get(str(n), 0)) + 1; got.erase(str(n)); over_at = now
-	if first or (level_ < 1 and won[str(n)] == 1): for x: String in members: if int(members[x].back) < 1 or level_ < 1: members[x].hits = float(hits_most(x)); members[x].hits_at = now        # the first win over a boss: everybody can go on at once. Now only the very first win, or many short raids would give more attacks than one long one
+	# Even members who sat out the first win get a refill, but only once per character.
+	if first or (level_ < 1 and won[str(n)] == 1):
+		for x: String in members:
+			var member: Dictionary = members[x]
+			if level_ > 0 and (member.refilled or int(member.back) > 0): continue
+			member.hits = float(hits_most(x)); member.hits_at = now; member.refilled = true
 	var all := {}; var brought := {}; for x: String in helpers(): all[x] = gave(x); if all[x].supplies > 0: brought[x] = all[x].supplies
-	var coins := pay_things(n, level_, int(num.coins.raid)); last_raid = {n = n, at = now, gave = all}; for x: String in all: _coins(x, coins)
-	_welcome(all.keys(), {what = "raid", n = n, minutes = float(boss(n).minutes) * raid_share(), at = now, damage = raid.damage.duplicate(), hits = raid.hits.duplicate(), roles = raid.roles.duplicate(), supplies = brought, coins = coins, mats = pay_things(n, level_, int(num.raid_mats)), roll = _roll_of(["raid", raid.at, n])}); raid = {}; _note("", "won", n, 1, now); _renown(raid_renown(n, level_), now); _fill(int(num.chest_raid), now)
+	var coins := pay_things(n, level_, int(num.coins.raid)); last_raid = {n = n, at = now, gave = all}
+	_welcome(all.keys(), {what = "raid", n = n, minutes = float(boss(n).minutes) * raid_share(), at = now, damage = raid.damage.duplicate(), hits = raid.hits.duplicate(), roles = raid.roles.duplicate(), supplies = brought, coins = coins, mats = pay_things(n, level_, int(num.raid_mats)), roll = _roll_of(["raid", raid.at, n])})
+	for x: String in all: members[x].back = 1
+	raid = {}; _note("", "won", n, 1, now); _renown(raid_renown(n, level_), now); _fill(int(num.chest_raid), now)
 
 
 # ---- the clan tasks: three at a time, smaller than a raid. What everybody does anyway is counted together, and each has a bonus that helps the clan
@@ -873,6 +897,9 @@ static func from_dict(d: Variant) -> GuildState:
 	g.rules = _whole(d.get("rules"), 99); if d.get("patrol") is Dictionary and not d.patrol.is_empty(): g.patrol = _patrol_from(d.patrol)
 	if d.get("wishes") is Dictionary: for x: Variant in d.wishes: var w: Variant = d.wishes[x]; if w is Dictionary and g.wishes.size() < MOST_WISHES: g.wishes[str(x).left(64)] = {day = _whole(w.get("day")), at = _n(w.get("at")), by = _by(w.get("by"))}
 	if d.get("mail") is Dictionary: for x: Variant in d.mail: if g.mail.has(str(x)): g.mail[str(x)] = letters_(d.mail[x])
+	# Older guilds only recorded the last winning team and unclaimed letters. Task points do not prove a raid win.
+	for x: String in g.members:
+		if d.members.get(x) is Dictionary and not d.members[x].has("back") and (g.last_raid.get("gave", {}).has(x) or g.mail[x].any(func(m: Dictionary) -> bool: return m.what == "raid")): g.members[x].back = 1
 	return g
 ## A list of mail as it may be read by anybody.
 static func letters_(v: Variant) -> Array:
