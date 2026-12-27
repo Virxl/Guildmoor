@@ -6,7 +6,7 @@ func _ready() -> void:
 	var a := {}; for x in OS.get_cmdline_user_args(): a[x.get_slice("=", 0)] = x.get_slice("=", 1)
 	var f := str(a.get("--save", "user://shot_depths.json")); for q in 3: for e in ["", ".bak", ".deleted"]: if FileAccess.file_exists(Game.slot_path(f, q) + e): DirAccess.remove_absolute(Game.slot_path(f, q) + e)
 	var g := Game.new(JSON.parse_string(FileAccess.get_file_as_string("res://content.json"))); g.path = f; g.reset(); var by: Node = load("res://dev/shot_menus.gd").new(); by._stand(g, "late", {stage = "fight"}); by.free(); g.save()
-	(load("res://main.gd") as GDScript).set("inside", true); var main: Node = load("res://main.tscn").instantiate(); add_child(main); await wait(1.2); var d: Variant = main.game.feature("depths"); var page: GDScript = load("res://ui/depths_page.gd"); d.refresh()
+	(load("res://main.gd") as GDScript).set("inside", true); var main: Node = load("res://main.tscn").instantiate(); add_child(main); await wait(1.2); var d: Variant = main.game.feature("depths"); var page: GDScript = load("res://ui/depths_page.gd"); d.refresh(); main.game.rules.rank = int(a.get("rank", "5")); main.game.met.append("grown"); await wait(float(a.get("rest", "14")))        # the banners that a sudden rank brings have gone by
 	for s: String in str(a.get("show", "new,climb,fight,guardian,room,relic,fell,challenges,upgrades,journal")).split(","):
 		if s != "new" and d.record == 0: _far(d, 34)
 		page.tab = s if s in ["challenges", "upgrades", "journal"] else "climb"; d.last = {}
@@ -15,7 +15,8 @@ func _ready() -> void:
 		if s == "fell": while not d.run.is_empty(): d.act("attack"); if d.run.get("stage", "") != "fight" and not d.run.is_empty(): d.finish("Fell on floor %d" % d.run.at)
 		if not s in ["fight", "guardian", "room", "relic"] and not d.run.is_empty(): d.finish()
 		if s in ["climb", "new"]: d.last = {}
-		main._go("yard"); await wait(0.2); main._go("depths"); await wait(0.9); await snap(s)
+		main._go("yard"); await wait(0.2); main._go("depths"); await wait(0.9); for t: Toasts.Toast in main.toasts.all: t.visible = false
+		await snap(s)
 	get_tree().quit()
 func _far(d: Variant, floor_: int) -> void:
 	d.record = floor_; d.best = floor_; d.runs = 4; d.xp = 700; d.sum = {trips = 14, floors = 310, guards = 26, lamps = 2}; for i in range(1, floor_ + 1): d.paid.append(i)
