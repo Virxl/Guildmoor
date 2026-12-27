@@ -1,5 +1,8 @@
 #!/bin/sh
-# Every night, from cron: a copy of all clans and players. The last 14 are kept.
-set -e; mkdir -p /var/backups/guildhold; cd /var/lib/guildhold
-tar czf "/var/backups/guildhold/clans-$(date +%Y%m%d).tar.gz" clans
-ls -1t /var/backups/guildhold/clans-*.tar.gz | tail -n +15 | xargs -r rm --
+# Every night, from cron: a copy of all guilds, players and accounts. The last 14 of each server are kept.
+set -e; umask 077; mkdir -p /var/backups/guildhold; cd /var/lib/guildhold
+for d in clans eterna; do
+	[ -d "$d" ] || continue
+	tar czf "/var/backups/guildhold/$d-$(date +%Y%m%d).tar.gz" "$d"
+	ls -1t /var/backups/guildhold/$d-*.tar.gz | tail -n +15 | xargs -r rm --
+done

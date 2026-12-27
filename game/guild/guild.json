@@ -1,5 +1,5 @@
 {
-	"server": "wss://world.playeterna.org",
+	"server": "wss://world.playeterna.org/v1",
 	"numbers": {
 		"members": 20, "name_length": 24, "log": 40, "mail": 100, "answers": 48,
 		"about": 90, "notice": 160, "text": 200, "chat": 100, "chat_other": 40, "quiet": 24, "reports": 10, "talk": 4, "talk_in": 10,
