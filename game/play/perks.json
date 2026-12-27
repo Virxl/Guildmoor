@@ -11,6 +11,7 @@
 		{"name": "Champion", "unlock": "tenth", "title": "Trained eye", "says": "Every tenth click is lucky."},
 		{"name": "Legend", "unlock": "stars", "title": "Living legend", "says": "Earn 1 prestige point per raid win."}
 	],
+	"wealth": {"cost": 5, "income": 5, "name": "Wealth", "says": "+%d%% income", "again": "Buy as often as you like"},
 	"chest_clicks": 3,
 	"buyer_share": 0.01,
 	"open_first": 6,

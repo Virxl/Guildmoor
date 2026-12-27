@@ -35,6 +35,12 @@ func _init() -> void:
 	var last := ""; for i in 12:
 		snd._play(); if snd.part_ == "any": ok(snd.piece != last, "never the same twice")
 		last = snd.piece
+	# a fight has its own piece, and it goes on until you leave
+	var there := ["raid"]; snd.place = func() -> String: return there[0]
+	for q: Array in [["raid", "music_fray"], ["depths", "music_below"]]:
+		there[0] = q[0]; await wait(3.4); for i in 100: if snd.wanted != "": await wait(0.05)
+		ok(snd.fights == q[0] and snd.playing and snd.piece == q[1] and snd.loops.music.playing, "%s has %s" % [q[0], snd.piece]); snd.rest = 0.0; await wait(0.3); ok(snd.playing and snd.rest > snd._now() + 60.0, "and goes on")
+	there[0] = ""; await wait(1.3); ok(not snd.playing, "it stops when you leave"); snd.rest = 0.0; await wait(1.0); ok(snd.piece not in Sound.PLACES.values(), "and the town has its own again"); snd.place = Callable()
 	# large sounds make room; a won raid has its own piece
 	at[0] = 0.9; snd._play(); for i in 100: if snd.wanted != "": await wait(0.05)
 	await wait(1.6); var before: float = snd.loops.music.volume_db; snd.say("crown"); await wait(0.5); ok(snd.loops.music.volume_db < before - 6.0, "the music makes room: %.1f from %.1f" % [snd.loops.music.volume_db, before])

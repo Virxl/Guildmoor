@@ -9,6 +9,9 @@ var grid := PageBits.Tiles.new(3, TALL)
 var bar: ScrollContainer
 var sub: Label
 var refund: Button
+var rich: Control                     # once everything is finished: income for points, without an end
+var rich_line: Label
+var rich_buy := Kit.Buy.new()
 var ready_ := false
 
 
@@ -16,11 +19,17 @@ func setup(p: Perks, to: Panels) -> void:
 	perks = p; panels = to; var w: Dictionary = p.data.words; var mine: Dictionary = Hud.words.move; add_theme_constant_override("separation", 12 if not Phone.tall_ else 10); if not Phone.tall_: to.custom_minimum_size.x = 920
 	to._head(mine.perk_head, " "); var head := to.body.get_child(-1); to.body.move_child(head, 0); sub = head.get_child(0).get_child(1)
 	if Phone.tall_: grid.cols = 2 if to.page.x >= 640.0 else 1; grid.tall = 174.0
-	bar = to._scroll(grid, 0.0); add_child(bar); ready_ = p.game.can_prestige(); var h := Kit.row(8); add_child(h)
+	bar = to._scroll(grid, 0.0); add_child(bar); _wealth(); ready_ = p.game.can_prestige(); var h := Kit.row(8); add_child(h)
 	if ready_: var back := Kit.button(w.back_rebuild, "soft", 14); back.custom_minimum_size.y = 44 if Phone.tall_ else 36; back.pressed.connect(func() -> void: to.open("rebuild")); h.add_child(back)
 	h.add_child(Kit.push()); refund = Kit.button("", "quiet", 14); if Phone.tall_: refund.custom_minimum_size.y = 44
 	refund.pressed.connect(func() -> void: if perks.refund(): refresh()); h.add_child(refund); h.visible = ready_
 	refresh(); to.live.append(refresh)
+
+
+func _wealth() -> void:
+	var d: Dictionary = perks.data.wealth; var h := Kit.row(12); var v := Kit.col(2); v.size_flags_horizontal = SIZE_EXPAND_FILL; v.size_flags_vertical = SIZE_SHRINK_CENTER; v.add_child(Kit.text(d.name, 16, Pal.CREAM, "bold")); rich_line = Kit.wrap("", 14, Pal.MUTED); rich_line.size.x = 180.0; v.add_child(rich_line); h.add_child(v)
+	rich_buy.name = "Wealth"; rich_buy.custom_minimum_size = Vector2(150, 48); rich_buy.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(rich_buy); rich = PageBits.box(h, 14, 10); add_child(rich)
+	rich_buy.pressed.connect(func() -> void: if perks.more_wealth(): Phone.buzz("good"); panels.wants.emit("sound", "goal"); refresh())
 
 
 ## Cards for what is open now. What was finished before you came stays out of the way.
@@ -30,6 +39,7 @@ func refresh() -> void:
 	for p: Dictionary in new_: cards.append(Card.new(self, p))
 	var gone := cards.filter(func(c: Card) -> bool: return not perks.open(c.p)); for c: Card in gone: cards.erase(c)
 	if not new_.is_empty() or not gone.is_empty(): var all: Array[Control] = []; all.assign(cards); grid.put(all, perks.game.settings.motion); _room()
+	rich.visible = perks.all_full(); if rich.visible: var e: Dictionary = d.wealth; rich_line.text = (e.says % (int(e.income) * perks.wealth) if perks.wealth > 0 else e.again); rich_buy.put("+%d%%" % int(e.income), d.words.cost % int(e.cost), "go" if perks.can_wealth() else "wait")
 	refund.visible = perks.can_refund(); if refund.visible: refund.text = d.words.refund % perks.spent()
 	for c in cards: c.refresh()
 	if perks.game.can_prestige() != ready_: ready_ = not ready_; panels.open.call_deferred("perks")

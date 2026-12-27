@@ -61,11 +61,11 @@ func _init() -> void:
 	var clicks: Clicks = g.feature("clicks"); clicks.levels.crowbar = 9; clicks.levels.luck = 3
 	for id_: String in ["keep", "keep", "keep", "wide", "wide", "wide", "built", "built", "second", "fresh", "fresh", "start", "start"]: p.learn(id_)
 	r.lv[8] = 1; r.lv[9] = 2; g.boosts(); var old := r.rate(); var was_lv := r.lv.duplicate(); p.way_back(); ok(was_lv == r.lv and r.rank == 0 and r.rate() == old, "working out the way back changes nothing")
-	ok(g.prestige_need() == Rules.RANK_GOLD[0] and g.prestige_share() == 1.0 and g.can_prestige() and g.prestige_gain() == {times = Rules.PRESTIGE_TIMES, points = int(p.data.points), rank = 1, unlock = "chest"}, "what it gives: %s" % g.prestige_gain()); var goals_: Goals = g.feature("goals"); var inc := goals_.income(); var learned := p.levels.duplicate(); var life_ := r.life
+	ok(g.prestige_need() == Rules.RANK_GOLD[0] and g.prestige_share() == 1.0 and g.can_prestige() and g.prestige_gain() == {times = Rules.PRESTIGE_TIMES, points = int(p.data.points), rank = 1, unlock = "chest", stars = 0}, "what it gives: %s" % g.prestige_gain()); var goals_: Goals = g.feature("goals"); var inc := goals_.income(); var learned := p.levels.duplicate(); var life_ := r.life
 	ok(g.prestige(), "prestige"); ok(r.lv[3] == 11 and r.lv[8] == 1 and r.lv[9] == 1 and r.lv[10] == 0 and r.best == 9, "levels kept by perks: %s" % r.lv); near(r.bank, old * 3600.0 * 0.75, "gold to start with"); ok(clicks.levels.crowbar == 0 and clicks.levels.luck == 3, "the lockpick starts again")
 	ok(Array(raid_.lv) == [20, 21, 22] and Array(raid_.paid) == [3, 4, 5] and r.tools == 5 and r.renewals == 40 and r.insight == 100.0 and goals_.income() >= inc and p.levels == learned and r.life == life_, "all the rest stays")
 	var d_ := r.to_dict(); ok(not g.can_prestige() and not g.prestige() and r.to_dict() == d_ and g.prestige_need() == Rules.RANK_GOLD[1], "not again without more gold in all"); r.bank = 1e200; ok(not g.can_prestige(), "whatever is in the bank"); r.life = Rules.RANK_GOLD[1] * 0.999; ok(not g.prestige(), "almost is not enough"); gold(g, 2); ok(g.prestige() and r.rank == 2 and not g.prestige(), "all of it is, once")
-	gold(g, 8); ok(g.prestige_gain().rank == 8 and g.prestige_gain().points == 6 * int(p.data.points) and g.prestige() and r.rank == 8 and g.prestige_need() == -1 and not g.can_prestige() and not g.prestige() and g.prestige_gain().rank == 8, "much gold gives all their ranks at once, and then there are no more"); for i in 4: g.road.append({n = 0, star = 1, cash = 1.0, bags = 0, at = 0.0})
+	gold(g, 8); ok(g.prestige_gain().rank == 8 and g.prestige_gain().points == 6 * int(p.data.points) and g.prestige() and r.rank == 8 and g.prestige_need() == Rules.star_gold(1) and not g.can_prestige() and not g.prestige() and g.prestige_gain().rank == 8, "much gold gives all their ranks at once, and then come the stars"); for i in 4: g.road.append({n = 0, star = 1, cash = 1.0, bags = 0, at = 0.0})
 	ok(p.earned() == 80 + 8 * int(p.data.points) + 4, "raids won after the last rank give points")
 	for i in 8: var k: Dictionary = p.data.ranks[i]; ok(p.has(k.unlock) and not p.has(k.unlock, i) and p.has(k.unlock, i + 1) and k.name != "" and k.says != "", "rank %d unlocks %s" % [i + 1, k.unlock])
 	# what the ranks unlock
@@ -93,7 +93,7 @@ func _init() -> void:
 			if r.rate() < old: r.earn(5.0); t += 5.0
 		ok(absf(t - back) <= maxf(20.0, back * 0.08), "said %d s, took %d s" % [back, t])
 	# no overflow
-	g = fresh(40); r = g.rules; r.insight = 1e250; r.tools = 4000; some(r, 19, 900); gold(g, 8); g.boosts(); ok(g.prestige() and is_finite(r.rate()) and is_finite(r.bank) and is_finite(r.price(5)) and g.prestige_need() == -1, "nothing runs over"); p = g.feature("perks")
+	g = fresh(40); r = g.rules; r.insight = 1e250; r.tools = 4000; some(r, 19, 900); gold(g, 8); g.boosts(); ok(g.prestige() and is_finite(r.rate()) and is_finite(r.bank) and is_finite(r.price(5)) and g.prestige_need() == Rules.star_gold(1), "nothing runs over"); p = g.feature("perks")
 	ok(p.back_words(10) == p.data.words.back_now and p.back_words(1200).contains("20 minutes") and p.back_words(20000).contains("6 hours") and p.back_words(-1.0) == p.data.words.back_far, "in words: " + p.back_words(20000))
 	# time: the same however it is sliced
 	for gap: float in [1.0, 24.0, 35 * 24.0]:

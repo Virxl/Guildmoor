@@ -110,7 +110,7 @@ func send(i: int, at: String, k: int, who: Array) -> bool:
 	out[i] = {place = at, time = k, pets = l, left = takes(k), gold = gold(p, k, l), seed = rng.randi()}; last[i] = {place = at, time = k, pets = l.duplicate()}; serial += 1; if quick > 0: quick -= 1; _home(out[i])
 	return true
 ## A lasting perk of the Town pass makes them shorter.
-func _slow() -> float: var town := game.feature("pass") as TownPass if game else null; return 1.0 - town.worth("trips") / 100.0 if town else 1.0
+func _slow() -> float: var town := game.feature("pass") as TownPass if game else null; var t := game.feature("talents") as Talents if game else null; return (1.0 - town.worth("trips") / 100.0 if town else 1.0) * (1.0 - t.worth("trips") if t else 1.0)
 ## How long an expedition takes now, in words, and in seconds.
 func clock(k: int) -> String: return times[k].name if _slow() >= 1.0 else Game.span(takes(k))
 func takes(k: int) -> float: return float(times[k].seconds) * _slow()

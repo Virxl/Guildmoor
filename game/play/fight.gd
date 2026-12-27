@@ -46,7 +46,7 @@ func won() -> bool: return not it.is_empty() and it.hp <= 0.0
 func lost() -> bool: return not you.is_empty() and you.hp <= 0.0 and not won()
 func _dice(n: int) -> float: return ("%s/%d/%d" % [seed, turn, n]).sha256_text().left(7).hex_to_int() / float(0x10000000)
 ## What it is about to do: {what, n: the damage if you do nothing about it}. what is hit, heavy, venom, shield, rage or mend.
-func plan() -> Dictionary: var p: Array = PLANS[it.kind][turn % PLANS[it.kind].size()]; return {what = p[0], n = roundf(it.blow * float(p[1]) * (1.0 + 0.35 * it.rage)) if p[0] in ["hit", "heavy", "venom"] else roundf(it.most * float(p[1]))}
+func plan() -> Dictionary: var p: Array = PLANS[it.kind][turn % PLANS[it.kind].size()]; return {what = p[0], n = roundf(it.blow * float(p[1]) * (1.0 + 0.35 * it.rage) * (1.0 - float(relics.get("brace", 0)) if p[0] == "heavy" else 1.0)) if p[0] in ["hit", "heavy", "venom"] else roundf(it.most * float(p[1]))}
 func can(move: String) -> bool: return on() and move in MOVES and (move != "skill" or you.charge >= CHARGE) and (move != "potion" or (you.potions > 0 and you.hp < you.most))
 ## What a move does to it now, without luck. For a guard it is what strikes back.
 func damage(move: String) -> float:
@@ -55,21 +55,27 @@ func damage(move: String) -> float:
 	if you.hp == you.most: boost += float(relics.get("sun", 0))
 	if move == "magic" and it.shield: boost += float(relics.get("shard", 0))
 	if you.get("chain", 0) == 2 and you.repeated == move: boost += float(relics.get("echo", 0))
+	if relics.has("opener") and turn == 0 and move == ("magic" if you.role == 1 else "attack"): boost += float(relics.opener)
+	if relics.has("payback") and you.get("ready", false) and move in ["attack", "magic", "skill"]: boost += float(relics.payback)
 	match move:
 		"attack": return p[0] * float(w[0]) * (SHIELD if it.shield else 1.0) * boost
 		"magic": return p[1] * float(w[1]) * (1.08 if you.role == 1 else 0.94) * boost
 		"guard":
 			var counter := 0.70 if you.role == 2 else COUNTER
 			return p[2] * float(w[2]) * (counter if plan().what in ["hit", "heavy", "venom"] else 0.8) * boost
-		"skill": return p[you.role] * float(w[you.role]) * SKILL[you.role] * boost
+		"skill": return p[you.role] * float(w[you.role]) * SKILL[you.role] * (boost + float(relics.get("force", 0)))
 	return 0.0
+
+## How much of a blow comes through a guard, and how much of your health a potion gives back.
+func guard_part() -> float: return GUARD - float(relics.get("wall", 0))
+func potion_part() -> float: return POTION * (1.0 + float(relics.get("brew", 0)))
 
 ## One turn. given is the damage when somebody else has decided it, as the server does in a raid.
 ## What happened, in order: [{who: "you" or "it", what, n, crit, weak}]. what is a move or a plan, or "bite" (venom), "fall".
 func act(move: String, given := -1.0) -> Array:
 	var out := []; if not can(move): return out
 	var next := plan(); var guard: bool = move == "guard" or (move == "skill" and you.role == 2)
-	if move == "potion": var more := minf(you.most - you.hp, roundf(you.most * POTION)); you.potions -= 1; you.hp += more; you.venom = 0; out.append({who = "you", what = "potion", n = more, crit = false, weak = false})
+	if move == "potion": var more := minf(you.most - you.hp, roundf(you.most * potion_part())); you.potions -= 1; you.hp += more; you.venom = 0; out.append({who = "you", what = "potion", n = more, crit = false, weak = false})
 	else:
 		var crit: bool = given < 0.0 and move != "guard" and _dice(0) < CRIT; var n := given if given >= 0.0 else roundf(maxf(1.0, damage(move) * (CRIT_TIMES if crit else 1.0) * (0.92 + 0.16 * _dice(1)))); var bar := MOVES.find(move) if move != "skill" else int(you.role)
 		it.hp = maxf(0.0, it.hp - n)
@@ -84,6 +90,7 @@ func act(move: String, given := -1.0) -> Array:
 		var count := int(you.get("chain", 0)) if you.get("repeated") == move else 0
 		you.chain = (count + 1) % 3 if move in ["attack", "magic"] else 0
 		you.repeated = move if you.chain else ""
+	if relics.has("payback"): you.ready = move == "guard"
 	if it.hp <= 0.0: turn += 1; out.append({who = "it", what = "fall", n = 0.0, crit = false, weak = false}); return out
 	out.append_array(_answer(next, guard)); turn += 1; return out
 func _answer(next: Dictionary, guard: bool) -> Array:
@@ -91,7 +98,7 @@ func _answer(next: Dictionary, guard: bool) -> Array:
 	if next.what != "shield": it.shield = false
 	match next.what:
 		"hit", "heavy", "venom":
-			var n := roundf(next.n * (GUARD if guard else 1.0)); you.hp = maxf(0.0, you.hp - n); if next.what == "heavy": it.rage = 0
+			var n := roundf(next.n * (guard_part() if guard else 1.0)); you.hp = maxf(0.0, you.hp - n); if next.what == "heavy": it.rage = 0
 			told.call(next.what, n); if next.what == "venom" and not guard: you.venom = VENOM; you.bite = roundf(next.n * 0.5)
 		"shield": it.shield = true; told.call("shield", 0.0)
 		"rage": it.rage = mini(3, it.rage + 1); told.call("rage", 0.0)
@@ -122,6 +129,7 @@ func from_dict(d: Variant) -> bool:
 	you = {hp = num.call(a, "hp", 0.0, top), most = top, power = a.power.map(func(x: Variant) -> float: return clampf(GuildState._n(x), 1.0, 1e15)), role = int(num.call(a, "role", 0.0, 2.0)), charge = int(num.call(a, "charge", 0.0, CHARGE)), potions = int(num.call(a, "potions", 0.0, 9.0)), venom = int(num.call(a, "venom", 0.0, VENOM)), bite = num.call(a, "bite", 0.0, 1e15)}
 	it = {kind = str(b.kind), hp = num.call(b, "hp", 0.0, high), most = high, power = num.call(b, "power", 0.0, 1e15), blow = num.call(b, "blow", 0.0, 1e15), weak = int(num.call(b, "weak", 0.0, 2.0)), shield = is_same(b.get("shield"), true), rage = int(num.call(b, "rage", 0.0, 3.0))}
 	seed = str(d.get("seed", "")).left(120); turn = int(num.call(d, "turn", 0.0, 100000.0))
+	if a.has("ready"): you.ready = is_same(a.ready, true)
 	if a.has("chain"):
 		you.chain = GuildState._whole(a.chain, mini(turn, 2)) if a.get("repeated") in ["attack", "magic"] else 0
 		you.repeated = a.repeated if you.chain else ""

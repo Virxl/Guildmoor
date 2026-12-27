@@ -23,6 +23,10 @@ const BULK_BANK_FRACTION: float = 0.05
 # Prestige. It asks for gold earned in all, ever. That never falls, so every rank comes once.
 const RANK_GOLD: Array[float] = [1.0e11, 3.0e15, 3.0e19, 3.0e23, 3.0e26, 3.0e28, 1.0e32, 1.0e35]
 const PRESTIGE_TIMES: float = 10.0           # each rank multiplies all income by this, for good
+# After the last rank: a star for every tenfold of all gold ever earned.
+const STAR_TIMES: float = 2.0
+const STAR_STEP: float = 10.0
+const MOST_STARS: int = 200
 const START_LEVEL: int = 1
 const OPEN_LEVEL: int = 10                   # the level of the businesses that are open from the start, see start_open
 
@@ -100,6 +104,11 @@ var renewals: int = 0:
 var rank: int = 0:                           # how often you have prestiged, 0 to 8
 	set(value):
 		rank = clampi(value, 0, RANK_GOLD.size())
+		_dirty = true
+
+var stars: int = 0:                          # prestiges after the last rank
+	set(value):
+		stars = clampi(value, 0, MOST_STARS)
 		_dirty = true
 
 var tools: int = 0:
@@ -366,7 +375,7 @@ func _refresh() -> void:
 	_normalise_levels()
 
 	_multiplier = _mul(
-		_mul(1.0 + INSIGHT_BONUS * insight, _power(PRESTIGE_TIMES, rank)),
+		_mul(1.0 + INSIGHT_BONUS * insight, _mul(_power(PRESTIGE_TIMES, rank), _power(STAR_TIMES, stars))),
 		_power(1.0 + TOOL_BONUS, tools)
 	)
 
@@ -633,17 +642,30 @@ static func rank_for(gold: float) -> int:
 	return out
 
 
+## All the gold the nth star asks for, and how many this much gold is worth.
+static func star_gold(n: int) -> float:
+	return RANK_GOLD[-1] * pow(STAR_STEP, n)
+static func stars_for(gold: float) -> int:
+	var out: int = 0
+	while out < MOST_STARS and gold >= star_gold(out + 1):
+		out += 1
+	return out
+
+
 ## The gold a prestige would start with now.
 func start_supplies() -> float:
 	return _mul(rate(), start_hours * SECONDS_PER_HOUR)
 
 
 ## Gold and businesses begin again. Ask Game.prestige for all of it.
-func prestige(to: int) -> bool:
-	if to <= rank or to > RANK_GOLD.size():
+func prestige(to: int, stars_ := 0) -> bool:
+	if to < rank or to > RANK_GOLD.size() or stars_ > MOST_STARS:
+		return false
+	if (to == rank and stars_ <= stars) or (stars_ > 0 and to < RANK_GOLD.size()):
 		return false
 	var starting_bank: float = start_supplies()
 	rank = to
+	stars = stars_
 	plan = PLAN_NONE
 	plan2 = PLAN_NONE
 
@@ -675,6 +697,7 @@ func to_dict() -> Dictionary:
 		"insight": insight,
 		"renewals": renewals,
 		"rank": rank,
+		"stars": stars,
 		"tools": tools,
 		"best": best,
 		"marks": marks,        # gold bars, from before raids gave stars. Kept, but nothing uses them
@@ -697,6 +720,7 @@ func from_dict(d: Variant) -> Rules:
 	insight = _read_number(data.get("insight", 0))
 	renewals = _read_count(data.get("renewals", 0))
 	rank = _read_count(data.get("rank", 0), RANK_GOLD.size())
+	stars = _read_count(data.get("stars", 0), MOST_STARS) if rank == RANK_GOLD.size() else 0
 	tools = _read_count(data.get("tools", 0))
 	marks = _read_number(data.get("marks", 0.0))
 	charges = _read_number(data.get("charges", 0.0))

@@ -136,7 +136,7 @@ func loot(game: Game, d: Depths) -> void:
 	d.finish(); ok(d.begin(3) and d.runs == 2, "spend three tickets")
 	var third := d.act(d.fight().think())
 	ok(third.n == 3 * first.n and is_equal_approx(third.gold, first.gold * 3.0), "triple loot")
-	d.finish(); d.extra_pick(2); d.begin()
+	d.finish(); deeper(game, d); d.reset(); d.refresh(); d.extra_pick(2); d.begin()
 	ok(d.picks == 1 and d.offer().size() == 3 and not d.pick("no") and d.pick(d.offer()[0].id) and d.fight() != null, "pass relic")
 	d.finish(); d.gift(99); game.skip += 2 * GuildState.DAY; d.refresh()
 	ok(d.runs == Depths.MOST_RUNS, "gift tickets beyond cap stay")
@@ -152,6 +152,28 @@ func loot(game: Game, d: Depths) -> void:
 	ok(d.run.gear == d.raid().strengths() and d.fight().it.blow > 0 and d.fight().you.potions == 3, "a save can't invent gear, potions or harmless foes")
 	d.finish()
 
+## From floor 40 on a run may start two zones below the deepest guardian.
+func deeper(game: Game, d: Depths) -> void:
+	d.reset(); d.refresh(); d.record = 100; var rank := game.rules.rank; d.raid().lv.assign([90, 80, 80]); game.rules.rank = 3
+	for q: Array in [[0, 1], [39, 1], [40, 21], [49, 21], [60, 41], [99, 71], [100, 81]]: d.best = q[0]; ok(d.deep() == q[1], "best %d starts at %d" % q)
+	for top: int in [40, 60, 90]:
+		d.best = top; d.paid = range(1, top + 1); d.learned = {}; var from := d.deep(); ok(not d.begin(0, from + 10) and not d.begin(0, 11) and not d.begin(0, -9), "only there"); var bank := game.rules.bank; var xp := d.xp
+		ok(d.begin(0, from) and d.run.at == from and d.run.due == (from - 1) / 10 and game.rules.bank == bank and d.xp == xp, "nothing for skipped floors")
+		for i in (from - 1) / 10:
+			ok(d.run.stage == "relic", "relics first"); var copy: Dictionary = JSON.parse_string(JSON.stringify(d.to_dict())); d.from_dict(copy); ok(not d.run.is_empty() and d.run.at == from and d.run.from == from and d.run.relics.size() == i and d.run.due == (from - 1) / 10 - i, "saved between relics"); d.pick(d.offer()[0].id)
+		ok(d.run.stage == "fight", "then the fight"); var saved: Dictionary = JSON.parse_string(JSON.stringify(d.to_dict())); d.from_dict(saved); ok(d.run.at == from and d.run.relics.size() == (from - 1) / 10, "saved")
+		for junk: Variant in [from + 1, from + 10, 100, 7, 11 if from != 11 else 31]: var broken := saved.duplicate(true); broken.run.from = junk; d.from_dict(broken); ok(d.run.is_empty(), "a broken start: %s" % junk)
+		d.from_dict(saved); d.fight().it.hp = 1.0; d.fight().you.power = [1e9, 1e9, 1e9]; d.fight().it.hp = 1.0; d.act("attack"); ok(d.run.at == from + 1 and d.xp == xp + 1, "the first floor counts"); d.finish(); ok(d.last.start == from - 1 and d.last.at == from, "the page after"); d.daily = 0
+	d.best = 60; d.paid = range(1, 61); d.begin(0, 41); while d.run.stage == "relic": d.pick(d.offer()[0].id)
+	d.sum.lamps = 0; d.own = 0; d.finish(); ok(d.own == 0 and d.last.at == 40 and d.last.start == 40, "leaving at the start is no run")
+	# the talents that belong to the run
+	var t: Talents = game.feature("talents"); var made := game.made; game.made = true; t.xp = 13000; var role: int = game.me.role; game.me.role = 2
+	d.begin(); d.run.hp = 0.1; d.run.most = 1.0; t.picks[5] = 1; ok(t.worth("stand") > 0.0, "last stand"); var deadly := func() -> void:
+		var f := d.fight(); f.turn = 1; f.it.blow = 1e9; f.it.hp = 1e14; f.it.most = 1e14; while f.plan().what not in ["hit", "heavy"]: f.turn += 1
+		d.act("attack")
+	deadly.call()
+	ok(not d.run.is_empty() and d.run.stood == 0 and d.run.note == Depths.words.stand and d.fight().you.hp == roundf(d.fight().you.most * 0.1), "one deadly blow"); deadly.call(); ok(d.run.is_empty(), "and only one in a zone")
+	t.picks.fill(-1); t.xp = 0; game.made = made; game.me.role = role; game.rules.rank = rank
 func rooms(d: Depths) -> void:
 	d.raid().lv.assign([200, 180, 180])
 	for kind: String in ["trader", "rest", "shaft", "supply", "vault"]:

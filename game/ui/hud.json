@@ -102,6 +102,9 @@
 		"yes": "Yes, prestige",
 		"no": "Not now",
 		"last": "Highest rank reached",
+		"star": "Star %d",
+		"with_star": "%s, star %d",
+		"star_says": "Each star doubles your income.",
 		"card": "Prestige: %s rank",
 		"card_next": "Next rank: %s",
 		"card_line": "%s and a new unlock: %s"

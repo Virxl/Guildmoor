@@ -161,8 +161,8 @@ func refresh() -> void:
 		if resting: hint = u.resting
 		elif raid and raid.lost(): hint = u.offline
 		elif raid and key != "guard" and raid.hits() < 1: hint = u.empty
-		elif key == "guard": hint = (u.free if raid else u.block) % roundi(100 * (1.0 - Fight.GUARD))
-		elif key == "potion": hint = u.empty if a.potions < 1 else u.full if a.hp >= a.most else u.heal % Kit.num(minf(a.most - a.hp, roundf(a.most * Fight.POTION)))
+		elif key == "guard": hint = (u.free if raid else u.block) % roundi(100 * (1.0 - fight.guard_part()))
+		elif key == "potion": hint = u.empty if a.potions < 1 else u.full if a.hp >= a.most else u.heal % Kit.num(minf(a.most - a.hp, roundf(a.most * fight.potion_part())))
 		elif key == "skill" and a.charge < limit:
 			hint = (u.in_one if raid else u.one) if limit - a.charge == 1 else (u.in_many if raid else u.soon) % (limit - a.charge)
 		elif raid and key == "skill" and a.role == 2: hint = u.bonus % [GuildState.num.open_more, GuildState.num.open_hits]

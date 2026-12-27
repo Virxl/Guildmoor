@@ -1,0 +1,59 @@
+{
+	"about": "Class talents. marks: the XP at which each of the six rows opens; every step after the last adds one point of the class strength. rows: for Ranger, Mage and Knight two talents each, one of which counts. worth: what each does. skill and luck are for raids and are worked out by the guild, see guild_state.gd; the ones after them are for the Depths, see fight.gd.",
+	"marks": [60, 300, 1200, 3500, 7500, 13000],
+	"step": 2000,
+	"xp": {"quest": 2, "hit": 2, "win": 60, "floor": 1, "task": 20, "prestige": 100},
+	"quests": 40,
+	"worth": {
+		"clicks": 0.5, "trips": 0.25, "raid_gold": 0.25, "quest_gold": 0.25, "room": 3,
+		"brace": 0.15, "brew": 0.12, "wall": 0.05, "mend": 0.06,
+		"lucky": 0.05, "learn": 0.5, "train": 0.15, "mats": 0.25,
+		"opener": 0.4, "payback": 0.4, "force": 0.3, "stand": 0.1
+	},
+	"rows": [
+		[
+			[{"id": "clicks", "name": "Quick hands", "text": "Chest clicks earn 50% more gold."}, {"id": "trips", "name": "Trail finder", "text": "Expeditions take 25% less time."}],
+			[{"id": "raid_gold", "name": "Treasure sense", "text": "Raids pay 25% more gold."}, {"id": "trips", "name": "Trail finder", "text": "Expeditions take 25% less time."}],
+			[{"id": "quest_gold", "name": "Fair pay", "text": "Quests pay 25% more gold."}, {"id": "room", "name": "Full board", "text": "Hold 3 more quests."}]
+		],
+		[
+			[{"id": "ready", "name": "Fast draw", "text": "Your raid skill is ready after 3 attacks, not 5."}, {"id": "strong", "name": "Heavy arrow", "text": "Your raid skill deals 2.5× damage, not 2×."}],
+			[{"id": "ready", "name": "Fast casting", "text": "Your raid skill is ready after 3 attacks, not 5."}, {"id": "strong", "name": "Deep focus", "text": "Your raid skill deals more damage."}],
+			[{"id": "ready", "name": "First in line", "text": "Your raid skill is ready after 3 attacks, not 5."}, {"id": "strong", "name": "War cry", "text": "Your raid skill gives the guild +30% damage, not +20%."}]
+		],
+		[
+			[{"id": "spot", "name": "Sharp eye", "text": "Find weak spots twice as often in raids."}, {"id": "crit", "name": "Steady aim", "text": "18% critical chance in raids, not 12%."}],
+			[{"id": "spot", "name": "Sharp eye", "text": "Find weak spots twice as often in raids."}, {"id": "crit", "name": "Steady aim", "text": "18% critical chance in raids, not 12%."}],
+			[{"id": "spot", "name": "Sharp eye", "text": "Find weak spots twice as often in raids."}, {"id": "crit", "name": "Steady aim", "text": "18% critical chance in raids, not 12%."}]
+		],
+		[
+			[{"id": "brace", "name": "Light feet", "text": "Heavy blows in the Depths hurt 15% less."}, {"id": "mend", "name": "Second wind", "text": "Heal 6% more after each guardian in the Depths."}],
+			[{"id": "brew", "name": "Strong potions", "text": "Potions in the Depths heal 12% more."}, {"id": "mend", "name": "Second wind", "text": "Heal 6% more after each guardian in the Depths."}],
+			[{"id": "wall", "name": "Big shield", "text": "Guard blocks 80% in the Depths, not 75%."}, {"id": "mend", "name": "Second wind", "text": "Heal 6% more after each guardian in the Depths."}]
+		],
+		[
+			[{"id": "lucky", "name": "Lucky streak", "text": "+5% chance of a lucky click."}, {"id": "mats", "name": "Deep pockets", "text": "Quests bring 25% more materials."}],
+			[{"id": "learn", "name": "Pet friend", "text": "Pets learn 50% faster."}, {"id": "mats", "name": "Deep pockets", "text": "Quests bring 25% more materials."}],
+			[{"id": "train", "name": "Drill", "text": "Raid training costs 15% less."}, {"id": "mats", "name": "Deep pockets", "text": "Quests bring 25% more materials."}]
+		],
+		[
+			[{"id": "opener", "name": "Ambush", "text": "Attack on your first turn in the Depths for 40% more damage."}, {"id": "payback", "name": "Payback", "text": "In the Depths, hit 40% harder right after a guard."}],
+			[{"id": "opener", "name": "Opening spell", "text": "Use Magic on your first turn in the Depths for 40% more damage."}, {"id": "force", "name": "Raw power", "text": "Your skill deals 30% more damage in the Depths."}],
+			[{"id": "payback", "name": "Payback", "text": "In the Depths, hit 40% harder right after a guard."}, {"id": "stand", "name": "Last stand", "text": "Survive 1 deadly blow in each zone of the Depths."}]
+		]
+	],
+	"ui": {
+		"level": "Level %d",
+		"xp": "%s / %s XP",
+		"where": "Quests, raids, the Depths and guild tasks give XP.",
+		"pick": "Pick one. You can change it later.",
+		"opens": "Opens at level %d",
+		"locked": "End your Depths run to change this.",
+		"raid": "From your next raid",
+		"after": "Each new level: +1 %s",
+		"strengths": ["Attack", "Magic", "Defense"],
+		"names": ["Town", "Raid skill", "Raid luck", "Staying alive", "Rewards", "Depths attack"],
+		"news": "New talent to pick",
+		"news_line": "Tap your portrait to choose."
+	}
+}

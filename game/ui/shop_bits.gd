@@ -66,8 +66,8 @@ class Move extends Button:
 		add_child(badge); set_process(false)
 	func fit(yes: bool, w: float) -> void: ready_ = yes; size = Vector2(w, TALL if yes else LOW); var z := 60.0 if yes else 42.0; badge.custom_minimum_size = Vector2(z, z); badge.size = Vector2(z, z); badge.position = Vector2(14 if yes else 12, (size.y - z) / 2); set_process(yes and motion); queue_redraw()
 	func put(g: Game) -> void:
-		var w: Dictionary = Hud.words.prestige; var give := g.prestige_gain(); var next: String = PrestigePage.rank_name(g, give.rank); var a: String = (w.card if ready_ else w.card_next) % next; var b: String = w.card_line % [PrestigePage.times(give.times), PrestigePage.rank_(g, give.rank).title] if ready_ else PrestigePage.more(g)
-		var x := snappedf(g.prestige_share(), 0.002); badge.put(give.rank); if a == title and b == line and x == part: return
+		var w: Dictionary = Hud.words.prestige; var give := g.prestige_gain(); var next: String = PrestigePage.rank_name(g, give.rank); var a: String = (w.card if ready_ else w.card_next) % next if give.stars == 0 else w.star % give.stars; var b: String = (w.card_line % [PrestigePage.times(give.times), PrestigePage.rank_(g, give.rank).title] if give.points > 0 else PrestigePage.times(give.times)) if ready_ else PrestigePage.more(g)
+		var x := snappedf(g.prestige_share(), 0.002); badge.put(give.rank, give.stars); if a == title and b == line and x == part: return
 		title = a; line = b; part = x; queue_redraw()
 	func _process(d: float) -> void: t += d; if is_visible_in_tree(): queue_redraw()
 	func _draw() -> void:

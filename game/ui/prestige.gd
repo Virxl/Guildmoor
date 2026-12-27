@@ -15,6 +15,10 @@ var way: Control
 
 static func rank_(g: Game, n: int) -> Dictionary: return {} if n < 1 else (g.feature("perks") as Perks).data.ranks[mini(n, 8) - 1]
 static func rank_name(g: Game, n: int) -> String: return Hud.words.prestige.none if n < 1 else rank_(g, n).name
+## Your own rank in words, with the stars after the last one.
+static func mine(g: Game) -> String: return rank_name(g, g.rules.rank) if g.rules.stars == 0 else Hud.words.prestige.with_star % [rank_name(g, g.rules.rank), g.rules.stars]
+## What the next prestige brings: the name of a rank, or the number of a star.
+static func next_name(g: Game, give: Dictionary) -> String: return Hud.words.prestige.rank % rank_name(g, give.rank) if give.stars == 0 else Hud.words.prestige.star % give.stars
 static func times(x: float) -> String: return Hud.words.prestige.times % Goals.count(x)
 static func more(g: Game) -> String: return Hud.words.prestige.more % Kit.cost(maxf(0.0, g.prestige_need() - g.rules.life))
 
@@ -28,9 +32,10 @@ func setup(g: Game, to: Panels) -> void:
 	if Phone.tall_: _stage_tall(g, give, next); return
 	# from the badge you have to the one you get
 	var stage := Stage.new(give.rank, game.can_prestige()); add_child(stage); var h := Kit.row(0); h.set_anchors_preset(Control.PRESET_FULL_RECT); stage.add_child(h)
-	h.add_child(Kit.gap(26)); h.add_child(_badge(g.rules.rank, 76.0, words.now if g.rules.rank > 0 else "", rank_name(g, g.rules.rank))); h.add_child(Kit.gap(16)); h.add_child(Way.new()); h.add_child(Kit.gap(14)); h.add_child(Badge.new(give.rank, big)); h.add_child(Kit.gap(24))
-	var v := Kit.col(2); v.size_flags_vertical = SIZE_SHRINK_CENTER; v.size_flags_horizontal = SIZE_EXPAND_FILL; h.add_child(v); h.add_child(Kit.gap(20)); v.add_child(Kit.text(words.rank % next.name, 34 if not Phone.on else 26, Pal.CREAM, "serif"))
-	v.add_child(Kit.text(times(give.times), 19, Pal.EMBER, "bold")); v.add_child(Kit.text(words.points % int(give.points), 16, Pal.CREAM, "bold")); v.add_child(Kit.gap(0, 7 if not Phone.on else 3)); v.add_child(Kit.text(words.new % next.title, 16, Pal.GOLD_L, "bold")); v.add_child(Kit.wrap(next.says, 15, Pal.MUTED))
+	h.add_child(Kit.gap(26)); h.add_child(_badge(g.rules.rank, 76.0, words.now if g.rules.rank > 0 else "", rank_name(g, g.rules.rank), g.rules.stars)); h.add_child(Kit.gap(16)); h.add_child(Way.new()); h.add_child(Kit.gap(14)); h.add_child(Badge.new(give.rank, big, give.stars)); h.add_child(Kit.gap(24))
+	var v := Kit.col(2); v.size_flags_vertical = SIZE_SHRINK_CENTER; v.size_flags_horizontal = SIZE_EXPAND_FILL; h.add_child(v); h.add_child(Kit.gap(20)); v.add_child(Kit.text(next_name(g, give), 34 if not Phone.on else 26, Pal.CREAM, "serif"))
+	v.add_child(Kit.text(times(give.times), 19, Pal.EMBER, "bold")); if give.points < 1: v.add_child(Kit.wrap(words.star_says, 15, Pal.MUTED))
+	else: v.add_child(Kit.text(words.points % int(give.points), 16, Pal.CREAM, "bold")); v.add_child(Kit.gap(0, 7 if not Phone.on else 3)); v.add_child(Kit.text(words.new % next.title, 16, Pal.GOLD_L, "bold")); v.add_child(Kit.wrap(next.says, 15, Pal.MUTED))
 	if int(give.rank) > g.rules.rank + 1: v.add_child(Kit.wrap(words.also % ", ".join(range(g.rules.rank + 1, int(give.rank)).map(func(n: int) -> String: return rank_(g, n).title)), 14, Pal.MUTED))
 	# what starts again, and what stays
 	var two := Kit.row(14); add_child(two)
@@ -43,21 +48,20 @@ func _stage_tall(g: Game, give: Dictionary, next: Dictionary) -> void:
 	var stage := Stage.new(give.rank, game.can_prestige()); stage.custom_minimum_size.y = 0; add_child(stage)
 	var sv := Kit.col(6); sv.size_flags_horizontal = SIZE_EXPAND_FILL; stage.add_child(Kit.pad(sv, 12, 8, 12, 8))
 	var badges := Kit.row(10); badges.alignment = BoxContainer.ALIGNMENT_CENTER; sv.add_child(badges)
-	badges.add_child(_badge(g.rules.rank, 56.0, words.now if g.rules.rank > 0 else "", rank_name(g, g.rules.rank))); badges.add_child(Way.new()); badges.add_child(Badge.new(give.rank, 92.0))
-	sv.add_child(PageBits.centred(Kit.text(words.rank % next.name, 24, Pal.CREAM, "serif")))
+	badges.add_child(_badge(g.rules.rank, 56.0, words.now if g.rules.rank > 0 else "", rank_name(g, g.rules.rank), g.rules.stars)); badges.add_child(Way.new()); badges.add_child(Badge.new(give.rank, 92.0, give.stars))
+	sv.add_child(PageBits.centred(Kit.text(next_name(g, give), 24, Pal.CREAM, "serif")))
 	sv.add_child(PageBits.centred(Kit.wrap(times(give.times), 16, Pal.EMBER, "bold")))
-	sv.add_child(PageBits.centred(Kit.wrap(words.points % int(give.points), 15, Pal.CREAM, "bold")))
-	sv.add_child(PageBits.centred(Kit.wrap(words.new % next.title, 15, Pal.GOLD_L, "bold")))
-	sv.add_child(PageBits.centred(Kit.wrap(next.says, 14, Pal.MUTED)))
+	if give.points < 1: sv.add_child(PageBits.centred(Kit.wrap(words.star_says, 14, Pal.MUTED)))
+	else: for q: Array in [[words.points % int(give.points), 15, Pal.CREAM, "bold"], [words.new % next.title, 15, Pal.GOLD_L, "bold"], [next.says, 14, Pal.MUTED, "sans"]]: sv.add_child(PageBits.centred(Kit.wrap(q[0], q[1], q[2], q[3])))
 	if int(give.rank) > g.rules.rank + 1: sv.add_child(PageBits.centred(Kit.wrap(words.also % ", ".join(range(g.rules.rank + 1, int(give.rank)).map(func(n: int) -> String: return rank_(g, n).title)), 14, Pal.MUTED)))
 	var two: BoxContainer = Kit.row(10) if panels.page.x >= 600.0 else Kit.col(8); add_child(two)
 	for q: Array in [[words.again, words.again_list, false], [words.stays, words.stays_list, true]]: two.add_child(_list(q[0], q[1], q[2]))
 	foot.add_theme_constant_override("separation", 8); add_child(foot); refresh(); panels.live.append(refresh)
 
 
-func _badge(n: int, z: float, above: String, below: String) -> Control:
+func _badge(n: int, z: float, above: String, below: String, stars := 0) -> Control:
 	var v := Kit.col(4); v.size_flags_vertical = SIZE_SHRINK_CENTER; v.custom_minimum_size.x = 96; if above != "": v.add_child(PageBits.centred(Kit.text(above, 14, Pal.MUTED)))
-	v.add_child(RankBadge.new(n, z)); v.add_child(PageBits.centred(Kit.text(below, 15, Pal.CREAM, "bold"))); return v
+	v.add_child(RankBadge.new(n, z, stars)); v.add_child(PageBits.centred(Kit.text(below, 15, Pal.CREAM, "bold"))); return v
 
 
 func _list(title: String, lines: Array, good: bool) -> Control:
@@ -70,7 +74,7 @@ func _list(title: String, lines: Array, good: bool) -> Control:
 
 ## Everyone has a last rank.
 func _top() -> void:
-	var v := Kit.col(6); v.add_child(Kit.gap(0, 6)); v.add_child(Badge.new(game.rules.rank, 158.0)); v.add_child(PageBits.centred(Kit.text(words.rank % rank_name(game, game.rules.rank), 34, Pal.CREAM, "serif"))); v.add_child(PageBits.centred(Kit.wrap(words.last, 16, Pal.MUTED))); add_child(v)
+	var v := Kit.col(6); v.add_child(Kit.gap(0, 6)); v.add_child(Badge.new(game.rules.rank, 158.0, game.rules.stars)); v.add_child(PageBits.centred(Kit.text(mine(game), 34, Pal.CREAM, "serif"))); v.add_child(PageBits.centred(Kit.wrap(words.last, 16, Pal.MUTED))); add_child(v)
 
 
 ## The foot: the button, or what is still missing. Built again only when that changes.
@@ -115,7 +119,7 @@ class Way extends Control:
 
 ## The large badge with soft rays behind it.
 class Badge extends Control:
-	func _init(r: int, z: float) -> void: custom_minimum_size = Vector2(z, z); size_flags_vertical = SIZE_SHRINK_CENTER; size_flags_horizontal = SIZE_SHRINK_CENTER; mouse_filter = MOUSE_FILTER_IGNORE; add_child(RankBadge.new(r, z))
+	func _init(r: int, z: float, s := 0) -> void: custom_minimum_size = Vector2(z, z); size_flags_vertical = SIZE_SHRINK_CENTER; size_flags_horizontal = SIZE_SHRINK_CENTER; mouse_filter = MOUSE_FILTER_IGNORE; add_child(RankBadge.new(r, z, s))
 	func _draw() -> void: PrestigePage.rays(self, size / 2, size.x * 0.95, 0.12, 0.15)
 static func rays(on: CanvasItem, m: Vector2, r: float, turn: float, a: float) -> void:
 	on.draw_texture_rect(Pal.glow_tex(), Rect2(m - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.80, 0.42, minf(1.0, a * 2.4)))
@@ -136,8 +140,8 @@ class Mine extends Button:
 	var badge := RankBadge.new(0, 42.0)
 	func _init() -> void: Hud._bare(self); focus_mode = FOCUS_NONE; custom_minimum_size = Vector2(44, 44); size = custom_minimum_size; badge.position = Vector2(1, 1); add_child(badge)
 	func put(g: Game) -> void:
-		var w: Dictionary = Hud.words.prestige; visible = g.prestige_shown(); badge.put(g.rules.rank); var need := g.prestige_need(); var s: String = w.go if g.can_prestige() else w.last if need < 0 else PrestigePage.more(g)
-		tooltip_text = "%s\n%s" % [PrestigePage.rank_name(g, g.rules.rank), s]
+		var w: Dictionary = Hud.words.prestige; visible = g.prestige_shown(); badge.put(g.rules.rank, g.rules.stars); var need := g.prestige_need(); var s: String = w.go if g.can_prestige() else w.last if need < 0 else PrestigePage.more(g)
+		tooltip_text = "%s\n%s" % [PrestigePage.mine(g), s]
 	func _draw() -> void: if is_hovered(): draw_style_box(Kit.flat(Color(1.0, 0.84, 0.84, 0.12), 8), Rect2(Vector2.ZERO, size))
 
 
@@ -145,8 +149,8 @@ class Mine extends Button:
 class Moment extends Control:
 	signal done
 	var t := 0.0; var motion := true; var rank := 1; var a := ""; var b := ""; var c := ""; var over := false; var badge: RankBadge; var bits: Array[Dictionary] = []; const LONG := 4.6
-	func _init(r: int, title: String, gives: String, unlock: String, moves: bool) -> void:
-		rank = r; a = title; b = gives; c = unlock; motion = moves; mouse_filter = MOUSE_FILTER_STOP; badge = RankBadge.new(r, 230.0); add_child(badge); badge.pivot_offset = Vector2(115, 115); if not motion: t = 1.4
+	func _init(r: int, title: String, gives: String, unlock: String, moves: bool, stars := 0) -> void:
+		rank = r; a = title; b = gives; c = unlock; motion = moves; mouse_filter = MOUSE_FILTER_STOP; badge = RankBadge.new(r, 230.0, stars); add_child(badge); badge.pivot_offset = Vector2(115, 115); if not motion: t = 1.4
 		for i in 60: var q := randf() * TAU; bits.append({v = Vector2.from_angle(q) * randf_range(120.0, 460.0), r = randf_range(1.5, 4.0), life = randf_range(0.9, 1.8), c = [Pal.GOLD_L, Pal.EMBER, Color.WHITE][i % 3]})
 	func _process(d: float) -> void:
 		t += minf(d, 0.05); badge.position = size / 2 - Vector2(115, 215); var u := clampf((t - 0.35) / 0.45, 0.0, 1.0); badge.scale = Vector2.ONE * (0.2 + 0.8 * u + 0.22 * sin(u * PI)) if motion else Vector2.ONE; badge.modulate.a = clampf((t - 0.35) / 0.2, 0.0, 1.0)

@@ -146,6 +146,7 @@ func _ready() -> void:
 		depths_page = load("res://ui/depths_page.gd")        # takes a moment to read, better now than on the first visit
 	Account.settings = game.settings; sound = Sound.new(); add_child(sound); sound.setup(game, "--offscreen" in args); big = not game.settings.strip; _window(); _build(); _apply(); arrived = _due(); if big: get_window().size_changed.connect(_sized); vista.set_road(game.road.size())
 	sound.hour = func() -> float: return vista.day.at if vista and vista.day and vista.day.on else -1.0
+	sound.place = _fighting
 	Platform.begin(get_tree()); Updater.begin(get_tree(), game.settings.updates); if Updater.one and not Updater.one.changed.is_connected(_update): Updater.one.changed.connect(_update)
 	if big and not inside: _front(); return
 	inside = true; if Account.owns(game.path): Account.one.play(game, slot)
@@ -664,6 +665,7 @@ func _fit_side() -> void:
 
 ## Go to a page. The town with the upgrades beside it is where you come back to.
 func _go(k: String) -> void:
+	if k == "class": panels.open(k); return
 	if k == "achieve":        # a tab of the page Goals
 		k = "goals"; GoalsPanel.tab = 4; if panels.visible and opener == k: for p: Node in panels.find_children("*", "", true, false): if p is GoalsPanel: (p as GoalsPanel).show_tab(4)
 	if not big: if not panels.visible or opener != k: _toggle(k)
@@ -675,6 +677,11 @@ func _go(k: String) -> void:
 	if opener == k and panels.visible: return
 	sound.say("page"); opener = k; _show_page(); _icons()
 func _close_page() -> void: if opener != "yard": sound.say("page"); opener = "yard"; _show_page(); _icons()
+## Where a fight is on the screen, for the music.
+func _fighting() -> String:
+	if front or panels == null or not panels.visible: return ""
+	if opener == "raid" and (game.feature("raid") as Raid).phase() == "fight": return "raid"
+	return "depths" if opener == "depths" and not game.feature("depths").run.is_empty() else ""
 ## Opens or closes the upgrades beside the town.
 func _shop(yes: bool) -> void: if bool(game.settings.shop) != yes: game.settings.shop = yes; sound.say("page"); _layout(true); _icons()
 
@@ -1293,7 +1300,7 @@ var milestone: Hud.Height
 var crown: PrestigePage.Moment
 func _crown(give: Dictionary) -> void:
 	if not big or crown: return
-	var w: Dictionary = Hud.words.prestige; crown = PrestigePage.Moment.new(int(give.rank), w.rank % PrestigePage.rank_name(game, give.rank), PrestigePage.times(give.times), w.new % PrestigePage.rank_(game, give.rank).title, game.settings.motion); add_child(crown); crown.set_anchors_and_offsets_preset(PRESET_FULL_RECT); crown.z_index = 20; sound.say("crown"); await crown.done; crown = null
+	var w: Dictionary = Hud.words.prestige; crown = PrestigePage.Moment.new(int(give.rank), w.rank % PrestigePage.rank_name(game, give.rank) if give.stars == 0 else w.star % give.stars, PrestigePage.times(give.times), w.new % PrestigePage.rank_(game, give.rank).title if give.points > 0 else "", game.settings.motion, give.stars); add_child(crown); crown.set_anchors_and_offsets_preset(PRESET_FULL_RECT); crown.z_index = 20; sound.say("crown"); await crown.done; crown = null
 
 
 ## Start again in the new shape, but only once everything is safely on disk.

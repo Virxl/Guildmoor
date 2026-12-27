@@ -23,7 +23,7 @@
 	"runs": "Loot runs",
 	"left": "%d left",
 	"new_pays": "All floors give loot",
-	"begin": "Start at floor 1",
+	"begin": "Start at floor %d",
 	"new_best": "New best: floor %d",
 	"cleared": "%d floors cleared",
 	"brought": "Loot: %s",
