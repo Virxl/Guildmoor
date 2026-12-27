@@ -32,7 +32,8 @@ var ask: Ask                         # "Melt 12 old items?"
 const SAYS := 34.0
 var place: Label                     # upright: what the list below shows
 var least_y := 0.0                   # upright: where the list begins without the sentence
-var next: GearSets.Next              # upright: which boss opens something next
+const GearGoal = preload("res://ui/gear_goal.gd")
+var goal: GearGoal
 var sets: Array[GearSets.Set] = []
 var to_sets: Button
 
@@ -49,6 +50,7 @@ func setup(a: Armory, p: Panels) -> void:
 	for i in Armory.places.size(): var t := Tab.new(self, Armory.data.slots[i]); top.add_child(t); t.position = Vector2(l + 14.0 + i * (w + 6.0), 0).round(); t.size = Vector2(floorf(w), Phone.tall(42.0)); t.pressed.connect(look_at_place.bind(t.slot_, true)); tabs.append(t)
 	roll.position = Vector2(l + 14.0 - 6.0, 42 + GAP - 6.0); roll.size = Vector2(wide + 12.0 + 14.0, top.custom_minimum_size.y - 42 - GAP + 6.0); sheet.mouse_filter = MOUSE_FILTER_PASS; roll.add_child(sheet); p._thin_bar(roll.get_v_scroll_bar()); top.add_child(roll); roll.motion = game.settings.motion
 	says = Kit.text(Phone.word(ui.improve_new), 15, Pal.GOLD_L, "bold"); says.position = Vector2(l + 14.0, 42.0 + GAP - 2.0); says.size = Vector2(wide, SAYS - 6.0); says.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; says.clip_text = true; top.add_child(says); while says.get_theme_font_size("font_size") > 12 and says.get_minimum_size().x > 0 and Kit.sans(true).get_string_size(says.text, HORIZONTAL_ALIGNMENT_LEFT, -1, says.get_theme_font_size("font_size")).x > wide: says.add_theme_font_size_override("font_size", says.get_theme_font_size("font_size") - 1)
+	goal = GearGoal.new(self); top.add_child(goal); goal.position = Vector2(l + 14, 42 + GAP); goal.size.x = wide
 	sky.size = room; top.add_child(sky); add_child(_stock()); look_at_place(slot); refresh(); p.live.append(refresh)
 
 
@@ -60,7 +62,7 @@ func _setup_tall(p: Panels) -> void:
 	var have := Kit.button(ui.materials, "soft", 14); have.pressed.connect(_materials); melt = Kit.button(ui.melt_short, "soft", 14); melt.name = "melt"; melt.pressed.connect(ask_melt); melt.visible = false; var x := room.x
 	to_sets = Kit.button(ui.sets, "soft", 14); to_sets.name = "Sets"; to_sets.pressed.connect(func() -> void: panels.wants.emit("sound", "tick"); show_sets())
 	for b: Button in [have, melt, to_sets]: top.add_child(b); b.size = Vector2(b.get_minimum_size().x + 6.0, 44); x -= b.size.x; b.position = Vector2(x, y).round(); x -= 8.0
-	least_y = y + 52.0; says = Kit.wrap(Phone.word(ui.improve_new), 14, Pal.GOLD_L, "bold"); says.position = Vector2(2, least_y - 2.0); says.size = Vector2(room.x - 4.0, 38); top.add_child(says); says.visible = false; next = GearSets.Next.new(self); top.add_child(next); next.position = Vector2(0, least_y - 2.0); next.size = Vector2(room.x, 62)
+	least_y = y + 52.0; says = Kit.wrap(Phone.word(ui.improve_new), 14, Pal.GOLD_L, "bold"); says.position = Vector2(2, least_y - 2.0); says.size = Vector2(room.x - 4.0, 38); top.add_child(says); says.visible = false; goal = GearGoal.new(self); top.add_child(goal); goal.position = Vector2(0, least_y - 2.0); goal.size.x = room.x
 	roll.position = Vector2(-6.0, least_y - 6.0); roll.size = Vector2(room.x + 18.0, room.y - least_y + 6.0); sheet.mouse_filter = MOUSE_FILTER_PASS; roll.add_child(sheet); p._thin_bar(roll.get_v_scroll_bar()); top.add_child(roll); roll.motion = game.settings.motion
 	sky.size = room; top.add_child(sky); if by_set: show_sets()
 	else: look_at_place(slot)
@@ -71,10 +73,15 @@ func show_sets() -> void:
 	cards.clear(); place.text = ui.sets; for t in range(1, Armory.data.tiers.size() + 1): var c := GearSets.Set.new(self, t); sheet.add_child(c); sets.append(c)
 	refresh(); _to_next.call_deferred()
 ## The list of its place, with this item in view.
+func track(id_: String) -> void:
+	game.touch(); arm.set_goal(id_); panels.wants.emit("sound", "tick"); refresh()
 func show_piece(x: Dictionary) -> void: panels.wants.emit("sound", "tick"); game.touch(); _at = x.id; look_at_place(x.slot)
 var _at := ""
 func _fit_tall() -> void:
-	var on := arm.improving() and arm.plus.is_empty() and not by_set; to_sets.visible = not by_set; melt.visible = not arm.old_items().is_empty(); next.refresh(); next.visible = by_set and not next.x.is_empty(); var y := least_y - 6.0 + (44.0 if on else 70.0 if next.visible else 0.0)
+	var on := arm.improving() and arm.plus.is_empty() and not by_set; to_sets.visible = not by_set; melt.visible = not arm.old_items().is_empty(); goal.refresh()
+	var add := goal.size.y + 8 if goal.visible else 0.0
+	says.position.y = least_y - 2.0 + add
+	var y := least_y - 6.0 + add + (44.0 if on else 0.0)
 	to_sets.position.x = (melt.position.x if melt.visible else melt.position.x + melt.size.x + 8.0) - to_sets.size.x - 8.0
 	if says.visible != on or roll.position.y != y: says.visible = on; roll.position.y = y; roll.size.y = room.y - y
 ## One under the other, or two beside each other on a tablet. A line is taller while it asks for much.
@@ -108,7 +115,10 @@ func _stock() -> Control:
 ## The sentence and the button for old items take their room only while they are there.
 func _fit() -> void:
 	if Phone.tall_: _fit_tall(); return
-	var on := arm.improving() and arm.plus.is_empty(); var y := 42.0 + GAP - 6.0 + (SAYS if on else 0.0)
+	goal.refresh()
+	var add := goal.size.y + 8 if goal.visible else 0.0
+	says.position.y = 42.0 + GAP - 2.0 + add
+	var on := arm.improving() and arm.plus.is_empty(); var y := 42.0 + GAP - 6.0 + add + (SAYS if on else 0.0)
 	if says.visible != on or roll.position.y != y: says.visible = on; roll.position.y = y; roll.size.y = room.y - STOCK - GAP - y
 	var k := [arm.own.size(), arm.gone.size(), arm.worn.values(), (game.feature("collection") as Collection).have.size()]; if k == _old: return
 	_old = k; on = not arm.old_items().is_empty(); if on == melt.visible: return
@@ -135,7 +145,7 @@ func look_at_place(s: String, clicked := false) -> void:
 		for x: Dictionary in list: var c := Line.new(self, x); sheet.add_child(c); c.pressed.connect(press.bind(c)); cards.append(c)
 		refresh(); _to_next.call_deferred(); return
 	for i in list.size(): var c := Card.new(self, list[i]); sheet.add_child(c); c.pressed.connect(press.bind(c)); cards.append(c)
-	if cards.any(func(c: Card) -> bool: return c.stats().size() > 2): tall = maxf(tall, 234.0)        # three lines of what it gives, a name on two lines and a bar
+	tall = maxf(tall, 328.0 if s in ["ring", "amulet"] else 294.0)        # three lines of what it gives, a name on two lines and a bar
 	for i in list.size():
 		var c := cards[i]; c.position = Vector2(6.0 + (i % cols) * (w + GAP), 6.0 + i / cols * (tall + GAP)).round(); c.size = Vector2(floorf(w), tall)
 	sheet.custom_minimum_size = Vector2(wide + 12.0, rows * (tall + GAP) - GAP + 8.0); refresh(); _to_next.call_deferred()
@@ -366,7 +376,12 @@ class Card extends Button:
 	var plus := 0                    # how often it was improved, or how often it would be if you got it now
 	var asks := {}                   # the materials it takes
 	var up := false                  # better than what you wear, so it is worth the bright gold
+	var track := Kit.button("Set as goal", "soft", 14)
+	var set_line := ""
+	var set_color := Pal.MUTED
 	func _init(p: GearPage, x: Dictionary) -> void:
+		add_child(track); track.pressed.connect(func() -> void: page.track("" if page.arm.goal == item.id else item.id))
+		resized.connect(_place_track)
 		page = p; item = x; name = "gear_" + str(x.id); set_process(false); for n in ["normal", "hover", "pressed", "focus"]: add_theme_stylebox_override(n, StyleBoxEmpty.new())
 		for q: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]: q.connect(queue_redraw)
 		for q: Signal in [mouse_entered, focus_entered]: q.connect(func() -> void: page.doll.try_on(item))
@@ -376,7 +391,7 @@ class Card extends Button:
 		state = "worn" if w == id else "gone" if a.gone.has(id) else "wear" if a.owned(id) else "drop" if int(item.boss) >= 0 else "need" if not a.has_materials(id) else "craft" if a.can_craft(id) else "wait"
 		plus = a.level(id) if a.owned(id) else a.starts(id); asks = item.needs; imp = ""; first = not a.upgrade_in(item.slot)
 		if state == "worn" and a.improving(): asks = a.step_needs(id); imp = "top" if asks.is_empty() else "need" if not a.step_missing(id).is_empty() else "go" if a.can_improve(id) else "wait"
-		var k := [state, up, w, imp, first, plus, a.level(w)]
+		var k := [state, up, w, imp, first, plus, a.level(w), a.worn.values(), a.goal]
 		if imp in ["go", "wait"]: k.append(Kit.cost(a.step_price(id))); k.append(int(clampf(page.game.rules.bank / a.step_price(id), 0.0, 1.0) * 60.0))
 		if imp == "need": for m: String in asks: k.append(mini(a.count(m), int(asks[m]))); k.append(a.opened(m))
 		match state:
@@ -384,7 +399,19 @@ class Card extends Button:
 			"need": for m: String in item.needs: k.append(mini(a.count(m), int(item.needs[m]))); k.append(a.found_material(m)); k.append(a.opened(m))
 			"craft", "wait": k.append(Kit.cost(a.price(id))); k.append(int(clampf(page.game.rules.bank / a.price(id), 0.0, 1.0) * 60.0))
 		if k == key: return
+		track.visible = not a.owned(id); track.text = "Clear goal" if a.goal == id else "Set as goal"
+		_place_track()
+		set_line = ""
+		if state not in ["gone", "worn"]:
+			var diff := a.change(id); var parts := []
+			if diff.set_income: parts.append(Armory.ui.income % (Armory.signed(diff.set_income) + "%"))
+			if diff.set_points: parts.append(Armory.ui.all % Armory.signed(diff.set_points))
+			if not parts.is_empty():
+				set_line = "Set  " + "  ".join(parts); set_color = ShopCard.GAIN if diff.set_income + diff.set_points > 0 else LOSS
 		key = k; tooltip_text = GearPage.tip(a, item); mouse_default_cursor_shape = CURSOR_POINTING_HAND if state in ["craft", "wear"] or imp == "go" else CURSOR_ARROW; queue_redraw()
+	func _place_track() -> void:
+		track.size = Vector2(124 if Phone.tall_ else maxf(110, size.x - 16), 46)
+		track.position = Vector2(size.x - 134, 67) if Phone.tall_ else Vector2(8, size.y - 53)
 	## What the next step adds in a few words, for the moment it happens.
 	func gain() -> String: var l := Armory.lines(GearPage.more_of(page.arm, item.id)); return l[0][0] if not l.is_empty() else ""
 	func shake() -> void: if page.game.settings.motion and no <= 0.0: home = position.x; no = 1.0; set_process(true)
@@ -398,7 +425,7 @@ class Card extends Button:
 	const FOOT := 32.0
 	## What it gives: [[the number, what of, how much more or less than what you wear]].
 	func stats() -> Array:
-		var a := page.arm; var u := page.ui; var out := []; var better: bool = imp not in ["", "top"]; var now_ := a.as_worn(item.id); var c := GearPage.more_of(a, item.id) if better else a.change(item.id); var free: bool = not better and (state in ["worn", "gone"] or a.worn_id(item.slot) == ""); var p: Array = now_.points; var d: Array = c.points; var word := func(s: String) -> String: return s.replace("%s", "").strip_edges()
+		var a := page.arm; var u := page.ui; var out := []; var better: bool = imp not in ["", "top"]; var now_ := a.as_worn(item.id); var c := GearPage.more_of(a, item.id) if better else a.item_change(item.id); var free: bool = not better and (state in ["worn", "gone"] or a.worn_id(item.slot) == ""); var p: Array = now_.points; var d: Array = c.points; var word := func(s: String) -> String: return s.replace("%s", "").strip_edges()
 		var alike: bool = p[0] == p[1] and p[1] == p[2] and d[0] == d[1] and d[1] == d[2]
 		if alike and (p[0] != 0 or d[0] != 0): out.append([Armory.signed(p[0]) if p[0] != 0 else "", word.call(u.all), 0 if free else int(d[0]), ""])
 		if not alike: for i in 3: if p[i] != 0 or d[i] != 0: out.append([Armory.signed(p[i]) if p[i] != 0 else "", u.bars[i], 0 if free else int(d[i]), ""])
@@ -411,6 +438,8 @@ class Card extends Button:
 		s.thick = 2 if state == "worn" else 1; draw_style_box(s, Rect2(Vector2.ZERO, z)); if has_focus(true): var f := Kit.flat(Color(0, 0, 0, 0), 9, Pal.CREAM); f.draw_center = false; f.set_border_width_all(2); f.set_expand_margin_all(3); draw_style_box(f, Rect2(Vector2.ZERO, z))
 		var full_name: String = GearPage.called(a, item) if a.owned(item.id) else item.name
 		# the picture, in the light of its tier. It is as tall as the longest card of this place leaves it, so all are alike
+		z.y -= (52 if track.visible else 0) + (42 if set_line != "" else 0)
+		if set_line != "": draw_multiline_string(Kit.sans(true), Vector2(4, z.y + 15), set_line, mid, z.x - 8, 14, 2, set_color)
 		var tall := z.y >= 300.0; var ns := 17 if tall else 15; var set_: bool = item.kind == Armory.SET; var need := 52.0 if set_ else 32.0; var stage := Rect2(s.thick, 1.0, z.x - s.thick * 2.0, clampf(z.y - FOOT - need - (54.0 if set_ else 94.0), 58.0, z.y * 0.50)); _stage(stage, tier, known)
 		var y := stage.end.y + ns + 5.0; for l: String in _split(full_name, ns, in_): draw_string(bold, Vector2(PAD, y), l, mid, in_, ns, Pal.MUTED if not known else Pal.GOLD_L if state == "worn" and plus > 0 else Pal.CREAM); y += ns + 3.0
 		var foot := Rect2(8.0, z.y - FOOT - 7.0, z.x - 16.0, FOOT); var low := foot.position.y
@@ -491,7 +520,12 @@ class Line extends Card:
 	func _long() -> float:
 		var out := 0.0; for q: Array in _list(): out += 32.0 + float(q[3])
 		return out
-	func high() -> float: return 114.0 + (32.0 if _low() else 0.0)
+	func _many() -> bool:
+		var total := 0.0
+		for q: Array in stats(): total += _wide(q, 16) + 16
+		return total > size.x - 132
+	func high() -> float:
+		return 114.0 + (42.0 if track.visible else 0.0) + (32.0 if _low() else 0.0) + (24.0 if set_line != "" else 0.0) + (24.0 if _many() else 0.0)
 	func _list() -> Array:
 		var out := []; for m: String in asks: var of := int(asks[m]); var ok := page.arm.count(m) >= of; var t := str(of) if ok else "%d/%d" % [mini(page.arm.count(m), of), of]; out.append([m, t, ok, Kit.sans(true).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x])
 		return out
@@ -504,17 +538,20 @@ class Line extends Card:
 		var rows: Array = Card._split(full_name, 16, w); var one: bool = bold.get_string_size(full_name, left, -1, 14).x <= w
 		if plain and rows.size() > 1: for i in 2: draw_string(bold, Vector2(x, 37.0 + 20.0 * i), Kit.cut(rows[i], w, 16, true), left, -1, 16, c)
 		else: draw_string(bold, Vector2(x, 49.0 if plain else 29.0), Kit.cut(full_name, w, 14 if rows.size() > 1 else 16, true) if not one or rows.size() > 1 else full_name, left, -1, 14 if rows.size() > 1 else 16, c)
-		if _asks(): _take(Rect2(12, 80, z.x - 24, 28) if low else Rect2(x, 43, w, 30), known)
+		if _asks(): _take(Rect2(12, 119 if track.visible else 80, z.x - 24, 28) if low else Rect2(x, 43, w, 30), known)
 		elif state == "drop" and known: var q := a.sure(item.boss); draw_string(Kit.sans(), Vector2(x, 52), page.ui.sure % [q.now, q.of], left, -1, 14, Pal.MUTED); PageBits.bar(self, Rect2(x, 61, w, 8), float(q.now) / q.of, Color("7da6ec"))
-		var y := z.y - 15.0; var t: String = (page.ui.worn + "  ·  " if state == "worn" else "") + page.ui.tier % item.tier; if plus > 0 and not a.owned(item.id): t = page.ui.starts % plus
+		var y := z.y - 15.0
+		if set_line != "":
+			draw_string(bold, Vector2(14, y), set_line, left, z.x - 28, 14, set_color); y -= 24
+		var t: String = (page.ui.worn + "  ·  " if state == "worn" else "") + page.ui.tier % item.tier; if plus > 0 and not a.owned(item.id): t = page.ui.starts % plus
 		var tw := bold.get_string_size(t, left, -1, 14).x; draw_string(bold, Vector2(z.x - 12.0 - tw, y), t, left, -1, 14, Pal.GOLD_L if state == "worn" else tier.lerp(Pal.CREAM, 0.45) if known else Pal.FAINT); x = 14.0; var most := z.x - 26.0 - tw; var list := stats(); var gap := 16.0; var sum := 0.0; for q: Array in list: sum += _wide(q, 16) + gap
-		if sum > most + gap: list = list.slice(0, 2)
+		if _many(): y -= 24.0
 		for q: Array in list:
 			if q[0] != "": draw_string(bold, Vector2(x, y), q[0], left, -1, 16, Pal.CREAM if known else Pal.MUTED); x += bold.get_string_size(q[0], left, -1, 16).x + 5.0
 			draw_string(Kit.sans(), Vector2(x, y), q[1], left, -1, 14, Pal.MUTED if known else Pal.FAINT); x += Kit.sans().get_string_size(q[1], left, -1, 14).x + 7.0
 			if q[2] != 0: var g := (ShopCard.GAIN if q[2] > 0 else LOSS) if known else Pal.FAINT; var d := -1.0 if q[2] > 0 else 1.0; draw_colored_polygon(PackedVector2Array([Vector2(x, y - 5 - 3.6 * d), Vector2(x + 9, y - 5 - 3.6 * d), Vector2(x + 4.5, y - 5 + 4.4 * d)]), g); draw_string(bold, Vector2(x + 12, y), _more(q), left, -1, 15, g); x += 12.0 + bold.get_string_size(_more(q), left, -1, 15).x
 			x += gap
-		_do(Rect2(z.x - SIDE - 10.0, 17.0, SIDE, 52.0), known)
+		_do(Rect2(z.x - SIDE - 10.0, 9.0 if track.visible else 17.0, SIDE, 52.0), known)
 	## The materials it takes, one after the other.
 	func _take(r: Rect2, known: bool) -> void:
 		var x := r.position.x; for q: Array in _list():

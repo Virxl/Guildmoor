@@ -60,7 +60,9 @@ func _upright(room: Vector2, n: int, fresh: bool) -> void:
 	var title: String = raid.game.week_info(n).tower
 	if raid.state().raid_level() > 1: title += "  ·  " + raid.words.fight.level % raid.state().raid_level()
 	view = FightView.new()
-	view.setup(raid.fighter(), {}, {name = title, moves = ["attack", "guard", "skill"] if raid.skills() else ["attack", "guard"], raid = raid, hero = hero, middle = mid}, raid.game.settings.motion)
+	var depths := raid.game.feature("depths")
+	view.setup(raid.fighter(), {}, {name = title, moves = ["attack", "guard", "skill"] if raid.skills() else ["attack", "guard"], raid = raid, hero = hero, middle = mid, speed = depths.speed}, raid.game.settings.motion)
+	view.speed_changed.connect(depths.set_speed)
 	view.move.connect(_turn); host.add_child(view)
 	if wide: scroll.size_flags_horizontal = SIZE_EXPAND_FILL; host.add_child(scroll)
 	_live(true); panels.live.append(_live)

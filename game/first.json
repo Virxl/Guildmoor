@@ -91,16 +91,16 @@
 		{
 			"id": "pick",
 			"title": "Buy a better lockpick",
-			"help": "Click the Lockpick card in Upgrades. Clicks then pay more."
+			"help": "Click Lockpick to earn more per click."
 		},
 		{
 			"id": "pick5",
-			"title": "Get the Treasure chest to level 5",
-			"help": "Click its card in Upgrades. It earns gold by itself."
+			"title": "Treasure chest to level 5",
+			"help": "Click Treasure chest. It earns gold on its own."
 		},
 		{
 			"id": "cart",
-			"title": "Open your second business",
+			"title": "Open the Farm",
 			"help": "Click the Farm card in Upgrades."
 		},
 		{
@@ -111,7 +111,7 @@
 		{
 			"id": "shift",
 			"title": "Do a quest",
-			"help": "Click the Quest button to get 3 minutes of income."
+			"help": "Click Quest for 3 minutes of income."
 		},
 		{
 			"id": "bakery",
@@ -120,28 +120,28 @@
 		},
 		{
 			"id": "many",
-			"title": "Buy 25 upgrades",
+			"title": "Unlock Goals",
 			"help": ""
 		},
 		{
 			"id": "collect",
 			"title": "Collect your first reward",
-			"help": "You finished a goal. Click the gold button below the town."
+			"help": "Click Collect beside the chest."
 		},
 		{
 			"id": "guild",
 			"title": "Join or create a guild",
-			"help": "You can create your own, even alone."
+			"help": "Open Guild. You can start one alone."
 		},
 		{
 			"id": "raid",
 			"title": "Start your first raid",
-			"help": "Click here and pick the {boss}."
+			"help": "Choose the {boss} in Raid."
 		},
 		{
 			"id": "supply",
 			"title": "Gather supplies",
-			"help": "Click Bring over the boss until all three are full."
+			"help": "Click Bring above the boss."
 		},
 		{
 			"id": "train",
@@ -151,24 +151,24 @@
 		{
 			"id": "fight",
 			"title": "Beat the {boss}",
-			"help": "Click Attack over the boss until its health is gone."
+			"help": "Click Attack above the boss."
 		},
 		{
 			"id": "gear",
-			"title": "Craft your first equipment",
-			"help": "Click here and craft one item. It makes you stronger on raids."
+			"title": "Make your first item",
+			"help": "Open Equipment and choose Craft."
 		},
 		{
 			"id": "next",
 			"title": "Start the next raid",
-			"help": "Click here and pick the {boss}. A raid can take a few days."
+			"help": "Choose the {boss} in Raid."
 		}
 	],
 	"prestige": {
 		"id": "prestige",
 		"title": "Reach your first rank",
 		"again": "Reach the next rank",
-		"help": "Click here. You start the town again and earn %s times as much."
+		"help": "Prestige resets the town for %sx income."
 	},
 	"cards": [
 		"Your town opens the chests it finds. Earns gold by itself.",

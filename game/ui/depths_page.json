@@ -45,6 +45,13 @@
 	"sure": "Really end?",
 	"in_bag": "Found so far: %s",
 	"go_on": "You can leave any time and carry on later.",
+	"stop": {
+		"room": "Auto paused. Choose a room.",
+		"relic": "Auto paused. Choose a relic.",
+		"guardian": "Auto paused. A guardian is ahead.",
+		"new": "Auto paused. This floor is new to this climb.",
+		"low": "Auto paused. Health is below 35%."
+	},
 	"found_mat": "Floor %d cleared: +%d %s",
 	"found_gold": "Floor %d cleared: +%s",
 	"you": "You",

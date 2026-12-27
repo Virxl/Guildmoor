@@ -29,6 +29,7 @@ var own := {}                            # id: true. What was melted stays in he
 var gone := {}                           # id: true, what was melted
 var plus := {}                           # id: how often it was improved, 1 to TOP
 var worn := {}                           # place: id
+var goal := ""                           # one item to work towards, including boss drops
 var have := {}                           # material: how many
 var found := {}                          # material: true, once you have had one
 var wins: Array[int] = []                # how often you had a part in beating each boss since there is equipment
@@ -72,14 +73,16 @@ static func in_place(slot: String, kind := "") -> Array: return all.filter(func(
 func id() -> String: return "armory"
 func _init() -> void: rng.randomize()
 func reset() -> void:
+	goal = ""
 	own.clear(); gone.clear(); plus.clear(); worn.clear(); have.clear(); found.clear(); far = 0; wins.resize(bosses()); wins.fill(0); dry.resize(bosses()); dry.fill(0); helmet = true
 	for s: String in places: worn[s] = ""
 	for m: String in mats: have[m] = 0
 	_add_up()
-func to_dict() -> Dictionary: return {own = own.keys(), gone = gone.keys(), plus = plus, worn = worn, have = have, found = found.keys(), wins = wins, dry = dry, far = far, helmet = helmet}
+func to_dict() -> Dictionary: return {own = own.keys(), gone = gone.keys(), plus = plus, worn = worn, have = have, found = found.keys(), wins = wins, dry = dry, far = far, helmet = helmet, goal = goal}
 func from_dict(d: Dictionary) -> void:
 	reset(); far = clampi(int(Game._n(d, "far", 0.0)), 0, Rules.STATIONS - 1)
 	if d.get("own") is Array: for x: Variant in d.own: if x is String and by_id.has(x): own[x] = true
+	if d.get("goal") is String: set_goal(d.goal)
 	if d.get("found") is Array: for x: Variant in d.found: if x is String and mats.has(x): found[x] = true
 	if d.get("have") is Dictionary: for m: String in mats: have[m] = int(clampf(Game._n(d.have, m, 0.0), 0.0, float(MOST))); if have[m] > 0: found[m] = true
 	if d.get("worn") is Dictionary: for s: String in places: var x: Variant = d.worn.get(s); if x is String and own.has(x) and by_id[x].slot == s: worn[s] = x
@@ -115,7 +118,15 @@ func set_of(n: int) -> int:
 	for t in range(data.tiers.size(), 0, -1): if pieces(t) >= n: return t
 	return 0
 ## What the sets add now: {income: percent, points: for each of the three}.
-func set_bonus() -> Dictionary: var a := set_of(4); var b := set_of(6); return {income = int(data.tiers[a - 1].four) if a > 0 else 0, points = int(data.tiers[b - 1].six) if b > 0 else 0}
+func set_bonus(try_on := "") -> Dictionary:
+	# The fourth and sixth highest tiers are the best active sets. Count the
+	# replacement in its own slot without changing the player's equipment.
+	var tiers: Array[int] = []
+	for s: String in places:
+		var item: String = try_on if try_on != "" and by_id[try_on].slot == s else worn[s]
+		tiers.append(int(by_id[item].tier) if item != "" else 0)
+	tiers.sort()
+	return {income = int(data.tiers[tiers[2] - 1].four) if tiers[2] else 0, points = int(data.tiers[tiers[0] - 1].six) if tiers[0] else 0}
 ## The boss that opens half a set, -1 for leather and iron. side is 0 for weapon, armor and ring, 1 for the rest.
 static func half_boss(tier: int, side: int) -> int: return int(data.tiers[tier - 1].boss[side]) if data.tiers[tier - 1].has("boss") else -1
 static func side_of(slot: String) -> int: return int(data.lines.filter(func(l: Dictionary) -> bool: return l.slot == slot)[0].side)
@@ -168,6 +179,13 @@ func gear() -> Dictionary:
 func show_helmet(on: bool) -> void: helmet = on; Outfit.tell(gear())
 ## What changes if you wear it now: {points = [attack, magic, defense], income, quests, clicks}, each more or less than with what you wear.
 func change(id_: String) -> Dictionary:
+	var out := item_change(id_); var before := set_bonus(); var after := set_bonus(id_)
+	out.set_income = after.income - before.income; out.set_points = after.points - before.points
+	out.income += out.set_income
+	for i in 3: out.points[i] += out.set_points
+	return out
+## Shown alongside the separate set change on a card.
+func item_change(id_: String) -> Dictionary:
 	var x := as_worn(id_); var w: String = worn[x.slot]; var y: Dictionary = as_worn(w) if w != "" else {}; var out := {points = [0, 0, 0]}
 	for i in 3: out.points[i] = int(x.points[i]) - (int(y.points[i]) if w != "" else 0)
 	for b in BONUS: out[b] = int(x[b]) - (int(y[b]) if w != "" else 0)
@@ -175,6 +193,27 @@ func change(id_: String) -> Dictionary:
 
 
 # ---- crafting
+
+func set_goal(id_: String) -> void:
+	if id_ == "" or (by_id.has(id_) and not owned(id_)): goal = id_
+
+## Ready recipes first, then the fewest missing materials, then the least gold.
+## A whole drop still takes a raid. Prefer one from a boss already beaten.
+func closest() -> String:
+	var best_id := ""; var best_score := INF; var cost := INF
+	for x: Dictionary in all:
+		if owned(x.id): continue
+		var score := 0.0; var gold := 0.0
+		if crafted(x.id):
+			gold = price(x.id)
+			for m: String in x.needs: score += maxi(0, int(x.needs[m]) - count(m))
+			if score > 0 and not unlocked(x.id): score += 1000
+			if score == 0 and gold > game.rules.bank: score = 0.5
+		else:
+			score = 100.0 + int(x.boss) if beaten(x.boss) else 2000.0 + int(x.boss)
+		if score < best_score or (score == best_score and gold < cost):
+			best_id = x.id; best_score = score; cost = gold
+	return best_id
 
 func crafted(id_: String) -> bool: return not by_id[id_].needs.is_empty()
 ## Minutes of your best income, so that a price always means something.
@@ -190,6 +229,7 @@ func craft(id_: String) -> bool:
 	_gain(id_); return true
 func _gain(id_: String) -> void:
 	if own.has(id_): return
+	if goal == id_: goal = ""
 	var put_on := better(id_); var n := starts(id_); own[id_] = true; if n > 0: plus[id_] = n
 	if put_on: wear(id_)
 	got.emit(id_)

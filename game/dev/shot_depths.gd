@@ -1,5 +1,5 @@
 extends Control
-## The page The Depths in all its states: shot_depths.tscn -- --offscreen --save=user://shot_depths.json --phone --window=1080x2400 --dpi=420 [show=new,fresh,climb,fight,guardian,room,relic,fell,challenges,upgrades,journal]. Writes user://depths_*.png
+## The page The Depths in all its states: shot_depths.tscn -- --offscreen --save=user://shot_depths.json --phone --window=1080x2400 --dpi=420 [show=new,fresh,climb,fight,shield,stopped,guardian,room,relic,fell,challenges,upgrades,journal]. Writes user://depths_*.png
 func wait(s: float) -> void: await get_tree().create_timer(s).timeout
 func snap(n: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("user://depths_%s.png" % n); print("SHOT ", n)
 func _ready() -> void:
@@ -11,12 +11,24 @@ func _ready() -> void:
 		if s != "new" and d.record == 0: _far(d, 34)
 		if s == "fresh": d.best = 0; d.paid = []; d.pending = {}
 		page.tab = s if s in ["challenges", "upgrades", "journal"] else "climb"; d.last = {}
-		if s in ["fight", "guardian", "room", "relic", "fell"] and d.run.is_empty(): d.begin(1)
-		if s in ["fight", "guardian", "room", "relic", "fell"]: _at(d, {fight = 23, guardian = 30, room = 25, relic = 21, fell = 36}[s], s == "relic", 0 if s != "guardian" else 5)
-		if s == "fell": while not d.run.is_empty(): d.act("attack"); if d.run.get("stage", "") != "fight" and not d.run.is_empty(): d.finish("Fell on floor %d" % d.run.at)
-		if not s in ["fight", "guardian", "room", "relic"] and not d.run.is_empty(): d.finish()
+		var floors := {fight = 30, shield = 20, guardian = 30, room = 25, relic = 31, stopped = 29, fell = 50}
+		if s in floors:
+			if d.run.is_empty(): d.begin()
+			d.run.hp = 0.84; d.run.most = 1.0; d.run.rested = d.guild().now(); d.run.note = ""
+			if s == "relic": d.record = 90; d.run.seed = "solo/18"
+			_at(d, floors[s], s == "relic", int(s == "guardian"))
+			if s == "fight": d.act("guard"); d.act("magic")
+			if s == "shield": d.act("attack")
+			if s == "stopped": d.speed = 3; d.fight().it.hp = 1
+			if s == "fell":
+				var b: Fight = d.fight(); b.turn = 2; b.it.rage = 1
+				b.you.hp = roundf(b.plan().n * 0.8); d.act("attack")
+		elif not d.run.is_empty(): d.finish()
 		if s in ["climb", "new"]: d.last = {}
 		main._go("yard"); await wait(0.2); main._go("depths"); await wait(0.9); for t: Toasts.Toast in main.toasts.all: t.visible = false
+		if s == "stopped":
+			var view: FightView = main.panels.find_child("Fight", true, false)
+			view.toggle.pressed.emit(); await wait(0.8)
 		await snap(s)
 	get_tree().quit()
 func _far(d: Variant, floor_: int) -> void:

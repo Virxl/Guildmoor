@@ -29,6 +29,7 @@ var you := {}                        # hp, most, power: [attack, magic, defense]
 var it := {}                         # kind, hp, most, power, blow, weak, shield, rage
 var seed := ""
 var turn := 0
+var relics := {}                     # effects supplied by The Depths, never by the save
 
 
 ## You, from your three strengths. share is how much of your health you begin with, more is what relics and upgrades add to it: 0.1 is a tenth.
@@ -50,11 +51,15 @@ func can(move: String) -> bool: return on() and move in MOVES and (move != "skil
 ## What a move does to it now, without luck. For a guard it is what strikes back.
 func damage(move: String) -> float:
 	var w: Array = GuildState.num.weak[it.weak]; var p: Array = you.power
+	var boost := 1.0
+	if you.hp == you.most: boost += float(relics.get("sun", 0))
+	if move == "magic" and it.shield: boost += float(relics.get("shard", 0))
+	if you.get("chain", 0) == 2 and you.repeated == move: boost += float(relics.get("echo", 0))
 	match move:
-		"attack": return p[0] * float(w[0]) * (SHIELD if it.shield else 1.0)
-		"magic": return p[1] * float(w[1]) * 0.94
-		"guard": return p[2] * float(w[2]) * COUNTER if plan().what in ["hit", "heavy", "venom"] else p[2] * float(w[2]) * 0.8
-		"skill": return p[you.role] * float(w[you.role]) * SKILL[you.role]
+		"attack": return p[0] * float(w[0]) * (SHIELD if it.shield else 1.0) * boost
+		"magic": return p[1] * float(w[1]) * 0.94 * boost
+		"guard": return p[2] * float(w[2]) * (COUNTER if plan().what in ["hit", "heavy", "venom"] else 0.8) * boost
+		"skill": return p[you.role] * float(w[you.role]) * SKILL[you.role] * boost
 	return 0.0
 
 ## One turn. given is the damage when somebody else has decided it, as the server does in a raid.
@@ -65,7 +70,18 @@ func act(move: String, given := -1.0) -> Array:
 	if move == "potion": var more := minf(you.most - you.hp, roundf(you.most * POTION)); you.potions -= 1; you.hp += more; you.venom = 0; out.append({who = "you", what = "potion", n = more, crit = false, weak = false})
 	else:
 		var crit: bool = given < 0.0 and move != "guard" and _dice(0) < CRIT; var n := given if given >= 0.0 else roundf(maxf(1.0, damage(move) * (CRIT_TIMES if crit else 1.0) * (0.92 + 0.16 * _dice(1)))); var bar := MOVES.find(move) if move != "skill" else int(you.role)
-		it.hp = maxf(0.0, it.hp - n); you.charge = 0 if move == "skill" else mini(CHARGE, you.charge + 1); out.append({who = "you", what = move, n = n, crit = crit, weak = float(GuildState.num.weak[it.weak][bar]) > 1.2})
+		it.hp = maxf(0.0, it.hp - n)
+		var extra := int(relics.get("spur", 0)) if move == "guard" else 0
+		you.charge = 0 if move == "skill" else mini(CHARGE, you.charge + 1 + extra)
+		var hit := {who = "you", what = move, n = n, crit = crit, weak = float(GuildState.num.weak[it.weak][bar]) > 1.2}
+		if move == "skill" and relics.has("bloom"):
+			hit.heal = minf(you.most - you.hp, roundf(you.most * relics.bloom))
+			you.hp += hit.heal
+		out.append(hit)
+	if relics.has("echo"):
+		var count := int(you.get("chain", 0)) if you.get("repeated") == move else 0
+		you.chain = (count + 1) % 3 if move in ["attack", "magic"] else 0
+		you.repeated = move if you.chain else ""
 	if it.hp <= 0.0: turn += 1; out.append({who = "it", what = "fall", n = 0.0, crit = false, weak = false}); return out
 	out.append_array(_answer(next, guard)); turn += 1; return out
 func _answer(next: Dictionary, guard: bool) -> Array:
@@ -102,4 +118,8 @@ func from_dict(d: Variant) -> bool:
 	var a: Dictionary = d.you; var b: Dictionary = d.it; var top: float = num.call(a, "most", 1.0, 1e15); var high: float = num.call(b, "most", 1.0, 1e15)
 	you = {hp = num.call(a, "hp", 0.0, top), most = top, power = a.power.map(func(x: Variant) -> float: return clampf(GuildState._n(x), 1.0, 1e15)), role = int(num.call(a, "role", 0.0, 2.0)), charge = int(num.call(a, "charge", 0.0, CHARGE)), potions = int(num.call(a, "potions", 0.0, 9.0)), venom = int(num.call(a, "venom", 0.0, VENOM)), bite = num.call(a, "bite", 0.0, 1e15)}
 	it = {kind = str(b.kind), hp = num.call(b, "hp", 0.0, high), most = high, power = num.call(b, "power", 0.0, 1e15), blow = num.call(b, "blow", 0.0, 1e15), weak = int(num.call(b, "weak", 0.0, 2.0)), shield = is_same(b.get("shield"), true), rage = int(num.call(b, "rage", 0.0, 3.0))}
-	seed = str(d.get("seed", "")).left(120); turn = int(num.call(d, "turn", 0.0, 100000.0)); return true
+	seed = str(d.get("seed", "")).left(120); turn = int(num.call(d, "turn", 0.0, 100000.0))
+	if a.has("chain"):
+		you.chain = GuildState._whole(a.chain, mini(turn, 2)) if a.get("repeated") in ["attack", "magic"] else 0
+		you.repeated = a.repeated if you.chain else ""
+	return true

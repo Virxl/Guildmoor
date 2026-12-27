@@ -30,6 +30,7 @@ var xp := 0
 var bonus := 0
 var learned := {}
 var daily := 0                      # highest floor that gave XP today
+var speed := 1                      # picture only, shared with raids
 var _fight: Fight
 var _tasks := []
 
@@ -41,13 +42,16 @@ func raid() -> Raid: return game.feature("raid")
 func open() -> bool: return guild().open()
 func level() -> int: return game.rules.rank + extra
 func reset() -> void:
+	speed = 1
 	day = -1; runs = 0; record = 0; own = 0; picks = 0; run = {}; last = {}; thanks = ""
 	sum = {trips = 0, floors = 0, guards = 0, lamps = 0}
 	best = 0; extra = 0; paid = []; pending = {}; progress = {}; xp = 0; bonus = 0; learned = {}; daily = 0; _fight = null; _tasks = []
 func to_dict() -> Dictionary:
 	return {day = day, runs = runs, record = record, own = own, picks = picks, sum = sum, run = run, last = last, thanks = thanks,
 		best = best, extra = extra, paid = paid, pending = pending, progress = progress, xp = xp, bonus = bonus, learned = learned, daily = daily,
-		battle = _fight.to_dict() if _fight else {}}
+		speed = speed, battle = _fight.to_dict() if _fight else {}}
+func set_speed(value: int) -> void:
+	speed = clampi(value, 1, 3); _save()
 func _save() -> void:
 	game.act(); game.save(); changed.emit()
 
@@ -195,6 +199,8 @@ func _start(gear: Array) -> void:
 	run.gear = gear; run.perks = learned.duplicate()
 	if not _fight: _fight = Fight.new()
 	_fight.begin(h, foe, "%s/%d/%d" % [run.seed, sum.trips, f])
+	_fight.relics = {}
+	for key: String in run.relics: _fight.relics[key] = num.relic[key]
 ## The first move commits the gear and stops resting. Reopening a preview keeps its Fight object.
 func fight() -> Fight:
 	if _fight and _fight.turn == 0:
@@ -207,23 +213,37 @@ func _stage() -> void:
 	run.due = 0
 	if run.at % ZONE == 5 and not run.vault: run.stage = "room"; return
 	run.stage = "fight"; _start(_gear())
+## A shaft can leave a new floor below the best. Check actual clears, even on free runs.
+func auto_stop(arriving: bool) -> String:
+	if run.is_empty(): return ""
+	if run.stage != "fight": return run.stage
+	if _fight.you.hp < _fight.you.most * 0.35: return "low"
+	if arriving:
+		if guardian(run.at): return "guardian"
+		if run.at not in paid: return "new"
+	return ""
 func act(move: String) -> Dictionary:
 	var out := {events = [], won = false, over = false, gold = 0.0, mat = "", n = 0}
 	var b := fight()
 	if not b or not b.can(move): return out
+	var before := float(b.you.hp); var plan := b.plan()
+	var poison := float(b.you.bite) if b.you.venom > 0 and plan.what != "venom" else 0.0
 	run.note = ""; out.events = b.act(move); run.potions = b.you.potions
 	if move == "potion": run.dry = false
 	for e: Dictionary in out.events:
 		if e.who == "you":
 			if e.crit: _count("crit")
-			if e.weak: _count("weak")
+			if e.weak: _count("weak"); run.hit_weak = true
 		elif e.what in ["hit", "heavy", "venom", "bite"]:
 			if e.n > 0: run.clean = false
 			if move == "guard" and e.what != "bite": _count("guard")
 	if b.lost() and has("torch") and not run.torch:
 		run.torch = true; run.note = words.torch; b.you.hp = maxf(1.0, roundf(b.you.most * num.relic.torch)); out.events.pop_back()
 	run.hp = b.you.hp; run.most = b.you.most; run.rested = guild().now()
-	if b.lost(): _end(words.fell % run.at, true)
+	if b.lost():
+		var advice := _lesson(b, move, before, plan, poison, out.events)
+		_end(words.fell % run.at, true)
+		last.advice = advice
 	elif b.won():
 		_count("wins"); _count("hunt")
 		if run.clean: _count("clean")
@@ -232,6 +252,22 @@ func act(move: String) -> Dictionary:
 		if move == "skill": _count("master")
 		out.won = true; out.merge(_clear("vault" if run.vault else "fight"), true)
 	out.over = run.is_empty(); _save(); return out
+
+## Check the alternative against this exact blow, including any poison already ticking.
+func _lesson(b: Fight, move: String, hp: float, plan: Dictionary, poison: float, events: Array) -> String:
+	var cause: String = events[-2].what
+	var hit := float(plan.n) if plan.what in ["hit", "venom", "heavy"] else 0.0
+	var guarded: bool = move == "guard" or (move == "skill" and b.you.role == 2)
+	var why: String = words.causes[cause]
+	var safe_guard := not guarded and hit > 0 and hp > roundf(hit * Fight.GUARD) + poison
+	if safe_guard and cause == "heavy": return why + words.block
+	if move != "potion" and b.you.potions > 0 and hp < b.you.most and minf(b.you.most, hp + roundf(b.you.most * Fight.POTION)) > hit:
+		return why + words.drink
+	if safe_guard: return why + words.block
+	if not run.hit_weak: return why + words.try_weak[b.it.weak]
+	if delver().points > 0 and upgrades().any(func(u: Dictionary) -> bool: return u.id == "health" and u.level < u.most):
+		return why + words.endurance
+	return ""
 
 # ---- saved climbs
 
@@ -252,10 +288,12 @@ func _ids(v: Variant) -> Array:
 func _receipt(l: Dictionary) -> Dictionary:
 	return {at = GuildState._whole(l.get("at"), OLD_LIMIT), start = GuildState._whole(l.get("start"), OLD_LIMIT), was = GuildState._whole(l.get("was"), OLD_LIMIT),
 		reason = str(l.get("reason", "")).left(64), gold = minf(Rules.MAX_VALUE, maxf(0, GuildState._n(l.get("gold")))), bag = _bag(l.get("bag")),
-		lamp = GuildState._whole(l.get("lamp"), OLD_LIMIT), relics = _ids(l.get("relics")), fell = is_same(l.get("fell"), true)}
+		lamp = GuildState._whole(l.get("lamp"), OLD_LIMIT), relics = _ids(l.get("relics")), fell = is_same(l.get("fell"), true),
+		advice = str(l.get("advice", "")).left(80)}
 
 func from_dict(d: Dictionary) -> void:
 	reset()
+	speed = maxi(1, GuildState._whole(d.get("speed"), 3))
 	day = int(clampf(GuildState._n(d.get("day"), -1), -1, 1000000))
 	runs = GuildState._whole(d.get("runs"), MOST_RUNS); picks = GuildState._whole(d.get("picks"), 9)
 	record = GuildState._whole(d.get("record"), OLD_LIMIT); own = GuildState._whole(d.get("own"), OLD_LIMIT)
@@ -311,6 +349,7 @@ func from_dict(d: Dictionary) -> void:
 		torch = is_same(r.get("torch"), true), times = GuildState._whole(r.get("times"), TIMES), vault = at % ZONE == 5 and is_same(r.get("vault"), true),
 		potions = GuildState._whole(r.get("potions"), mini(9, int(num.potions) + _perk("potions") + (at + 4) / ZONE)), hp = hp, most = top, rested = clampf(GuildState._n(r.get("rested"), guild().now()), 0.0, guild().now()),
 		mats = GuildState._whole(r.get("mats"), LIMIT), dry = is_same(r.get("dry"), true), clean = is_same(r.get("clean"), true)}
+	run.hit_weak = is_same(r.get("hit_weak", true), true) # no history for a 0.27 battle
 	if r.stage == "fight": _resume(d.get("battle"), r.get("gear"), r.get("perks"))
 	else:
 		_stage()
@@ -343,6 +382,7 @@ func _resume(battle: Variant, gear: Variant, perks: Variant) -> void:
 	_fight.turn = b.turn
 	var h := _fight.you; var foe := _fight.it
 	h.hp = minf(h.most, run.hp); h.charge = b.you.charge; h.venom = b.you.venom; h.bite = minf(b.you.bite, foe.blow)
+	if has("echo"): h.chain = b.you.get("chain", 0); h.repeated = b.you.get("repeated", "")
 	foe.hp = minf(foe.most, b.it.hp); foe.shield = b.it.shield; foe.rage = b.it.rage
 
 # ---- floors and lanterns
@@ -400,7 +440,7 @@ func lamps() -> Array:
 	out.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
 	return out
 func _arrive() -> void:
-	run.dry = true; run.clean = true
+	run.dry = true; run.clean = true; run.hit_weak = false
 	if _share() < 1.0 and run.found.size() < 2:
 		var gl := guild(); var name_ := ""
 		if not _shared() and own == run.at and "solo" not in run.found:

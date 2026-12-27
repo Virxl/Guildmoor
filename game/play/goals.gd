@@ -12,6 +12,7 @@ var ui: Dictionary = data.ui
 var tracks: Array = data.tracks
 var had := {}                        # track: the highest step you have collected
 var top := {}                        # track: the most it has ever been, "rate", the best income there has been, and "from", all the gold there was at the last prestige
+var hints := true                    # town guidance, separate from what was done
 var serial := 0                      # goes up when something is collected
 var _income := 0                     # percent, from all the collected steps
 var _next_look := 0.0
@@ -19,11 +20,12 @@ var _next_look := 0.0
 
 func id() -> String: return "goals"
 func reset() -> void:
-	had.clear(); top.clear(); top.rate = 0.0; top.from = 0.0; _income = 0; _next_look = 0.0; serial += 1
+	hints = true; had.clear(); top.clear(); top.rate = 0.0; top.from = 0.0; _income = 0; _next_look = 0.0; serial += 1
 	for t: Dictionary in tracks: had[t.id] = 0.0; top[t.id] = 0.0
-func to_dict() -> Dictionary: return {had = had, top = top}
+func to_dict() -> Dictionary: return {had = had, top = top, hints = hints}
 func from_dict(d: Dictionary) -> void:
-	reset(); var a: Dictionary = d.top if d.get("top") is Dictionary else {}; var b: Dictionary = d.had if d.get("had") is Dictionary else {}
+	reset(); hints = d.hints if d.get("hints") is bool else true
+	var a: Dictionary = d.top if d.get("top") is Dictionary else {}; var b: Dictionary = d.had if d.get("had") is Dictionary else {}
 	for t: Dictionary in tracks: top[t.id] = clampf(Game._n(a, t.id, 0.0), 0.0, Rules.MAX_VALUE if t.has("cash") else MOST)
 	top.rate = clampf(Game._n(a, "rate", 0.0), 0.0, game.rules.life); top.from = clampf(Game._n(a, "from", 0.0), 0.0, game.rules.life); look()
 	for t: Dictionary in tracks: had[t.id] = clampf(Game._n(b, t.id, 0.0), 0.0, top[t.id])        # nobody has collected what they have not reached

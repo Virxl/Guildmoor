@@ -1,9 +1,13 @@
 class_name FightView extends Control
 ## The owner settles the turn before showing it. Closing the page only stops the picture.
 signal move(what: String)
+signal speed_changed(value: int)
 static var words: Dictionary = Phone.read("res://play/raid.json")
 var u: Dictionary = words.fight
 var fight: Fight
+var speed := 1
+var pace: Button
+var carry := false
 var auto := false:
 	set(value):
 		auto = value
@@ -56,14 +60,17 @@ func setup(f: Fight, member: Dictionary, options: Dictionary, motion_ := true) -
 			spark.draw_circle(Vector2.ZERO, 11, Color(c, 0.28), true, -1, true)
 			spark.draw_line(Vector2(-32, 0), Vector2.ZERO, c, 4, true)
 			spark.draw_circle(Vector2.ZERO, 5, Pal.CREAM, true, -1, true))
-	var strip := Kit.row(8); column.add_child(strip)
-	var tell := Kit.row(8); strip.add_child(RaidBits.grow(PageBits.box(tell, 8, 3)))
-	sign_ = RaidBits.Sign.new("sword", 27, Pal.EMBER); tell.add_child(sign_)
+	var strip := Kit.row(6); column.add_child(strip)
+	var tell := Kit.row(5); strip.add_child(RaidBits.grow(PageBits.box(tell, 6, 3)))
+	sign_ = RaidBits.Sign.new("sword", 23, Pal.EMBER); tell.add_child(sign_)
 	var lines := Kit.col(0); tell.add_child(lines)
 	next = Kit.text("", 14, Pal.MUTED); lines.add_child(next)
 	action = Kit.text("", 16, Pal.CREAM, "bold"); lines.add_child(action)
-	toggle = Kit.button(u.auto, "soft", 15); toggle.custom_minimum_size = Vector2(88, 48); toggle.pressed.connect(func() -> void: auto = not auto); strip.add_child(toggle)
-	clock.one_shot = true; clock.wait_time = 0.06 if motion and Kit.motion else 0.28; clock.timeout.connect(_choose); add_child(clock)
+	toggle = Kit.button(u.auto, "soft", 15); toggle.name = "Auto"; toggle.custom_minimum_size = Vector2(80, 48); toggle.pressed.connect(func() -> void: auto = not auto); strip.add_child(toggle)
+	pace = Kit.button("", "soft", 16); pace.name = "Speed"; pace.custom_minimum_size = Vector2(50, 48); strip.add_child(pace)
+	clock.one_shot = true; clock.timeout.connect(_choose); add_child(clock)
+	_speed(options.get("speed", 1))
+	pace.pressed.connect(func() -> void: _speed(speed % 3 + 1); speed_changed.emit(speed))
 	var choices: Array = options.get("moves", Fight.MOVES)
 	var row: HBoxContainer
 	for i in choices.size():
@@ -72,6 +79,10 @@ func setup(f: Fight, member: Dictionary, options: Dictionary, motion_ := true) -
 		b.name = key.capitalize(); b.pressed.connect(_press.bind(key)); row.add_child(b); buttons[key] = b
 	refresh()
 	custom_minimum_size.y = column.get_combined_minimum_size().y
+
+func _speed(value: int) -> void:
+	speed = clampi(value, 1, 3); pace.text = "×%d" % speed
+	clock.wait_time = (0.1 if motion and Kit.motion else 0.28) / speed
 
 func _ready() -> void:
 	if pic: beast = pic.tower.beast
@@ -120,7 +131,7 @@ func refresh() -> void:
 	var a := fight.you; var b := fight.it; var p := fight.plan()
 	var limit := int(GuildState.num.skill_every) if raid else Fight.CHARGE
 	var info: String = u.charge % [a.charge, limit] if buttons.has("skill") else u.turn % (fight.turn + 1)
-	if a.venom > 0: info += "  ·  " + u.venom % a.venom
+	if a.venom > 0: info += " · " + u.venom % a.venom
 	bars[0].put(a.hp, a.most, info, a.venom > 0)
 	bars[1].put(b.hp, b.most, RaidBits.u.weak % words.bars[b.weak].name)
 	var resting := raid != null and raid.knocked_out()
@@ -135,7 +146,9 @@ func refresh() -> void:
 	var icon: String = "shield" if resting else {shield = "shield", mend = "staff", venom = "staff", rage = "staff"}.get(p.what, "sword")
 	if sign_.kind != icon: sign_.kind = icon; sign_.queue_redraw()
 	sign_.tint(Pal.GOOD if p.what == "mend" else Color("ff907e") if p.what in ["heavy", "venom"] else Pal.EMBER)
-	RaidBits.say(next, u.lost if resting else u.turn % fight.turn if over else u.shield if b.shield else u.next)
+	RaidBits.say(next, u.lost if resting else u.turn % fight.turn if over else u.shield + " · " + u.next if b.shield else u.next)
+	next.add_theme_color_override("font_color", RaidBits.MINE if b.shield else Pal.MUTED)
+	action.add_theme_color_override("font_color", Color("ff9988") if not over and p.what in ["heavy", "venom"] else Pal.CREAM)
 	RaidBits.say(action, u.rest % Game.span(ceilf(raid.rest_left())) if resting else u.won if fight.won() else u.lost if over else line)
 	toggle.disabled = over or (raid != null and not raid.ready())
 	if auto and toggle.disabled: auto = false
@@ -175,6 +188,7 @@ class Meter extends Control:
 		var heading := title.replace("  ·  ", " ") if font.get_string_size(title, align, -1, z).x > w else title
 		draw_string(font, Vector2(0, 17), heading, align, w, z, Pal.CREAM)
 		var c := Color("38916e") if own else Color("be4851")
+		if own and hp < 0.35 * most: c = Color("bc642f")
 		draw_style_box(Kit.flat(Color("0b1125"), 6, RaidBits.EDGE), Rect2(0, 24, w, 25))
 		var x := (w - 4) * clampf(hp / most, 0, 1)
 		if x > 0:
@@ -208,7 +222,7 @@ func show_turn(events: Array) -> void:
 	busy = true; clock.stop()
 	if motion and Kit.motion and is_inside_tree() and beast:
 		if pic: pic.set_process(false); left = person.position; right = pic.tower.position
-		var t := create_tween(); var speed := 0.5 if auto else 1.0
+		var t := create_tween().set_speed_scale(speed)
 		var first: Dictionary = events[0]; var answer: Dictionary = events[1]
 		var block: bool = first.what == "guard" or (first.what == "skill" and fight.you.role == 2)
 		var pose: String = "block" if first.what == "guard" else "up" if first.what == "potion" else "cast" if first.what == "magic" else ["shoot", "cast", "strike"][fight.you.role]
@@ -227,6 +241,7 @@ func show_turn(events: Array) -> void:
 				if first.what == "potion": _number(first.n, true, true); _change(0, first.n)
 				elif first.n > 0:
 					_number(first.n, false, false, first.crit); _change(1, -first.n)
+					if first.get("heal", 0) > 0: _number(first.heal, true, true); _change(0, first.heal)
 					beast.do("fall" if fight.won() else "hurt")
 					if pic: pic._lands([0, pic.rank.find(0), first.crit, Callable(), fight.you.role if first.what == "skill" else -1])
 			if prev[0] < 0.31 and s >= 0.31 and not fight.won():
@@ -244,7 +259,7 @@ func show_turn(events: Array) -> void:
 			beast.step(d * (2.8 if fight.won() else 3.7))
 			if answer.what == "heavy" and (not raid or raid.game.settings.shake): stage.offset_transform_enabled = true; stage.offset_transform_position.x = back * sin(s * 140) * 4
 			if pic: pic.fx.step(d); pic.spot.modulate.a = maxf(0, pic.spot.modulate.a - d * 5); pic.live.render_target_update_mode = SubViewport.UPDATE_ONCE
-			prev[0] = s, 0.0, 0.64, 0.64 * speed)
+			prev[0] = s, 0.0, 0.64, 0.64)
 		await t.finished
 		if not is_inside_tree(): return
 		stage.offset_transform_position = Vector2.ZERO; person.position = left; person.every = 1.1
@@ -254,10 +269,13 @@ func show_turn(events: Array) -> void:
 		var hit := 0.0
 		if pic: left = person.position; right = pic.tower.position
 		for e: Dictionary in events:
+			if e.get("heal", 0) > 0: _number(e.heal, true, true)
 			if e.n <= 0: continue
 			if e.who == "it" and e.what != "mend": hit += e.n
 			else: _number(e.n, e.what == "potion", e.what in ["potion", "mend"], e.crit)
 		if hit > 0: _number(hit, true, false)
+	# A win disables Auto here. Keep the player's last toggle, even during the winning animation.
+	carry = auto and fight.won()
 	busy = false; refresh()
 	if auto: clock.start()
 
@@ -271,7 +289,7 @@ func _number(n: float, own: bool, heal: bool, crit := false) -> void:
 	l.add_theme_constant_override("outline_size", 6); l.add_theme_color_override("font_outline_color", Pal.INK)
 	stage.add_child(l); l.reset_size()
 	l.position = Vector2((left if own else right).x - l.size.x * 0.5, stage.size.y * (0.17 if heal else 0.38)).clamp(Vector2.ZERO, (stage.size - l.size).max(Vector2.ZERO))
-	var t := l.create_tween()
+	var t := l.create_tween().set_speed_scale(speed)
 	if motion and Kit.motion:
 		t.tween_property(l, "position:y", maxf(1, l.position.y - 38), 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		t.parallel().tween_property(l, "modulate:a", 0.0, 0.18).set_delay(0.30)

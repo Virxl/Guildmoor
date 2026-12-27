@@ -15,7 +15,7 @@ static var told: Dictionary = Phone.read("res://ui/depths_page.json")
 var depths: Depths
 var panels: Panels
 var view: FightView
-var auto := false                    # goes on over all the floors of a run, until a tap ends it
+var auto := false                    # only carries between consecutive, previously cleared fights
 var busy := false
 var news := ""                       # what the last floor paid
 var seen := []                       # what the page was drawn from, so that it is only made again when that changes
@@ -111,6 +111,7 @@ func _bring(c: Control) -> void:
 func _result(on: Control) -> void:
 	var l := depths.last; var a := RaidBits.board(5); on.add_child(a[0]); a[0].name = "Result"; var v: Control = a[1]; var new_: bool = l.at > l.was
 	_line(v, l.reason, 20, Pal.CREAM if not l.get("fell", false) else ROSE, true)
+	if l.fell and l.get("advice", "") != "": _line(v, l.advice, 15, Pal.CREAM, true)
 	_line(v, told.new_best % l.at if new_ else told.cleared % l.at, 16, Pal.GOLD_L if new_ else Pal.MUTED, new_)
 	_line(v, told.brought % _loot(l) if l.gold > 0 or not l.bag.is_empty() else told.nothing, 15, Pal.CREAM)
 	var fresh: Array = Depths.data.relics.filter(func(x: Dictionary) -> bool: return x.floor > l.was and x.floor <= l.at and x.floor >= depths.record - (l.at - l.was)); if new_ and l.at == depths.record and not fresh.is_empty(): _line(v, told.found % ", ".join(fresh.map(func(x: Dictionary) -> String: return x.name)), 15, WATER)
@@ -195,7 +196,9 @@ func _run() -> void:
 	var end := Kit.button(told.end, "soft", 15); end.name = "End"; end.custom_minimum_size = Vector2(104, 46); h.add_child(end); var sure := [false]
 	end.pressed.connect(func() -> void:
 		if busy: return
-		if not sure[0]: sure[0] = true; end.text = told.sure; Kit.paint(end, "pay"); return
+		if not sure[0]:
+			if view: view.auto = false
+			sure[0] = true; end.text = told.sure; Kit.paint(end, "pay"); return
 		d.finish(); auto = false; panels.wants.emit("save", null); _show("page"))
 	add_child(Steps.new(r.at, Color(z.tint)))
 	var line: String = r.note if r.note != "" else news; var l := _line(self, line if line != "" else told.in_bag % _loot(r) if r.gold > 0 or not r.bag.is_empty() else told.go_on, 15, WATER if r.note != "" else Pal.GOLD_L if news != "" else Pal.MUTED); l.name = "Note"; _carried(l)
@@ -206,7 +209,15 @@ func _run() -> void:
 
 func _fight() -> void:
 	var d := depths; var f := d.fight(); if f == null: return
-	var at: int = d.run.at; view = FightView.new(); view.name = "Fight"; view.setup(f, d.game.members()[0], {name = d.foe_name(at), scene = Depths.zone(at), moves = Fight.MOVES, big = Depths.guardian(at)}, d.game.settings.motion); view.size_flags_vertical = SIZE_EXPAND_FILL; add_child(view); view.move.connect(_act); view.auto = auto
+	var at: int = d.run.at; view = FightView.new(); view.name = "Fight"
+	view.setup(f, d.game.members()[0], {name = d.foe_name(at), scene = Depths.zone(at), moves = Fight.MOVES, big = Depths.guardian(at), speed = d.speed}, d.game.settings.motion)
+	view.speed_changed.connect(d.set_speed); view.move.connect(_act)
+	view.toggle.pressed.connect(func() -> void: if not busy: _pause_low())
+	add_child(view); view.auto = auto
+
+func _pause_low() -> void:
+	if view.auto and depths.auto_stop(false) == "low":
+		view.auto = false; $Note.text = told.stop.low; $Note.add_theme_color_override("font_color", ROSE)
 ## The rules answer first, then it is shown, and then comes the next floor.
 func _act(what: String) -> void:
 	if busy or view == null: return
@@ -214,10 +225,14 @@ func _act(what: String) -> void:
 	panels.wants.emit("sound", "strike" if what in ["attack", "magic", "skill"] else "tick"); if out.won or out.over: panels.wants.emit("save", null)
 	await v.show_turn(out.events)
 	busy = false; if not is_inside_tree() or view != v: return
-	auto = v.auto or (auto and out.won)
-	if not out.won and not out.over: return
+	if not out.won and not out.over:
+		_pause_low()
+		return
+	var stop := depths.auto_stop(true) if v.carry else ""
+	auto = v.carry and stop == ""
 	news = "" if out.n == 0 and out.gold <= 0 else told.found_mat % [floor_, out.n, Armory.name_of(out.mat)] if out.n > 0 else told.found_gold % [floor_, Kit.cash(out.gold)]
 	Phone.buzz("hard" if out.over and not out.won else "good" if guard else "hit"); _show("goal" if guard or (out.over and out.won) else "coin" if news != "" else "")
+	if stop != "": $Note.text = told.stop[stop]; $Note.add_theme_color_override("font_color", ROSE if stop == "low" else Pal.GOLD_L)
 
 func _health() -> void:
 	var h := depths.health(); var m := FightView.Meter.new(told.you, true); m.put(h.hp, h.most, told.potions % depths.run.potions if depths.run.potions != 1 else told.potion); add_child(m)
@@ -238,9 +253,9 @@ func _card(on: Control, tall: float, name_: String, one: String, two: String, ac
 ## What you carry. A tap says what it does.
 func _carried(says: Label) -> void:
 	if depths.run.relics.is_empty(): return
-	var many: int = depths.run.relics.size(); var row := HFlowContainer.new(); row.alignment = FlowContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("h_separation", 6 if many < 9 else 14); row.add_theme_constant_override("v_separation", 2); add_child(row); move_child(row, says.get_index())
+	var many: int = depths.run.relics.size(); var row := HFlowContainer.new(); row.alignment = FlowContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("h_separation", 6 if many < 9 else 2); row.add_theme_constant_override("v_separation", 2); add_child(row); move_child(row, says.get_index())
 	for id_: String in depths.run.relics:
-		var b := Relic.new(id_, true); b.name = "Has_" + id_; b.custom_minimum_size = Vector2(47, 47) if many > 7 else Vector2(48, 48); b.mouse_filter = MOUSE_FILTER_STOP; row.add_child(b)
+		var b := Relic.new(id_, true); b.name = "Has_" + id_; b.custom_minimum_size = Vector2(46, 46) if many > 7 else Vector2(48, 48); b.mouse_filter = MOUSE_FILTER_STOP; row.add_child(b)
 		b.pressed.connect(func() -> void: var x := Depths.relic(id_); says.text = "%s: %s" % [x.name, x.text]; says.add_theme_color_override("font_color", Pal.CREAM))
 
 
@@ -276,6 +291,25 @@ class Relic extends BaseButton:
 			return v
 		var gold := Pal.GOLD_L; var iron := Color("b9c2d6"); var dark := Color("59637a"); var wood := Color("a9764a")
 		match kind:
+			"sun":
+				for i in 8:
+					var ray := Vector2.from_angle(i * TAU / 8) * k
+					draw_line(m + ray * 10, m + ray * 15, gold, 2 * k, true)
+				draw_circle(m, 8 * k, Pal.EMBER, true, -1, true); draw_circle(m - Vector2(2, 2) * k, 5 * k, gold, true, -1, true)
+			"spur":
+				draw_arc(m - Vector2(2, 2) * k, 10 * k, -0.9, 2.4, 16, iron, 5 * k, true)
+				draw_colored_polygon(p.call([8, 0, 10, 6, 16, 8, 10, 10, 8, 16, 6, 10, 0, 8, 6, 6]), gold)
+			"echo":
+				draw_circle(m + Vector2(0, 10) * k, 3 * k, iron, true, -1, true)
+				draw_colored_polygon(p.call([-12, 7, -8, 2, -7, -7, 0, -12, 7, -7, 8, 2, 12, 7]), gold)
+				for i in [-1, 1]: draw_arc(m, 15 * k, i * PI / 2 - 1.95, i * PI / 2 - 1.19, 12, WATER, 2 * k, true)
+			"bloom":
+				for i in 5: draw_circle(m + Vector2.from_angle(i * TAU / 5 - PI / 2) * 8 * k, 6 * k, ROSE, true, -1, true)
+				draw_circle(m, 5 * k, gold, true, -1, true)
+			"shard":
+				draw_colored_polygon(p.call([-12, 14, -7, -6, 12, -14, 6, 6]), WATER)
+				draw_colored_polygon(p.call([-12, 14, 12, -14, 6, 6]), WEAK[1])
+				draw_line(m + Vector2(-7, -5) * k, m + Vector2(10, -12) * k, Pal.CREAM, 2 * k, true)
 			"whetstone": draw_colored_polygon(p.call([-14, 4, 8, -6, 14, 0, -8, 11]), dark); draw_colored_polygon(p.call([-14, 4, 8, -6, 8, -10, -14, 0]), iron); draw_line(m + Vector2(-2, -12) * k, m + Vector2(14, -13) * k, WEAK[0], 3 * k, true)
 			"prism": draw_colored_polygon(p.call([0, -14, 12, 8, -12, 8]), WEAK[1]); draw_colored_polygon(p.call([0, -14, 12, 8, 2, 8]), WEAK[1].darkened(0.3)); draw_line(m + Vector2(-19, 0) * k, m + Vector2(-6, -2) * k, Pal.CREAM, 1.6 * k, true)
 			"ward": Kit.emblem(self, "shield", m, 0.95 * k, WEAK[2])

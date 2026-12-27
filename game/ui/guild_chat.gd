@@ -2,6 +2,8 @@ class_name GuildChat extends HBoxContainer
 ## The tab Chat of the Clan page: the last messages with what has happened between them, a field to write in, and beside them who is here and whom you have blocked.
 ## Every message is plain text in a Label, so nothing in it is ever read as formatting.
 
+const REPLIES := ["Need supplies", "Raid is on", "I'm ready", "Good fight", "Thanks", "Welcome"]
+var replies := GridContainer.new()
 var online: Button
 var page: GuildPage; var guild: Guild; var u: Dictionary; var list: VBoxContainer; var hold: ScrollContainer; var field: LineEdit; var send_: Button; var side: VBoxContainer; var empty: Label; var rows := {}; var version := -1; var minute := -1; var was := ""; var follow := true; var wide := 0.0; var quick := false; var bar: HBoxContainer; var hush: PanelContainer; var hush_says: Label
 
@@ -15,6 +17,11 @@ func setup(p: GuildPage, z: Vector2) -> void:
 	var box := GuildBits.pane(hold, 12, 8); box.size_flags_vertical = SIZE_EXPAND_FILL; v.add_child(box); hold.get_v_scroll_bar().changed.connect(func() -> void: if follow: hold.scroll_vertical = int(hold.get_v_scroll_bar().max_value))
 	hold.get_v_scroll_bar().value_changed.connect(func(x: float) -> void: var b := hold.get_v_scroll_bar(); follow = x >= b.max_value - b.page - 30.0)
 	hush_says = PageBits.centred(Kit.wrap("", 15, GuildBits.BAD)); hush = GuildBits.pane(hush_says, 12, 9); hush.visible = false; v.add_child(hush)
+	replies.columns = 3 if Phone.tall_ or wide < 690 else 6
+	replies.add_theme_constant_override("h_separation", 6); replies.add_theme_constant_override("v_separation", 6)
+	for line: String in REPLIES:
+		var b := Kit.button(line, "soft", 14); b.custom_minimum_size.y = 48; b.pressed.connect(_send.bind(line)); replies.add_child(GuildBits.wide(b))
+	v.add_child(replies)
 	var h := Kit.row(8); bar = h; v.add_child(h); field = GuildBits.field(int(GuildState.num.text), u.chat_hint, 16, 42.0); field.keep_editing_on_text_submit = true; field.text_submitted.connect(func(_s: String) -> void: _send()); h.add_child(field); send_ = Kit.button(u.chat_send, "wait", 16); send_.custom_minimum_size = Vector2(110, Phone.tall(42.0)); send_.pressed.connect(_send); h.add_child(send_); field.text = GuildPage.typed.get("say", ""); field.text_changed.connect(func(_s: String) -> void: _paint()); _paint()
 	if Phone.tall_: send_.custom_minimum_size = Vector2(88, 52); return
 	side = Kit.col(8); var q := GuildBits.pane(side, 14, 10); q.custom_minimum_size.x = w; q.clip_contents = true; add_child(q)
@@ -26,14 +33,20 @@ func _people() -> void:
 
 
 func _paint() -> void: GuildPage.keep("say", field.text); var ok := GuildState.plain(field.text, 200) != ""; if ok != quick: quick = ok; Kit.paint(send_, "go" if ok else "wait")
-func _send() -> void:
-	if GuildState.plain(field.text, 200) == "": field.grab_focus(); return
-	follow = true; if page.ask("say", {text = field.text}): field.text = ""; _paint(); page.refresh()
-	field.grab_focus()
+## Quick replies leave the draft and keyboard alone. Both paths use the same guild action.
+func _send(reply := "") -> void:
+	if not guild.has() or guild.hushed()[0] != "": return
+	var line := field.text if reply == "" else reply
+	if GuildState.plain(line, int(GuildState.num.text)) == "": field.grab_focus(); return
+	follow = true
+	if page.ask("say", {text = line}):
+		if reply == "": field.text = ""; _paint()
+		page.refresh()
+	if reply == "": field.grab_focus()
 
 
 func refresh(first := false) -> void:
-	guild.read(); var g := guild.state(); var no: Array = guild.hushed(); bar.visible = no[0] == ""; hush.visible = no[0] != ""; if no[0] != "": GuildBits.say(hush_says, u.chat_quiet[no[0]] % Game.span(no[1]))
+	guild.read(); var g := guild.state(); var no: Array = guild.hushed(); bar.visible = no[0] == ""; replies.visible = bar.visible and guild.has(); hush.visible = no[0] != ""; if no[0] != "": GuildBits.say(hush_says, u.chat_quiet[no[0]] % Game.span(no[1]))
 	var at := int(page.guild.now() / 20.0); if g.version == version and at == minute and not first: return
 	version = g.version; minute = at; var keep := {}; var i := 0; var before := {}; var all := guild.messages(); var talk := all.any(func(e: Dictionary) -> bool: return e.what == GuildState.SAY); empty.visible = not talk or page.alone(); GuildBits.say(empty, (u.chat_alone_on if guild.link.online() else u.chat_alone) if page.alone() else u.chat_empty)
 	for e: Dictionary in all:

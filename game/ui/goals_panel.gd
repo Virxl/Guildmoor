@@ -42,6 +42,10 @@ func setup(g: Goals, p: Panels) -> void:
 		var t := Tab.new([g.ui.title, Collection.ui.tab, Pets.ui.tab, Improve.mastery.ui.tab, Achieve.ui.tab, Stats.data.tab, TownPass.ui.tab][i], tab == i)
 		if Phone.tall_: t.custom_minimum_size.y = 44.0
 		t.pressed.connect(func() -> void: show_tab(i)); two.add_child(t); tabs.append(t); if i == 6: two.move_child(t, 1)
+	if Phone.on and not g.hints:
+		var resume := Kit.button("Show hints", "soft", 14); resume.custom_minimum_size.y = 48
+		resume.pressed.connect(func() -> void: g.hints = true; g.game.touch(); resume.hide())
+		two.add_child(resume)
 	log_ = LogPage.new(); log_.visible = false; add_child(log_); pets_ = PetsPage.new(); pets_.visible = false; add_child(pets_); skill_ = MasteryPage.new(); skill_.visible = false; add_child(skill_); achieve_ = AchievePage.new(); achieve_.visible = false; add_child(achieve_); stats_ = StatsPage.new(); stats_.visible = false; add_child(stats_); pass_ = PassPage.new(); pass_.visible = false; add_child(pass_); show_tab(tab)
 	if Phone.tall_: add_child(all)
 

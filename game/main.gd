@@ -438,7 +438,11 @@ func _build_window() -> void:
 	caption.modulate.a = 0; caption.mouse_filter = MOUSE_FILTER_IGNORE; add_child(caption); _veil(cap_title, func() -> Rect2: return Rect2(cap_title.size.x / 2 - 620, -70, 1240, 230))
 	hud = Control.new(); hud.mouse_filter = MOUSE_FILTER_IGNORE; add_child(hud); bar = hud; bar_row = hud; act = Control.new(); act.mouse_filter = MOUSE_FILTER_IGNORE; hud.add_child(act)
 	was_tall = Phone.tall_; Phone.buzz_on = game.settings.buzz; Phone.turn(game.settings.turn); tap = Hud.Tap.new(); tap.button_down.connect(func() -> void: held_for = 0.0; _gather()); act.add_child(tap); head = BossPlate.new(); head.pressed.connect(func() -> void: _go("raid")); head.act.connect(func(what: String, arg: Variant) -> void: _do(what, arg)); act.add_child(head); clan = ClanCard.new(); clan.act.connect(func(what: String, arg: Variant) -> void: _do(what, arg)); act.add_child(clan)
-	plaque = StationCard.Plaque.new(); plaque.pressed.connect(_lead); plaque.later.pressed.connect(func() -> void: game.touch(); game.put_off("guild"); sound.say("tick"); _goals()); act.add_child(plaque); shifts = Hud.Job.new(); shifts.pressed.connect(func() -> void: _do("shifts", null)); act.add_child(shifts); tracker = GoalsTracker.new(); tracker.setup(self)
+	plaque = StationCard.Plaque.new(); plaque.pressed.connect(_lead); plaque.later.pressed.connect(func() -> void:
+		game.touch(); sound.say("tick")
+		if Phone.on: (game.feature("goals") as Goals).hints = false
+		else: game.put_off("guild")
+		_goals()); act.add_child(plaque); shifts = Hud.Job.new(); shifts.pressed.connect(func() -> void: _do("shifts", null)); act.add_child(shifts); tracker = GoalsTracker.new(); tracker.setup(self)
 	fest = FestivalSign.new(); fest.setup(self)
 	side = Panels.new(); side.slim = true; hud.add_child(side); side.setup(game); side.wants.connect(_do); dim = ColorRect.new(); dim.color = Color(0.02, 0.03, 0.08, 0.55); dim.visible = false; dim.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _close_page()); hud.add_child(dim)
 	panels = Panels.new(); hud.add_child(panels); panels.setup(game); panels.wants.connect(_do); opener = "yard"; closer = Hud.Close.new(); closer.visible = false; closer.pressed.connect(_close_page); hud.add_child(closer)
@@ -468,6 +472,7 @@ func _has(k: String) -> bool: return game.page_open(k)
 ## Show where the current step is done.
 var next_action := ""
 func _lead() -> void:
+	if not done_step.is_empty(): return
 	if next_action != "":
 		game.touch()
 		match next_action:
@@ -493,7 +498,7 @@ func _lead() -> void:
 
 
 ## What the step you are on asks for: the id of a card, "raid" for that page, "shift" for the small job. See Game.goal_card.
-func _wanted() -> String: return game.goal_card(game.goal_now())
+func _wanted() -> String: return game.goal_card(game.goal_now()) if plaque.visible and next_action == "" and done_step.is_empty() else ""
 
 
 ## What the boss you fight is weak to.
@@ -503,7 +508,8 @@ func _weak() -> int: var raid: Raid = game.feature("raid"); return int(GuildStat
 func shop_() -> Shop: return side.shop if big else panels.shop
 ## Bring a card of the grid into view and let it light up.
 func _point_card(id: String) -> void:
-	_go("yard"); sound.say("tick"); if side.shop: side.shop.point(id)
+	_go("yard"); sound.say("tick"); if Phone.tall_ and stop == 0: sheet_to(1)
+	if side.shop: side.shop.point(id)
 
 
 ## One goal at a time. When it is met, say so, and leave a breath before the next.
@@ -511,10 +517,11 @@ func _goals() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	if t > done_until:
 		var met := game.goal_step(); done_step = met if met.get("id", "") == goal_shown else {}
-		if not done_step.is_empty(): done_until = t + 2.2; sound.say("goal")
+		if not done_step.is_empty() and (game.feature("goals") as Goals).hints: done_until = t + 1.0; sound.say("goal")
 	var g := game.goal_now() if done_step.is_empty() else done_step
-	goal_shown = g.get("id", ""); plaque.wait(goal_shown == "guild" and done_step.is_empty())
+	goal_shown = g.get("id", ""); plaque.wait((Phone.on or goal_shown == "guild") and done_step.is_empty())
 	next_action = ""
+	if Phone.on and not (game.feature("goals") as Goals).hints: plaque.hide(); return
 	if Phone.on and done_step.is_empty() and goal_shown in ["", "aim", "buy"]:
 		var depth: Variant = game.feature("depths")
 		if depth.open():

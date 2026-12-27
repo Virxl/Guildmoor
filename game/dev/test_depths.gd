@@ -27,10 +27,61 @@ func _init() -> void:
 	ok(d.runs == 6 and d.mark("depths") and not d.mark("gear"), "six at most")
 	migrate(d); saving(game, d)
 	var trial := Trial.new(); trial.game = game
+	combos(trial); stops(trial); lessons(trial)
 	loot(game, trial); rooms(trial); climb(game, trial); tickets(game, trial); challenges(game, trial); lanterns(game, d)
 	trial.let_go(); game.let_go()
 	print("RESULT %d checks, %d failed" % [checks, bad])
 	quit(1 if bad else 0)
+
+func combos(d: Depths) -> void:
+	d.from_dict({}); ok(d.speed == 1, "old saves play at normal speed")
+	d.from_dict({speed = 99}); ok(d.speed == 3, "speed has a ceiling")
+	d.from_dict({speed = -5}); ok(d.speed == 1, "speed has a floor")
+	d.raid().lv.assign([90, 80, 80]); d.record = 90; d.best = 49; d.begin()
+	d.run.at = 50; d.run.relics = ["spur", "bloom", "echo", "shard", "sun"]; d._stage()
+	var b := d.fight(); var full := b.damage("attack")
+	b.you.hp -= 1
+	ok(is_equal_approx(full, b.damage("attack") * (1 + Depths.num.relic.sun)), "sunstone at full health")
+	d.act("guard"); ok(b.you.charge == 2, "guard with a spur")
+	d.act("guard"); var hp := float(b.you.hp); var out := d.act("skill")
+	ok(out.events[0].heal > 0 and b.you.hp == hp + out.events[0].heal - out.events[1].n and b.you.charge == 0, "a charged skill heals before the blow")
+	b.you.hp = b.you.most * 0.8; var spell := b.damage("magic"); b.it.shield = true
+	ok(is_equal_approx(b.damage("magic"), spell * (1 + Depths.num.relic.shard)), "magic through a shield")
+	b.it.shield = false; d.act("magic"); d.act("magic"); d.set_speed(2)
+	ok(is_equal_approx(b.damage("magic"), spell * (1 + Depths.num.relic.echo)), "third spell boosted")
+	var save := d.to_dict().duplicate(true); d.from_dict(save)
+	ok(d.speed == 2 and d.fight().damage("magic") == b.damage("magic") and d.run.relics.size() == 5, "saved relics, streak and speed")
+	d.set_speed(3)
+	ok(d.act("magic").events == b.act("magic") and b.you.chain == 0, "same rolls at another speed and chain restarts")
+	save.battle.you.chain = 900; save.run.relics.append_array(["sun", "unknown"]); d.from_dict(save)
+	ok(d.fight().you.chain == 2 and d.run.relics.size() == 5, "streak and duplicate relics clamped")
+	save.record = 49; save.battle.you.repeated = "guard"; d.from_dict(save)
+	ok(d.fight().you.chain == 0 and d.run.relics == ["bloom", "echo"], "only unlocked relics and valid moves")
+	d.finish()
+
+func stops(d: Depths) -> void:
+	d.reset(); d.begin(); d.best = 18; d.paid = range(1, 19); d.paid.erase(6)
+	for entry: Array in [[2, ""], [5, "room"], [6, "new"], [10, "guardian"], [11, "relic"], [19, "new"]]:
+		d.run.at = entry[0]; d.run.due = int(entry[1] == "relic"); d._fight = null; d._stage()
+		ok(d.auto_stop(true) == entry[1], "Auto on floor %d" % entry[0])
+	var b := d.fight(); b.you.hp = b.you.most * 0.35
+	ok(d.auto_stop(false) == "", "35% still fights")
+	b.you.hp -= 1; ok(d.auto_stop(false) == "low", "below 35% pauses mid-fight")
+	d.finish()
+
+func lessons(d: Depths) -> void:
+	for kind in ["heavy", "bite", "fatal"]:
+		d.reset(); d.begin()
+		var b := d.fight(); b.it.kind = "goblin"; b.it.hp = 1e6; b.it.weak = 0; b.it.blow = 10
+		b.turn = 2; b.you.hp = 15
+		if kind == "bite": b.turn = 1; b.you.venom = 1; b.you.bite = 6
+		if kind == "fatal": b.it.blow = 1e6
+		d.act("attack"); d.from_dict(d.to_dict())
+		match kind:
+			"heavy": ok(d.last.advice == Depths.words.causes.heavy + Depths.words.block, "survivable with Guard")
+			"bite": ok(d.last.advice == Depths.words.causes.bite + Depths.words.drink, "potion would have cured fatal poison")
+			"fatal": ok(d.last.advice == "", "no false advice for an unavoidable blow")
+	d.reset()
 
 func migrate(d: Depths) -> void:
 	d.from_dict({day = d.today(), runs = 2, record = 125, own = 17})

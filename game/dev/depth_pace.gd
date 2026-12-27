@@ -3,6 +3,7 @@ extends SceneTree
 ## Start and Auto use think() with starting and target gear. Smart and +2 use target gear without and with two health levels.
 ## With points=4,8 it shows instead how Auto and a good player do with that many Delver points spent, health first: -- 24 6 points=0,4,8 [hard=1.05]
 ## Each column uses the same days and roles. One loot run a day, no lanterns, pass gifts or pauses.
+## -- 60 compare   First run (starting gear), Auto and smart (target gear), no upgrades.
 const Depths = preload("res://play/depths.gd")
 const GEAR := [[39,31,32], [56,48,48], [88,78,79], [115,104,102], [152,137,137], [188,165,168], [222,204,202], [270,243,243], [300,270,270], [324,289,293], [350,310,315]]
 class Trial extends Depths:
@@ -20,6 +21,16 @@ func _init() -> void:
 	game.reset(); game.made = true; game.rules.lv[0] = 50; game.boosts()
 	for i in 2: game.road.append({n = i, star = 1, cash = 50, bags = 0, at = game.now(), first = true, part = 1.0, drops = []})
 	d.game = game
+	if "compare" in args:
+		print("Rank   First floor / clear%%   Auto floor / clear%%   Smart floor / clear%%  (%d days)" % days)
+		for rank in [0, 1, 2, 3, 4, 6, 8]:
+			var line := "%4d" % rank
+			for mode in 3:
+				if (mode == 0 and rank > 4) or (mode == 2 and rank % 2): line += "                     -"; continue
+				var result := sample(rank, mode == 0, mode == 2, false)
+				line += "%12.1f / %6.1f%%" % [result.at, result.wins]
+			print(line)
+		game.let_go(); quit(); return
 	for x in args: if x.begins_with("points="): _points(args, x.trim_prefix("points=").split(",")); return
 	print("Rank   Start   Auto   Smart  Win%  Turns   +2 Win%  Gold min   Mats")
 	for rank in range(0, 11):
@@ -62,7 +73,7 @@ func sample(rank: int, early: bool, smart: bool, later: bool) -> Dictionary:
 	for i in days:
 		game.skip = 20000 * GuildState.DAY - Time.get_unix_time_from_system() + (i + 0.5) * GuildState.DAY
 		game.me.role = i % 3; game.rules.rank = mini(rank, 8); d.reset(); d.extra = maxi(0, rank - 8)
-		d.record = 100 if rank > 4 else 0 if early else 40
+		d.record = 100 if rank > 4 or ("deep" in OS.get_cmdline_user_args() and not early) else 0 if early else 40
 		d.gear = GEAR[rank - int(early)] if rank or not early else [2, 0, 0]
 		if later: d.learned = {health = 2}
 		if not spent.is_empty(): d.learned = spent.duplicate();
@@ -81,7 +92,7 @@ func play(smart: bool) -> int:
 			"relic":
 				var pool := d.offer(); var id_: String = pool[0].id
 				if smart:
-					for key: String in ["map", "flask", "heart", "torch", "whetstone", "crown", "prism", "ward"]:
+					for key: String in ["map", "flask", "heart", "torch", "whetstone", "crown", "bloom", "prism", "ward", "spur", "echo", "shard", "sun"]:
 						if pool.any(func(x: Dictionary) -> bool: return x.id == key): id_ = key; break
 				d.pick(id_)
 			"room":
