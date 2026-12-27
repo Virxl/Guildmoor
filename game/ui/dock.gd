@@ -22,7 +22,7 @@ func offer(k: String, yes: bool) -> bool:
 	b.visible = yes; place()
 	if not yes or not settled: return false
 	if Phone.tall_: b.shine(); return true
-	b.shine(); if motion: b.position.x = -WIDE; b.create_tween().tween_property(b, "position:x", Phone.edge.x, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	b.shine(); if motion: Kit.arrive(b, 0.0, 0.0, -12.0)
 	return true
 ## Under each other at the left, or side by side along the foot. On a phone that is turned round the camera hole is on the other side.
 func place() -> void:
@@ -51,7 +51,7 @@ class Item extends Button:
 	## hot: something is waiting there.
 	func say(s: String, hot := false) -> void: if s != status or hot != lit: status = s; lit = hot; queue_redraw()
 	func dot(yes: bool) -> void: if yes != mark: mark = yes; queue_redraw()
-	func shine() -> void: fresh = 9.0; set_process(dock.motion); queue_redraw()
+	func shine() -> void: fresh = 9.0 if dock.motion else 0.0; set_process(dock.motion); queue_redraw()
 	func _process(d: float) -> void: fresh = maxf(0.0, fresh - d); queue_redraw(); if fresh <= 0.0: set_process(false)
 	func _draw() -> void:
 		if Phone.tall_: _low(); return

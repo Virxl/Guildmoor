@@ -89,15 +89,45 @@ static func button(s: String, kind := "soft", size := 14) -> Button:
 	paint(b, kind); give(b); return b
 
 
-## It gives a little under the mouse button. Only the picture of it: its place and its size stay.
+const PRESS := 0.10
+const PAGE := 0.22
+
+static func ease(on: Node) -> Tween:
+	return on.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Custom buttons join the same press animation when they enter the phone UI.
 static func give(b: BaseButton, much := 0.965) -> void:
-	b.offset_transform_visual_only = true; b.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
-	b.button_down.connect(func() -> void: if motion: b.offset_transform_enabled = true; b.create_tween().tween_property(b, "offset_transform_scale", Vector2.ONE * much, 0.05))
-	b.button_up.connect(func() -> void: if b.offset_transform_enabled and b.is_inside_tree(): var t := b.create_tween(); t.tween_property(b, "offset_transform_scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); t.tween_callback(func() -> void: b.offset_transform_enabled = false))
-## Something new comes in from a little below. after: seconds until it starts.
-static func arrive(c: Control, after := 0.0, from := 10.0) -> void:
+	if b.has_meta("press_scale"): return
+	b.set_meta("press_scale", much)
+	b.button_down.connect(press.bind(b))
+	b.button_up.connect(release.bind(b))
+
+static func press(b: BaseButton) -> void:
 	if not motion: return
-	c.offset_transform_visual_only = true; c.offset_transform_enabled = true; c.offset_transform_position = Vector2(0, from); c.modulate.a = 0.0; var t := c.create_tween().set_parallel(); t.tween_property(c, "offset_transform_position", Vector2.ZERO, 0.16).set_delay(after).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); t.tween_property(c, "modulate:a", 1.0, 0.12).set_delay(after); t.chain().tween_callback(func() -> void: c.offset_transform_enabled = false)
+	if b.has_meta("release"): (b.get_meta("release") as Tween).kill(); b.remove_meta("release")
+	b.offset_transform_visual_only = true; b.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	b.offset_transform_enabled = true; b.offset_transform_scale = Vector2.ONE * float(b.get_meta("press_scale", 0.965))
+
+static func release(b: BaseButton) -> void:
+	if not b.offset_transform_enabled: return
+	if not motion or not b.is_inside_tree(): b.offset_transform_scale = Vector2.ONE; b.offset_transform_enabled = false; return
+	var t := ease(b); b.set_meta("release", t)
+	t.tween_property(b, "offset_transform_scale", Vector2.ONE, PRESS)
+	t.tween_callback(func() -> void: b.offset_transform_enabled = false; b.remove_meta("release"))
+
+
+## Only the picture moves. The final layout accepts taps from the first frame.
+static func arrive(c: Control, after := 0.0, from := 10.0, across := 0.0) -> void:
+	if c.has_meta("arrival"): (c.get_meta("arrival") as Tween).kill(); c.remove_meta("arrival")
+	c.offset_transform_position = Vector2.ZERO; c.offset_transform_enabled = false; c.modulate.a = 1.0
+	if not motion: return
+	c.offset_transform_visual_only = true; c.offset_transform_enabled = true; c.offset_transform_position = Vector2(across, from)
+	c.modulate.a = 0.82 if across != 0.0 else 0.0
+	var t := ease(c).set_parallel(); c.set_meta("arrival", t)
+	t.tween_property(c, "offset_transform_position", Vector2.ZERO, PAGE).set_delay(after)
+	t.tween_property(c, "modulate:a", 1.0, PAGE).set_delay(after)
+	t.chain().tween_callback(func() -> void: c.offset_transform_enabled = false; c.remove_meta("arrival"))
 
 
 static func paint(b: Button, kind: String) -> void:
@@ -209,7 +239,9 @@ static func gap(w := 0, h := 0) -> Control: var c := Control.new(); c.custom_min
 static func push() -> Control: var c := gap(); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; return c
 static func rule() -> ColorRect: var r := ColorRect.new(); r.color = Pal.LINE; r.custom_minimum_size = Vector2(0, 1); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; return r
 static func pad(c: Control, l: int, t: int, r: int, b: int) -> MarginContainer:
-	var m := MarginContainer.new(); m.add_theme_constant_override("margin_left", l); m.add_theme_constant_override("margin_top", t); m.add_theme_constant_override("margin_right", r); m.add_theme_constant_override("margin_bottom", b); m.add_child(c); return m
+	var m := MarginContainer.new(); m.add_theme_constant_override("margin_left", l); m.add_theme_constant_override("margin_top", t); m.add_theme_constant_override("margin_right", r); m.add_theme_constant_override("margin_bottom", b)
+	if not c.get_parent(): m.add_child(c)        # an existing row is reparented by its page
+	return m
 
 
 ## A button with a word on the left and its price on the right, so prices line up down a list. gold: the price is in gold, so a coin stands before it.

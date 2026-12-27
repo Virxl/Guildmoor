@@ -60,6 +60,8 @@ func meant(at: Vector2) -> Array:
 	while x and x != main:
 		if x is BaseButton or x is LineEdit or x is Slider: return [x, at]
 		x = x.get_parent()
+	# A direct hit on the large chest never needs the search for a nearby small button.
+	if c == null and _town() and main.opener == "yard" and _chest(at): return [null, at]
 	var best: Control = null; var near := 1e9; var spot := at
 	for b: Control in main.find_children("*", "Control", true, false).filter(taps):
 		if not area(b).has_point(at): continue
@@ -157,6 +159,7 @@ func _cool() -> void:
 ## The button under the finger is not meant any more.
 func _let_go() -> void:
 	if not is_instance_valid(on): return
+	if on is BaseButton: Kit.release(on)
 	on.notification(Control.NOTIFICATION_SCROLL_BEGIN); if _repeats(on): on.set("held", -1.0)
 ## Some buttons go on while they are held. Those have no tip on a phone.
 static func _repeats(c: Control) -> bool: return c is RaidBits.Held or c is GuildHall.Give or c is Kit.Pill
@@ -178,10 +181,12 @@ func _touch(e: InputEventScreenTouch) -> void:
 		var b: Control = meant(e.position)[0]; others[e.index] = [b, e.position]
 		if main.big and main.inside and main.front == null and b == null:
 			if not main.watching.is_empty(): main._grab(e.position)
-			elif _chest(e.position): main._gather()
-		elif b is Hud.Tap: main._gather()
+			elif _chest(e.position): main._gather(e.position)
+		elif b is Hud.Tap: main._gather(e.position)
+		elif b is BaseButton and not b.disabled: Kit.press(b)
 	elif others.has(e.index):
 		var q: Array = others[e.index]; others.erase(e.index); var b: Variant = q[0]
+		if is_instance_valid(b) and b is BaseButton and not b is Hud.Tap: Kit.release(b)
 		if is_instance_valid(b) and b is BaseButton and not b is Hud.Tap and taps(b) and not (b as BaseButton).toggle_mode and e.position.distance_to(q[1]) <= SLOP and _is(meant(e.position)[0], b): (b as BaseButton).pressed.emit()
 
 
