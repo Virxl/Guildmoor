@@ -66,16 +66,16 @@
 	"tabs": [
 		{"id": "you", "name": "You", "slots": []},
 		{"id": "cloak", "name": "Cloak", "slots": ["cloak"], "line": "Other players see your cloak."},
-		{"id": "pet", "name": "Pet", "slots": ["pet"], "line": "For every pet. Only you see it."},
-		{"id": "town", "name": "Town", "slots": ["town"], "line": "Wear as many as you like. Only you see them."},
+		{"id": "pet", "name": "Pet", "slots": ["pet"], "line": "Applies to all pets. Only you can see it."},
+		{"id": "town", "name": "Town", "slots": ["town"], "line": "Combine decorations freely. Only you can see them."},
 		{"id": "chest", "name": "Chest", "slots": ["chest", "coins"], "line": "Only you see it."},
-		{"id": "name", "name": "Name", "slots": ["name", "title", "frame"], "line": "Other players see the colour and the title."}
+		{"id": "name", "name": "Name", "slots": ["name", "title", "frame"], "line": "Other players see your name color and title."}
 	],
-	"slots": {"cloak": "Cloak", "pet": "Pets", "town": "Town", "chest": "Chest", "coins": "When you click the chest", "name": "Colour of your name", "title": "Title", "frame": "Frame of your picture"},
-	"you": {"skin": "Skin", "hair": "Hair", "tint": "Hair colour", "hat": "Hat", "beard": "Beard", "cloak": "Cloak", "flame": "Light"},
+	"slots": {"cloak": "Cloak", "pet": "Pets", "town": "Town", "chest": "Chest", "coins": "When you click the chest", "name": "Name color", "title": "Title", "frame": "Portrait frame"},
+	"you": {"skin": "Skin", "hair": "Hair", "tint": "Hair color", "hat": "Hat", "beard": "Beard", "cloak": "Cloak", "flame": "Light"},
 	"words": {
 		"title": "Looks", "sub": "Change how you, your pet and your town look.",
-		"plain": "Plain", "worn": "Worn", "yours": "Yours", "trying": "Preview", "of": "%d of %d", "no_pet": "You have no pet yet. This is a preview.",
+		"plain": "Plain", "worn": "In use", "yours": "Yours", "trying": "Preview", "of": "%d of %d", "no_pet": "Preview only until you get a pet.",
 		"product": "Shop: %s", "pass": "Town pass, tier %d", "to_product": "View in shop", "to_pass": "View Town pass",
 		"gear_on": "Show equipment", "gear_off": "Hide equipment", "night": "Night", "day": "Day",
 		"shop_line": "Open the shop",

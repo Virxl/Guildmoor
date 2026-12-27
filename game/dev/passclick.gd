@@ -68,7 +68,7 @@ func _free(g: Game, t: TownPass) -> void:
 	# the perk
 	t.points = 1000; t._changed(); await wait(1.2); await click(mid(p.all)); await wait(0.3); ok(t.lasting("room") == 1 and p.head.is_visible_in_tree() and p.rows.all(func(x: PassPage.Row) -> bool: return x.a.state == "done") and p.cap.small.text == TownPass.ui.yours, "a finished chapter"); main._go("yard"); await wait(0.3); await show_pass(); p = page(); ok(p.open_ == 1 and p._now() == 11, "afterwards the page opens with the next one"); await click(mid(p.chips.get_child(0))); await wait(0.2); ok(p.rows.all(func(x: PassPage.Row) -> bool: return x.size.y < PassPage.TALL), "and the finished one is quiet and short"); whole(p, "finished")
 	t.points = 2000; t._changed(); for k in range(11, 20): t.collect(k)
-	await click(mid(p.chips.get_child(1))); await wait(1.2); p = page(); await into(p, p.cap.button); ok(seen(p.cap.button) and not p.all.visible, "the last step has a button"); await click(mid(p.cap.button)); await wait(0.2); ok(t.lasting("pets") == 1 and not p.cap.button.visible and p.today.text.contains("learn faster"), "and one click collects the perk: " + p.today.text)
+	await click(mid(p.chips.get_child(1))); await wait(1.2); p = page(); await into(p, p.cap.button); ok(seen(p.cap.button) and not p.all.visible, "the last step has a button"); await click(mid(p.cap.button)); await wait(0.2); ok(t.lasting("pets") == 1 and not p.cap.button.visible and p.today.text.contains("faster pet growth"), "and one click collects the perk: " + p.today.text)
 
 
 func _paid(g: Game, t: TownPass) -> void:

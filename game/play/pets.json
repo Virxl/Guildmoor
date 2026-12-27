@@ -21,15 +21,15 @@
 		"open": "Open %d businesses", "clicks": "Click the chest %s times", "quests": "Do %s quests", "wins": "Win %d raids", "rank": "Prestige for the first time",
 		"quest": "Rare find on quests", "chest": "Rare find in the treasure chest", "boss": "Rare find from the %s"
 	},
-	"latest": {"quest": "Sure by quest %s", "chest": "Sure by click %s", "boss": "Sure by win %s"},
+	"latest": {"quest": "Guaranteed by quest %s", "chest": "Guaranteed by click %s", "boss": "Guaranteed by win %s"},
 	"tip": {
-		"quest": "Every quest can bring it, about 1 in %s.\nIt comes for certain by quest %s. You are at %s.",
-		"chest": "Every click on the treasure chest can bring it, about 1 in %s.\nIt comes for certain by click %s. You are at %s.",
-		"boss": "The %s and the %s can bring it, about 1 win in %s.\nIt comes for certain by win %s. You are at %s."
+		"quest": "Chance per quest: 1 in %s.\nGuaranteed by quest %s. Completed: %s.",
+		"chest": "Chance per chest click: 1 in %s.\nGuaranteed by click %s. Clicks so far: %s.",
+		"boss": "Beat %s or %s for a 1 in %s chance.\nGuaranteed by win %s. Wins so far: %s."
 	},
 	"ui": {
-		"tab": "Pets", "count": "%d of %d pets", "all": "All pets together: %s", "help": "Every pet you have helps. The one with you gains levels with time and quests.",
-		"level": "Level %d", "full": "Fully grown", "next": "Next level: %s", "next_tip": "Level %d in about %s with you. Every quest makes it faster.\nThen: %s", "take": "Take along", "with": "With you", "new": "New", "of": "%s of %s",
-		"toast": "New pet: %s", "toast_many": "You have %d pets", "toast_line": "Look at Goals, Pets", "grown": "%s is fully grown", "grown_line": "Take another pet along"
+		"tab": "Pets", "count": "%d of %d pets", "all": "Total pet bonus: %s", "help": "All pets give bonuses. Only the pet with you gains levels over time and from quests.",
+		"level": "Level %d", "full": "Fully grown", "next": "Next level: %s", "next_tip": "Level %d in about %s. Quests speed this up.\nNext bonus: %s", "take": "Take along", "with": "With you", "new": "New", "of": "%s of %s",
+		"toast": "New pet: %s", "toast_many": "You have %d pets", "toast_line": "Open Pets in Goals", "grown": "%s is fully grown", "grown_line": "Take another pet along"
 	}
 }

@@ -34,10 +34,10 @@
 		"planks": {"name": "Crates dropped on the road", "act": "pick them up for %s gold"},
 		"grinder": {"name": "Knife grinder", "act": "%s makes twice as much for %s", "running": "Sharp tools: %s makes twice as much, %s left"},
 		"soup": {"name": "Hot stew for the town", "act": "the whole town makes 50%% more for %s", "running": "Hot stew: the town makes 50%% more, %s left"},
-		"trader": {"name": "Peddler", "act": "see what they have", "says": "I have a crate of boots or a sack of good coffee. You can have one of them. I need the rest for the next town.",
-			"options": [["Take the boots and sell them", "+%s gold now"], ["Take the coffee", "The town makes 20%% more for %s: about %s gold"]], "running": "Coffee: the town makes 20%% more, %s left"},
-		"loan": {"name": "Traveler with a lame horse", "act": "see what they need", "says": "My horse has gone lame. Could you lend me a good one? I'll pay you on my way back. Or sell me an old mule, if that's easier.",
-			"options": [["Lend a good horse", "Costs %s gold now, pays %s in %s"], ["Sell an old mule", "+%s gold now"]], "running": "The traveler pays you %s gold in %s"}
+		"trader": {"name": "Peddler", "act": "see what they have", "says": "Boots or coffee? I can spare one crate.",
+			"options": [["Sell the boots", "+%s gold now"], ["Take the coffee", "The town makes 20%% more for %s: about %s gold"]], "running": "Coffee: the town makes 20%% more, %s left"},
+		"loan": {"name": "Traveler with a lame horse", "act": "see what they need", "says": "My horse is hurt. Can you lend me a horse or sell me a mule?",
+			"options": [["Lend a good horse", "Costs %s gold now, pays %s in %s"], ["Sell an old mule", "+%s gold now"]], "running": "Earn %s gold in %s"}
 	},
 	"away": "A loaded wagon is waiting on the road.",
 	"key": "(E)"

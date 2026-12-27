@@ -17,7 +17,7 @@ static func _told(what: String) -> float:
 
 # ---- words
 
-const WORDS := [["\\bClick(s|)\\b", "Tap$1"], ["\\bclick(s|)\\b", "tap$1"], ["\\bClick(ed|ing)\\b", "Tapp$1"], ["\\bclick(ed|ing)\\b", "tapp$1"], [" Space buys it, too\\.", ""], ["\\s*\\((Esc|E|\\d)\\)$", ""], ["^Space$", ""]]
+const WORDS := [["\\bEquipment\\b", "Gear"], ["\\bequipment\\b", "gear"], ["\\bon the Upgrades page\\b", "in Town"], ["^Go to upgrades$", "Go to Town"], ["\\bClick(s|)\\b", "Tap$1"], ["\\bclick(s|)\\b", "tap$1"], ["\\bClick(ed|ing)\\b", "Tapp$1"], ["\\bclick(ed|ing)\\b", "tapp$1"], [" Space buys it, too\\.", ""], ["\\s*\\((Esc|E|\\d)\\)$", ""], ["^Space$", ""]]
 static var _find: Array = []
 ## The same sentence for somebody who has a finger and no mouse and no keys. All words of the game come from its json files, so this is the only place that has to know.
 static func word(s: String) -> String:
@@ -38,7 +38,7 @@ static func read(path: String) -> Variant: return words(JSON.parse_string(FileAc
 
 
 ## How tall a button is: on a phone never lower than a finger needs. What is around it adds the rest, see Fingers.
-static func tall(h: float, least := 44.0) -> float: return maxf(h, least) if on else h
+static func tall(h: float, least := 44.0) -> float: return maxf(h, maxf(44.0, least)) if on else h
 
 
 ## How many dots one unit is. The words are measured against the size of the glass, not of the picture: 14 units are about 11.6 dp on a phone and 14 on a tablet.

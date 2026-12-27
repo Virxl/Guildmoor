@@ -2,14 +2,14 @@
 	"experience": 2,
 	"points": 12,
 	"ranks": [
-		{"name": "Bronze", "unlock": "chest", "title": "Chest keeper", "says": "While you play you earn the gold of 3 taps on the chest every second. They do not count for tapping goals."},
-		{"name": "Silver", "unlock": "quests", "title": "Quest master", "says": "Quests are done by themselves while you play."},
-		{"name": "Gold", "unlock": "buyer", "title": "Steward", "says": "Business levels that cost under 1% of your gold are bought automatically while you play."},
-		{"name": "Platinum", "unlock": "sweep", "title": "More attacks", "says": "You can save up 15 attacks for a raid instead of 10."},
-		{"name": "Diamond", "unlock": "open", "title": "Old partners", "says": "Your first 6 businesses are open at level 10 after every prestige, starting with this one."},
-		{"name": "Master", "unlock": "away", "title": "Night watch", "says": "The town keeps its full income for 3 days, not just for 1."},
-		{"name": "Champion", "unlock": "tenth", "title": "Trained eye", "says": "Every tenth click is a lucky one."},
-		{"name": "Legend", "unlock": "stars", "title": "Living legend", "says": "Every raid you win from now on gives 1 prestige point."}
+		{"name": "Bronze", "unlock": "chest", "title": "Chest keeper", "says": "Earn the gold from 3 chest clicks per second while playing. These clicks don't count toward goals."},
+		{"name": "Silver", "unlock": "quests", "title": "Quest master", "says": "Automatically complete quests while playing."},
+		{"name": "Gold", "unlock": "buyer", "title": "Steward", "says": "While playing, automatically buy business levels that cost less than 1% of your gold."},
+		{"name": "Platinum", "unlock": "sweep", "title": "More attacks", "says": "Store up to 15 raid attacks instead of 10."},
+		{"name": "Diamond", "unlock": "open", "title": "Old partners", "says": "Start each prestige with your first 6 businesses at level 10."},
+		{"name": "Master", "unlock": "away", "title": "Night watch", "says": "Full offline income lasts 3 days instead of 1."},
+		{"name": "Champion", "unlock": "tenth", "title": "Trained eye", "says": "Every tenth click is lucky."},
+		{"name": "Legend", "unlock": "stars", "title": "Living legend", "says": "Earn 1 prestige point per raid win."}
 	],
 	"chest_clicks": 3,
 	"buyer_share": 0.01,
@@ -26,19 +26,19 @@
 		"next": "%d prestige points saved. Prestige earns more.",
 		"fresh": "Double income after a prestige: %d more minutes",
 		"level": "Level %d of %d",
-		"learn": "Get it",
+		"learn": "Unlock",
 		"more": "Improve",
 		"cost": "%d points",
 		"done": "Finished",
 		"short": "You need %d more prestige points.",
 		"opens_spent": "Opens after you spend %d more points in this group.",
 		"opens_rebuilds": "Opens after %d prestiges. You have done %d.",
-		"refund": "Take all perks back (+%d prestige points)",
-		"refund_later": "You can take them all back at your next prestige.",
+		"refund": "Reset perks (+%d prestige points)",
+		"refund_later": "Reset perks at your next prestige.",
 		"back_yard": "Back to the town",
 		"back_rebuild": "Back to prestige",
-		"look": "Look at your perks first (%d points to spend)",
-		"look_only": "Look at your perks, or change them for free",
+		"look": "View perks (%d points to spend)",
+		"look_only": "View or reset perks for free",
 		"lose": "You lose",
 		"lose_all": "All business levels and your gold",
 		"lose_some": "Most business levels and your gold",
@@ -50,8 +50,8 @@
 		"start": "You start with",
 		"start_all": "%s gold, which is %s hours of income",
 		"time": "You catch up",
-		"back_wait": "Working it out",
-		"back_far": "In more than a few days",
+		"back_wait": "Calculating…",
+		"back_far": "In several days",
 		"back_now": "Right away",
 		"back_one": "In about %s, if you keep buying",
 		"back": "In %s to %s, if you keep buying",
@@ -92,7 +92,7 @@
 				40
 			],
 			"name": "Double income after a prestige",
-			"says": "After a prestige, income is doubled for the first %s minutes you play."
+			"says": "Double income for the first %s minutes of play after prestige."
 		},
 		{
 			"id": "first",
@@ -125,8 +125,8 @@
 				15,
 				45
 			],
-			"name": "Gold to start with",
-			"says": "After a prestige you start with gold worth %s minutes of your income before."
+			"name": "Starting gold",
+			"says": "Start with %s minutes of your previous income after prestige."
 		},
 		{
 			"id": "quick",
@@ -196,7 +196,7 @@
 				9
 			],
 			"name": "Room for more quests",
-			"says": "You can have up to %s quests ready at once."
+			"says": "Store up to %s ready quests."
 		},
 		{
 			"id": "full",
@@ -247,8 +247,8 @@
 				2,
 				3
 			],
-			"name": "More for many businesses",
-			"says": "All income is %s%% higher for each business at level 25 or higher."
+			"name": "Level 25 bonus",
+			"says": "+%s%% income per business at level 25 or above."
 		},
 		{
 			"id": "deep",
@@ -265,7 +265,7 @@
 				16,
 				25
 			],
-			"name": "More for big businesses",
+			"name": "Level 50 bonus",
 			"says": "Every business at level 50 or higher makes %s%% more."
 		},
 		{

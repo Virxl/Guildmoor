@@ -73,19 +73,19 @@
 		"beat": "%s beaten", "hall_at": "%s level %d", "level": "Guild level %d", "wins": "%d raids won"
 	},
 	"about_set": {
-		"boss": "Beat this boss in raids to get everything it drops.", "tier": "Craft every piece on the Equipment page.", "tier_boss": "Craft every piece on the Equipment page. You need materials from raid bosses.", "jewelry": "Rare drops from raid bosses.",
-		"quest": "Every quest you do can bring one of these.", "chest": "Every click on the treasure chest can bring one of these.", "open": "Get every business to level %d. Prestige does not undo this.", "open_first": "Get the first %d businesses to level %d. Prestige does not undo this.", "hall": "Donate to the guild hall to raise its buildings.", "guild": "Win raids and raise your guild's level.", "festival": "Finish all three goals of a town event. Every event comes back after four weeks."
+		"boss": "Collect every drop from this raid boss.", "tier": "Craft every piece on the Equipment page.", "tier_boss": "Craft every piece on the Equipment page. You need materials from raid bosses.", "jewelry": "Rare drops from raid bosses.",
+		"quest": "Found on quests.", "chest": "Found by clicking the chest.", "open": "Get every business to level %d. Prestige does not undo this.", "open_first": "Get the first %d businesses to level %d. Prestige does not undo this.", "hall": "Donate to upgrade guild hall buildings.", "guild": "Win raids and raise your guild's level.", "festival": "Complete all three event goals. Events repeat every four weeks."
 	},
 	"short": {
 		"beat": "Not beaten yet", "beat_one": "Beaten once", "beat_many": "Beaten %d times", "mat": "Raid drop", "craft": "Craft it", "drop": "Rare raid drop", "quest": "1 in %s quests", "chest": "1 in %s clicks", "at": "Level %d of %d", "wins": "%d of %d", "found": "Found", "reached": "Reached", "owned": "Collected", "times": "Found %d times"
 	},
 	"where": {
 		"beat": "Win a raid against the %s.", "mat": "Drops when you beat the %s.", "craft": "Craft it on the Equipment page.", "craft_boss": "Craft it on the Equipment page. It needs material from the %s.", "drop": "Can drop when you beat the %s.",
-		"quest": "Can turn up on any quest, about 1 in %s.\nIt comes for certain by quest %s. You are at %s.", "chest": "Can turn up on any click on the treasure chest, about 1 in %s.\nIt comes for certain by click %s. You are at %s.",
-		"open": "Get the %s to level %d on the Upgrades page.", "hall": "Donate on the Guild page until the %s has level %d.", "level": "Your guild earns renown with raids, guild tasks and new building levels.", "wins": "Win raids with your guild. Any boss counts.", "fest": "Finish all three goals of the town event %s. It comes back every four weeks."
+		"quest": "Chance per quest: 1 in %s.\nGuaranteed by quest %s. Completed: %s.", "chest": "Chance per chest click: 1 in %s.\nGuaranteed by click %s. Clicks so far: %s.",
+		"open": "Upgrade the %s to level %d.", "hall": "Donate in Guild until the %s reaches level %d.", "level": "Your guild earns renown with raids, guild tasks and new building levels.", "wins": "Win raids with your guild. Any boss counts.", "fest": "Complete all three goals during %s. The event repeats every four weeks."
 	},
 	"ui": {
-		"tab": "Collection log", "count": "%d of %d found", "of": "%d of %d", "new": "New", "reward": "Reward", "title": "Title: %s", "collect": "Collect", "received": "Received", "use": "Use this title", "in_use": "Title in use", "none": "No title", "pick": "Your title", "next": "At %d found", "all": "All milestones received",
+		"tab": "Collection log", "count": "%d of %d found", "of": "%d of %d", "new": "New", "reward": "Reward", "title": "Title: %s", "collect": "Collect", "received": "Received", "use": "Use this title", "in_use": "Title in use", "none": "No title", "pick": "Your title", "next": "At %d found", "all": "All rewards collected",
 		"left": "%d to go", "left_one": "1 to go", "bonus": "Bonuses from the collection log:\n%s", "bonus_none": "Complete a page to get its reward.", "shown": "Shown under your name."
 	}
 }

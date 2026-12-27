@@ -291,12 +291,16 @@ class Go extends Button:
 		var ring := Kit.flat(Color(0, 0, 0, 0), 6, Pal.CREAM); ring.draw_center = false; ring.set_border_width_all(2); ring.set_expand_margin_all(3.0); add_theme_stylebox_override("focus", ring); mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
 	func put(ok: bool, line: String, motion: bool, first := false) -> void:
 		if ok != disabled and line == why and moves == motion: return
-		if ok and disabled and motion and not first: t = 0.0; lit = 1.0; scale = Vector2(1.03, 1.12); create_tween().tween_property(self, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if ok and disabled and motion and not first and not Phone.on: t = 0.0; lit = 1.0; scale = Vector2(1.03, 1.12); create_tween().tween_property(self, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		disabled = not ok; why = line; moves = motion; mouse_default_cursor_shape = CURSOR_POINTING_HAND if ok else CURSOR_ARROW; queue_redraw()
-	func _process(d: float) -> void: if not disabled and moves: t += d; lit = maxf(0.0, lit - d * 1.6); queue_redraw()
+	func _process(d: float) -> void: if not Phone.on and not disabled and moves: t += d; lit = maxf(0.0, lit - d * 1.6); queue_redraw()
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size); var m := size.x / 2; var mid := HORIZONTAL_ALIGNMENT_CENTER
 		if disabled: draw_style_box(Kit.flat(Color("110f0f"), 5, Color("463e3f")), r); draw_string(Kit.sans(true), Vector2(0, size.y / 2 - 5), word, mid, size.x, 18, Pal.FAINT); draw_string(Kit.sans(true), Vector2(0, size.y / 2 + 18), why, mid, size.x, 16, Pal.CREAM); return
+		if Phone.on:
+			draw_style_box(Kit.plate("go", "pressed" if button_pressed else "normal"), r)
+			draw_string(Kit.sans(true), Vector2(0, size.y / 2 + 6), word, mid, size.x, 18, Pal.ON)
+			return
 		var g := 0.5 - 0.5 * cos(t * 2.8) if moves else 0.6
 		for i in 4: draw_style_box(Kit.flat(Color(1.0, 0.68, 0.28, 0.045 + 0.05 * g), 8 + i * 3), r.grow(2.0 + i * 3.4))
 		var s := Kit.flat((Color("e2424a") if is_hovered() else Pal.RED.lerp(Color("e2424a"), g)).lerp(Color("ffd9d6"), lit), 6, Color("6d1219")); s.border_width_bottom = 4; draw_style_box(s, r)

@@ -180,7 +180,7 @@ func _head(title: String, sub := "") -> void:
 	var h := Kit.row(8); var v := Kit.col(0); v.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_child(Kit.text(title, 28 if not Phone.on else 24, Pal.CREAM, "serif")); if Phone.on: v.alignment = BoxContainer.ALIGNMENT_CENTER
 	if sub != "": v.add_child(Kit.wrap(sub, 14, Pal.MUTED))
 	h.add_child(v); body.add_child(h); if fixed != Vector2.ZERO or Phone.tall_: return
-	var x := Kit.Icon.new("close", "Close"); x.size_flags_vertical = SIZE_SHRINK_BEGIN; x.pressed.connect(shut); h.add_child(x); if Phone.on: x.custom_minimum_size = Vector2(44, 40)
+	var x := Kit.Icon.new("close", "Close"); x.size_flags_vertical = SIZE_SHRINK_BEGIN; x.pressed.connect(shut); h.add_child(x); if Phone.on: x.custom_minimum_size = Vector2(44, 44)
 
 
 func _scroll(inner: Control, tall: float) -> ScrollContainer:
@@ -225,35 +225,64 @@ func _lit(e: Dictionary) -> void:
 
 const PARTS: Array[String] = ["sound", "display", "game", "keys"]
 func _settings() -> void:
-	var w: Dictionary = Hud.words.settings; if not Phone.on: _head("Settings")
-	var tabs := Kit.row(26 if not Phone.tall_ else 0); body.add_child(tabs)
-	for k in PARTS.filter(func(x: String) -> bool: return x != "keys" or not Phone.on): var t := GuildBits.Tab.new(w[k], k == part); t.pressed.connect(func() -> void: part = k; wants.emit("sound", "page"); open("settings")); t.size_flags_horizontal = SIZE_EXPAND_FILL if Phone.tall_ else SIZE_FILL; tabs.add_child(t)
-	var all: BoxContainer = Kit.row(14) if not Phone.tall_ else Kit.col(12); all.custom_minimum_size.x = 780 if not Phone.tall_ else 0; all.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	var w: Dictionary = Hud.words.settings; _head("Settings")
+	if Phone.on: _phone_settings(w); return
+	var tabs := Kit.row(26); body.add_child(tabs)
+	for k in PARTS: var t := GuildBits.Tab.new(w[k], k == part); t.pressed.connect(func() -> void: part = k; wants.emit("sound", "page"); open("settings")); tabs.add_child(t)
+	var all := Kit.row(14); all.custom_minimum_size.x = 780; all.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	match part:
 		"sound": _set_sound(_side(all), _side(all), w)
 		"display": _set_display(_side(all), _side(all), w)
 		"game": _set_game(_side(all), _side(all), w)
 		"keys": var v := _group(_side(all), w.keys); for q: Array in w.key_list: v.add_child(_key(q[0], q[1]))
 	if fixed == Vector2.ZERO: body.add_child(_scroll(all, minf(all.get_combined_minimum_size().y, page.y - 100.0)))
-	elif Phone.on: body.add_theme_constant_override("separation", 6); all.size_flags_horizontal = SIZE_EXPAND_FILL; body.add_child(_scroll(all, page.y - 50.0))        # the tabs stay where they are
 	else: body.add_child(all)
+
+
+## One list. Sideways, the links fit beside the controls.
+func _phone_settings(w: Dictionary) -> void:
+	var o: Dictionary = Hud.words.account
+	var all: BoxContainer = Kit.col(24) if Phone.tall_ else Kit.row(36)
+	var bar := _scroll(all, 0); bar.size_flags_vertical = SIZE_EXPAND_FILL; body.add_child(bar)
+	var controls := Kit.col(8); controls.size_flags_horizontal = SIZE_EXPAND_FILL; all.add_child(controls)
+	_slide(controls, w.music, "music_vol"); _slide(controls, w.sound_effects, "sound_vol")
+	_yes(controls, Hud.words.phone.buzz, "buzz"); _yes(controls, w.notes, "notes")
+	var links := Kit.col(10); links.size_flags_horizontal = SIZE_EXPAND_FILL; all.add_child(links)
+	if Account.one:
+		var signed := Account.one.user != ""
+		if signed: links.add_child(Kit.text(o.setting_in % Account.one.shown, 15, Pal.MUTED))
+		links.add_child(_do_it(o.setting if signed else o.login, "account", null))
+	var h := Kit.row(10); links.add_child(h)
+	var change := _do_it("Change character", "leave", null); change.size_flags_horizontal = SIZE_EXPAND_FILL; h.add_child(change)
+	_link(h, Wardrobe.word("title"), open.bind("look"))
+	if not Phone.tall_ and Market.has(game, "store"): _link(h, Wardrobe.word("store"), open.bind("store"))
+	links.add_child(Kit.gap(0, 6))
+	_link(links, w.feedback, func() -> void: OS.shell_open(feedback_url()))
+	h = Kit.row(6); links.add_child(h)
+	_link(h, o.privacy, _site.bind("privacy.html"), "quiet"); _link(h, o.rules, _site.bind("rules.html"), "quiet")
+	_link(links, w.credits, open.bind("credits"), "quiet")
+	links.add_child(PageBits.centred(Kit.text(w.version % ProjectSettings.get_setting("application/config/version"), 14, Pal.MUTED)))
+
+
+func _site(path: String) -> void: OS.shell_open(SITE + path)
+func _link(parent: Control, title: String, act: Callable, style := "soft") -> void:
+	var b := Kit.button(title, style, 15); b.custom_minimum_size.y = 48; b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(act); parent.add_child(b)
 
 
 func _set_sound(a: Control, b: Control, w: Dictionary) -> void:
 	var s := game.settings; var v := _group(a, w.volume); for q: Array in [["master", "volume"], ["music", "music_vol"], ["effects", "sound_vol"]]: _slide(v, w[q[0]], q[1])
-	v = _group(b, w.options); _yes(v, w.mute, "mute"); _yes(v, w.click_sound, "click_sound"); if not Phone.on: _pick(v, w.background, ["Off", "On"], int(not s.hush), "hush", [true, false])
+	v = _group(b, w.options); _yes(v, w.mute, "mute"); _yes(v, w.click_sound, "click_sound"); _pick(v, w.background, ["Off", "On"], int(not s.hush), "hush", [true, false])
 
 
 func _set_display(a: Control, b: Control, w: Dictionary) -> void:
-	var s := game.settings; var v := _group(a, w.screen); if not Phone.on: _pick(v, "View", ["Window", "Desktop strip"], int(s.strip), "strip", [false, true])
+	var s := game.settings; var v := _group(a, w.screen); _pick(v, "View", ["Window", "Desktop strip"], int(s.strip), "strip", [false, true])
 	if s.strip: _pick(v, w.size, ["Small", "Medium", "Large"], s.size, "size", [0, 1, 2]); _yes(v, w.top, "top")
 	else:
-		if not Phone.on: _yes(v, w.full, "full")
+		_yes(v, w.full, "full")
 		_pick(v, w.size, ["Small", "Normal", "Large"], s.ui, "ui", [0, 1, 2])
-	var rate_ := "fps" if s.strip else "win_fps"; var rates := [15, 30, 60] if s.strip else [30, 60] if Phone.on else [30, 60, 120]; _pick(v, w.rate, rates.map(func(x: int) -> String: return str(x)), rates.find(s[rate_]), rate_, rates)
-	if Phone.on: _pick(v, Hud.words.phone.turn, Hud.words.phone.turns, int(s.turn), "turn", [0, 1, 2])
-	if DisplayServer.get_screen_count() > 1 and not Phone.on: var o := _do_it("Move to the other screen", "screen", null); o.size_flags_horizontal = SIZE_SHRINK_BEGIN; v.add_child(o)
-	v = _group(b, w.effects); if Phone.on: _yes(v, Hud.words.phone.buzz, "buzz")
+	var rate_ := "fps" if s.strip else "win_fps"; var rates := [15, 30, 60] if s.strip else [30, 60, 120]; _pick(v, w.rate, rates.map(func(x: int) -> String: return str(x)), rates.find(s[rate_]), rate_, rates)
+	if DisplayServer.get_screen_count() > 1: var o := _do_it("Move to the other screen", "screen", null); o.size_flags_horizontal = SIZE_SHRINK_BEGIN; v.add_child(o)
+	v = _group(b, w.effects)
 	_yes(v, w.motion, "motion"); if not s.strip: _yes(v, w.daytime, "daytime"); _yes(v, w.weather, "weather")
 	_yes(v, w.shake, "shake"); _yes(v, w.floats, "floats"); _yes(v, w.notes, "notes"); _pick(v, w.numbers, ["1.50 M", "1.50e6"], int(not s.short), "short", [true, false])
 
@@ -263,7 +292,7 @@ func _set_game(a: Control, b: Control, w: Dictionary) -> void:
 	var cl := Kit.button(Hud.words.class_page.change, "soft", 14); cl.custom_minimum_size.y = Phone.tall(38.0); cl.pressed.connect(open.bind("class")); h.add_child(cl); if not Phone.tall_: h.add_child(_do_it("Quit", "quit", null))        # a phone has its own ways out
 	h = Kit.row(10); v.add_child(h); for q: Array in [["title", "look"], ["store", "store"]]: if q[1] == "look" or Market.has(game, "store"): var to := Kit.button(Wardrobe.word(q[0]), "soft", 14); to.custom_minimum_size.y = Phone.tall(38.0); to.pressed.connect(open.bind(q[1])); h.add_child(to)        # the shop only where there is one, see ui/market.gd
 	if Account.one: var o: Dictionary = Hud.words.account; v = _group(a, o.setting); v.add_child(Kit.wrap(o.setting_out if Account.one.user == "" else o.setting_in % Account.one.shown, 14, Pal.MUTED)); h = Kit.row(10); v.add_child(h); h.add_child(_do_it(o.login if Account.one.user == "" else o.setting, "account", null))
-	v = _group(a, w.saves); v.add_child(Kit.wrap(w.saves_line if not Phone.on else Hud.words.phone.saves, 14, Pal.MUTED)); if not Phone.on: h = Kit.row(10); v.add_child(h); h.add_child(_do_it(w.folder, "folder", null))
+	v = _group(a, w.saves); v.add_child(Kit.wrap(w.saves_line, 14, Pal.MUTED)); h = Kit.row(10); v.add_child(h); h.add_child(_do_it(w.folder, "folder", null))
 	v = _group(a, w.feedback_name); v.add_child(Kit.wrap(w.feedback_line, 14, Pal.MUTED)); h = Kit.row(10); v.add_child(h); var say := Kit.button(w.feedback, "soft", 14); say.custom_minimum_size.y = Phone.tall(38.0); say.pressed.connect(func() -> void: OS.shell_open(feedback_url())); h.add_child(say)
 	v = _group(b, w.reset); v.add_child(Kit.wrap(w.reset_line, 14, Pal.MUTED)); h = Kit.row(10); v.add_child(h); h.add_child(_do_it(w.reset_go, "defaults", null))
 	v = _group(b, w.about); h = Kit.row(10); v.add_child(h); var l := Kit.text(w.version % ProjectSettings.get_setting("application/config/version"), 15); l.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(l); h.add_child(Kit.push()); var c := Kit.button(w.credits, "soft", 14); c.custom_minimum_size.y = Phone.tall(38.0); c.pressed.connect(open.bind("credits")); h.add_child(c)
@@ -282,15 +311,15 @@ func _set_game(a: Control, b: Control, w: Dictionary) -> void:
 
 ## The pages about the rules, privacy and deleting an account: the folder docs of the project.
 const SITE := "https://virxl.github.io/Guildmoor/"
-## The page where anybody can write to us. It says which version and which system, and nothing about the player.
+## Only the game version and OS go in the draft.
 static func feedback_url() -> String:
-	var body: String = Hud.words.settings.feedback_body % [ProjectSettings.get_setting("application/config/version"), OS.get_name()]; return "https://github.com/Virxl/Guildmoor/issues/new?title=%s&body=%s" % [str(Hud.words.settings.feedback_title).uri_encode(), body.uri_encode()]
+	var body: String = Hud.words.settings.feedback_body % [ProjectSettings.get_setting("application/config/version"), OS.get_name()]; return "mailto:business@pixelperfections.com?subject=%s&body=%s" % [str(Hud.words.settings.feedback_title).uri_encode(), body.uri_encode()]
 func _side(row: Control) -> VBoxContainer: var v := Kit.col(14); v.size_flags_horizontal = SIZE_EXPAND_FILL; v.custom_minimum_size.x = 380 if not Phone.tall_ else 0; row.add_child(v); return v
 func _update_line() -> String:
 	var u: Dictionary = Hud.words.update; var o := Updater.one; if not game.settings.updates: return u.off
 	if o == null or o.state == Updater.OFF: return ""
 	return [u.off, u.looking, u.newest, u.getting % o.version, (u.note if Updater.phone else u.ready) % o.version, (u.is_out if Updater.phone else u.can_not) % o.version, u.failed][o.state]
-func _do_it(word: String, what: String, arg: Variant) -> Button: var b := Kit.button(word, "soft", 14); b.custom_minimum_size.y = Phone.tall(38.0); b.pressed.connect(func() -> void: wants.emit(what, arg)); return b
+func _do_it(word: String, what: String, arg: Variant) -> Button: var b := Kit.button(word, "soft", 14); b.custom_minimum_size.y = Phone.tall(38.0, 48.0); b.pressed.connect(func() -> void: wants.emit(what, arg)); return b
 func _group(col: Control, name_: String) -> VBoxContainer: var v := Kit.col(10); v.add_child(Kit.text(name_, 19, Pal.CREAM, "serif")); col.add_child(PageBits.box(v, 18, 14 if not Phone.on else 10)); return v
 func _yes(box: Control, name_: String, key: String) -> void: _pick(box, name_, ["Off", "On"], int(game.settings[key]), key, [false, true])
 func _key(k: String, what: String) -> Control:
@@ -312,7 +341,7 @@ func _credits() -> void:
 	var all := Engine.get_license_info(); for k: String in all: s += "\n\n" + k + "\n\n" + str(all[k])
 	for f: Array in [["Selawik", "selawik"], ["TeX Gyre Pagella", "pagella"]]: s += "\n\n%s (font)\n\n%s" % [f[0], FileAccess.get_file_as_string("res://fonts/%s.txt" % f[1])]
 	var r := RichTextLabel.new(); r.threaded = true; r.text = s; r.selection_enabled = true; r.custom_minimum_size = Vector2(560, clampf(page.y - 170.0, 170.0, 380.0) if not Phone.on else get_window().size.y / get_window().content_scale_factor - 160.0); if Phone.tall_: r.custom_minimum_size = Vector2(0, get_window().size.y / get_window().content_scale_factor - 300.0)
-	r.add_theme_font_size_override("normal_font_size", 13); r.add_theme_color_override("default_color", Pal.MUTED); r.add_theme_font_override("normal_font", Kit.sans()); body.add_child(r)
+	r.add_theme_font_size_override("normal_font_size", 14); r.add_theme_color_override("default_color", Pal.MUTED); r.add_theme_font_override("normal_font", Kit.sans()); body.add_child(r)
 
 
 ## One setting: its name, and what it can be.

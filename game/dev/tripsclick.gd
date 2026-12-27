@@ -17,6 +17,9 @@ func fits(tag: String) -> void:
 		else: ok(TripsPage.wide(t.need[2], 14) + TripsPage.wide(Trips.ui.of % [t.need[0], t.need[1]], 14) + 26.0 <= t.size.x, "%s: %s says what it asks for in %.0f" % [tag, t.p.id, t.size.x])
 	ok(r.encloses(Rect2(p.global_position, p.size)), "%s: all of it is on the page %s in %s" % [tag, Rect2(p.global_position, p.size), r])
 	if p.large: for l: Label in [p.large.hint, p.large.luck]: ok(l.autowrap_mode != TextServer.AUTOWRAP_OFF or TripsPage.wide(l.text, 14) <= l.size.x, "%s: the words fit in %.0f: %s" % [tag, l.size.x, l.text])
+	if p.large and Phone.tall_:
+		r = p.large_sheet.get_global_rect().grow(1.0)
+		ok(Rect2(Phone.edge.x, Phone.edge.y, main.W - Phone.edge.x - Phone.edge.z, main._tall() - Phone.edge.y - Phone.edge.w).grow(1.0).encloses(p.large.get_global_rect()), "%s: the planner stays inside the safe area" % tag)
 	if p.large: ok(r.encloses(p.large.get_global_rect()) and r.encloses(p.large.go.get_global_rect()), "%s: the large one too %s, button %s, page %s" % [tag, p.large.get_global_rect(), p.large.go.get_global_rect(), r])
 func pass_(s: float) -> void: main.game.skip += s; main.game.touch(); await wait(0.6)
 func _ready() -> void:
@@ -40,5 +43,7 @@ func _ready() -> void:
 	await click(mid(s.button)); await wait(0.4); ok(s.state == "again" and (g.feature("armory") as Armory).count("leather") > had and page().got.has(0), "one press collects: %s" % s.line); await fits("collected"); await snap("collected"); await click(mid(s.button)); await wait(0.4); ok(s.state == "way" and f().out[0].place == "camp" and f().out[0].time == 3, "one press sends the same again")
 	for k in range(1, 9): g.road.append({n = k, star = 1, cash = 1e3, bags = 0, at = g.now(), first = true, part = 1.0, drops = [], roll = 1})
 	g.week_n = 9; g.yard_high = 19; for q: Dictionary in Pets.all: pets().have[q.id] = 0.0
-	f().maps.cave = true; f().send(1, "cavern", 2, ["owl", "spider", "dragon"]) if "owl" not in f().out[0].pets else f().send(1, "cavern", 2, ["spider", "dragon"]); f().send(2, "river", 0, ["raven", "serpent"]); await pass_(1900.0); await fits("everything"); await snap("all"); await click(mid(page().tiles[1])); await wait(0.4); await fits("large with everything"); await snap("large_all"); ok(page().large.go.disabled, "nobody can be sent while all are out"); await click(mid(page().large.back)); ok(page().large == null, "and back")
+	f().maps.cave = true; f().send(1, "cavern", 2, ["owl", "spider", "dragon"]) if "owl" not in f().out[0].pets else f().send(1, "cavern", 2, ["spider", "dragon"]); f().send(2, "river", 0, ["raven", "serpent"]); await pass_(1900.0); await fits("everything"); await snap("all"); await click(mid(page().tiles[1])); await wait(0.4); await fits("large with everything"); await snap("large_all"); ok(page().large.go.disabled, "nobody can be sent while all are out"); if Phone.tall_: main._back()
+	else: await click(mid(page().large.back))
+	await wait(0.4); ok(page().large == null, "and back")
 	page().choose(Trips.places[1]); main.panels.refresh(); g.settings.motion = false; await wait(0.3); main._go("yard"); await wait(0.3); print("RESULT %d checks, %d failed" % [n, bad]); get_tree().quit(1 if bad else 0)

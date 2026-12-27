@@ -1,5 +1,5 @@
 {
-	"about": "The Town pass: 60 steps in six chapters of ten, with a free side for everybody and a paid side that comes with the product pass_1, bought once. Points come from playing. points: what each thing gives. A day has room for a_day points, and of those at most the ones in most for that kind; room that was not used waits for `days` days. week: raids have room of their own, for `days` days together. What is in always counts in full. step: points from one step to the next. free: what the free side gives at each step. gold: minutes of income, mats: of the kind you need most, gems, quests: ready at once, pet: hours of growing, trip: expeditions that are back at once, map: of a place for expeditions, luck: levels of Lucky clicks, point: prestige points, runs and relic: for the Depths, look: an id, lasting: a perk for good, how much is in numbers.lasting. instead: minutes of gold for what has nothing left to give. looks: which step each look belongs to; one that is in free is on the free side, all others are on the paid side. bonuses: [what, step], all in the first three chapters. Numbers of the bonuses: income in percent, away in hours. training: raid training costs so much more with each bonus, so that raids stay as they are without the pass, see dev/pass_pace.gd.",
+	"about": "60 tiers across six chapters. pass_1 unlocks paid rewards. points sets daily limits, week tracks raids separately, always bypasses limits and step sets points per tier. free lists rewards by tier. Gold is measured in minutes and pet growth in hours. Materials use the most needed type. lasting refers to numbers.lasting. instead gives gold for unusable rewards. looks and bonuses refer to tier numbers. Income bonuses are percentages and away bonuses are hours. Training costs scale with bonuses as tested in dev/pass_pace.gd.",
 	"numbers": {
 		"step": 100, "chapter": 10, "a_day": 100, "days": 7,
 		"points": {"visit": 20, "quest": 2, "goal": 5, "event": 15, "depths": 15, "raid": 40, "prestige": 40},
@@ -57,27 +57,27 @@
 	},
 	"slots": {"trim": "For your cloak", "coat": "For all your pets", "town": "For your town", "chest": "For the chest", "name": "For your name", "title": "A title", "coins": "Flies when you click", "frame": "For your picture"},
 	"bonus": {
-		"income": ["+%s%% income", "All the time"], "away": ["+%s hours offline income", "Full income for longer"]
+		"income": ["+%s%% income", "Permanent"], "away": ["+%s hours offline income", "Full income for longer"]
 	},
 	"gifts": {
-		"gold": ["1 hour of gold", "%d hours of gold", "From your town"], "mats": ["1 material", "%d materials", "The kind you need most"], "gems": ["1 gem", "%d gems", "For rings and improving"],
+		"gold": ["1 hour of gold", "%d hours of gold", "From your town"], "mats": ["1 material", "%d materials", "The kind you need most"], "gems": ["1 gem", "%d gems", "For rings and upgrades"],
 		"quests": ["1 quest", "%d quests", "Ready now"], "pet": ["1 hour of pet growth", "%d hours of pet growth", "For the pet with you"], "trip": ["1 instant expedition", "%d instant expeditions", "Your pets come back now"],
 		"map": ["A map", "%d maps", "For expeditions"], "luck": ["1 Lucky clicks level", "%d Lucky clicks levels", "Permanent"], "point": ["1 prestige point", "%d prestige points", "For your perks"],
 		"runs": ["1 loot run", "%d loot runs", "For the Depths"], "relic": ["1 extra relic", "%d extra relics", "For the Depths"]
 	},
 	"lasting": {
-		"room": ["Room for one more quest", "You can save up one more quest."],
-		"pets": ["Pets that learn faster", "The pet with you learns 10% faster."],
+		"room": ["One more quest slot", "Store one more ready quest."],
+		"pets": ["Faster pet growth", "Your active pet grows 10% faster."],
 		"away": ["3 more hours of offline income", "Full income for 3 more hours while you're away."],
-		"depth_runs": ["Room for one more loot run", "Save an extra loot run for the Depths."],
+		"depth_runs": ["One more loot run slot", "Save an extra loot run for the Depths."],
 		"trips": ["Faster expeditions", "Expeditions take 10% less time."],
 		"quests": ["Better paid quests", "Every quest pays 10% more gold."]
 	},
 	"ui": {
 		"tab": "Town pass", "title": "Town pass", "step": "Tier %d of %d", "next": "%d points to tier %d", "full": "All tiers reached",
 		"today": "%d points left today", "none": "No points left today",
-		"how": "How to earn points", "hide": "Back to the tiers",
-		"ways": [["visit", "Your first visit of the day"], ["quest", "A quest, up to 40 points a day"], ["goal", "A goal you collect, up to 15 points a day"], ["event", "A goal of the town event"], ["depths", "A Depths run, once a day"], ["raid", "A raid won with your help, up to 2 in 7 days"], ["prestige", "A prestige"]],
+		"how": "How to earn points", "hide": "Back to tiers",
+		"ways": [["visit", "First daily visit"], ["quest", "Quest (up to 40 points daily)"], ["goal", "Collect a goal (up to 15 points daily)"], ["event", "Town event goal"], ["depths", "Depths run (once daily)"], ["raid", "Raid win you helped with (2 per 7 days)"], ["prestige", "Prestige"]],
 		"ways_foot": "Raids and prestiges don't count toward the daily limit. Unused points are kept for 7 days.",
 		"tiers": "Tiers %d to %d", "last": "Tier %d, permanent", "yours": "Collected",
 		"free": "Free", "paid": "Premium",

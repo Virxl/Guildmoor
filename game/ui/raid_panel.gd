@@ -65,16 +65,16 @@ func _none(left: Vector2) -> void:
 		pic.moves = raid.game.settings.motion; pic.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_child(pic); pic.put(1.0)
 		v.add_child(Kit.text(u.none, 28, Pal.CREAM, "serif")); v.add_child(Kit.wrap(u.none_sub, 16, Pal.MUTED))
 		for i in 3:
-			var r := Kit.row(14); v.add_child(PageBits.box(r, 14, 10)); r.add_child(PageBits.Medal.new(["horses", "guns", "bags"][i], 46))
-			var lines := Kit.col(2); r.add_child(RaidBits.grow(lines)); lines.add_child(Kit.text("%d. %s" % [i + 1, u.steps_now[i][0]], 17, Pal.CREAM, "bold")); lines.add_child(Kit.wrap(u.steps_now[i][1], 15, Pal.MUTED))
-		var unlocked := raid.open(); var join := Kit.button(GuildState.data.ui.make if unlocked else raid.words.ui.small % maxi(1, Game.CLAN_FROM - raid.game.upgrades()), "go" if unlocked else "wait", 18)
+			var r := Kit.row(14); v.add_child(Kit.pad(r, 4, 6, 4, 6)); r.add_child(PageBits.Medal.new(["horses", "guns", "bags"][i], 46))
+			var lines := Kit.col(2); r.add_child(RaidBits.grow(lines)); lines.add_child(Kit.text(u.steps_now[i][0], 17, Pal.CREAM, "bold")); lines.add_child(Kit.wrap(u.steps_now[i][1], 15, Pal.MUTED))
+		var unlocked := raid.open(); var join := Kit.button(u.to_guild if unlocked else raid.words.ui.small % maxi(1, Game.CLAN_FROM - raid.game.upgrades()), "go" if unlocked else "wait", 18)
 		join.disabled = not unlocked; join.custom_minimum_size.y = 56; join.pressed.connect(func() -> void: panels.wants.emit("page", "company")); add_child(join)
 		return
 	var gap := get_theme_constant("separation"); var low := 118.0 if not small else 92.0; var hero := RaidBits.Hero.new(raid, 0, Vector2(left.x, left.y - low - gap), 460.0, 0.0, RaidBits.people(raid)); add_child(hero); hero.pic.put(1.0); var name_: Label = hero.words.get_child(0); name_.text = u.none
 	var l := RaidBits.shade(Kit.wrap(u.none_sub, 18 if not small else 16)); l.custom_minimum_size.x = 380; hero.words.add_child(l); hero.words.add_child(Kit.gap(0, 10)); var ok := raid.open(); var b := Kit.button(GuildState.data.ui.make if ok else raid.words.ui.small % maxi(1, Game.CLAN_FROM - raid.game.upgrades()), "go" if ok else "wait", 20 if ok else 16); b.disabled = not ok; b.custom_minimum_size = Vector2(260, 56 if not small else 46); b.size_flags_horizontal = SIZE_SHRINK_BEGIN; b.pressed.connect(func() -> void: panels.wants.emit("page", "company")); hero.words.add_child(b)
 	var h := Kit.row(gap); h.custom_minimum_size.y = low; add_child(h)
 	for i in 3:
-		var q := RaidBits.board(3, small); h.add_child(q[0]); var r := Kit.row(14); r.size_flags_vertical = SIZE_EXPAND_FILL; q[1].add_child(r); r.add_child(PageBits.Medal.new(["horses", "guns", "bags"][i], 46.0)); var v := Kit.col(1); v.size_flags_vertical = SIZE_SHRINK_CENTER; RaidBits.grow(v); r.add_child(v); v.add_child(Kit.text("%d. %s" % [i + 1, u.steps_now[i][0]], 17, Pal.CREAM, "bold")); var w := Kit.wrap(u.steps_now[i][1], 14, Pal.MUTED); w.custom_minimum_size.x = floorf((left.x - gap * 2) / 3.0) - 96.0; v.add_child(w)        # its width is known at once: a narrow first try would be so tall that the page scrolls
+		var q := RaidBits.board(3, small); h.add_child(q[0]); var r := Kit.row(14); r.size_flags_vertical = SIZE_EXPAND_FILL; q[1].add_child(r); r.add_child(PageBits.Medal.new(["horses", "guns", "bags"][i], 46.0)); var v := Kit.col(1); v.size_flags_vertical = SIZE_SHRINK_CENTER; RaidBits.grow(v); r.add_child(v); v.add_child(Kit.text(u.steps_now[i][0], 17, Pal.CREAM, "bold")); var w := Kit.wrap(u.steps_now[i][1], 14, Pal.MUTED); w.custom_minimum_size.x = floorf((left.x - gap * 2) / 3.0) - 96.0; v.add_child(w)        # its width is known at once: a narrow first try would be so tall that the page scrolls
 
 
 ## The way of a raid: supplies, the attack, the rewards. A tick on what is done, bright what is on now.

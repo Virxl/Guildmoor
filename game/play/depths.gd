@@ -454,7 +454,7 @@ func _arrive() -> void:
 					run.found.append(x); name_ = who + "'s"; break
 		if name_ != "": sum.lamps += 1; run.note = words.lamp % [name_, _heal(num.lantern)]
 	_stage()
-func finish(reason := "Went home") -> void:
+func finish(reason := "Run ended") -> void:
 	if not run.is_empty(): _end(reason, false); _save()
 func _end(reason: String, fell: bool) -> void:
 	var at := int(run.at) - 1; var lamp := 0

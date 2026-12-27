@@ -172,7 +172,10 @@ static func _crystals(on: CanvasItem, r: Rect2, z: float) -> void:
 	for x: float in [0.0, 1.0]: for y: float in [0.0, 1.0]:
 		var s := Vector2(1.0 - 2.0 * x, 1.0 - 2.0 * y); var m := r.position + r.size * Vector2(x, y) + s * z; for i in 3:
 			var a: Vector2 = [Vector2(5.4, 0.6), Vector2(0.6, 5.4), Vector2(0.9, 0.9)][i]; var tip: Vector2 = [Vector2(9.4, 4.6), Vector2(4.4, 10.2), Vector2(9.6, 9.6)][i] * (1.0 if y > 0.0 else 0.72); var d := tip - a; var side := d.normalized().orthogonal() * ([1.7, 1.7, 2.3][i] as float); var c: Color = [Color("8f7ae6"), Color("57b9e2"), Color("7fe0f2")][i]
-			var put := func(grow_: float, half: float, col: Color) -> void: var v := PackedVector2Array(); for q: Vector2 in [a - side * grow_, a + d * 0.66 - side * grow_, tip + d.normalized() * (grow_ - 1.0) * 1.6, a + d * 0.66 + side * grow_ * half, a + side * grow_ * half]: v.append(m + q * s * z); on.draw_colored_polygon(v, col)
+			var put := func(grow_: float, half: float, col: Color) -> void:
+				var v := PackedVector2Array()
+				for q: Vector2 in [a - side * grow_, a + d * 0.66 - side * grow_, tip + d.normalized() * (grow_ - 1.0) * 1.6, a + d * 0.66 + side * grow_ * half, a + side * grow_ * half]: v.append(m + q * s * z)
+				on.draw_colored_polygon(v, col)
 			put.call(1.45, 1.0, Color("1b2350")); put.call(1.0, 1.0, c); put.call(1.0, 0.05, c.lightened(0.5))
 ## Purple and gold, a jewel in each lower corner and a crown over the middle.
 static func _royal(on: CanvasItem, r: Rect2, z: float) -> void:

@@ -134,7 +134,12 @@ func _ready() -> void:
 	game.start(); if not game.loaded and not had.is_empty(): game.set_up(had)
 	if fresh and "--strip" in args: game.settings.strip = true
 	if Phone.on or not inside and game.loaded and not game.made: game.settings.strip = false        # a phone has no desktop. Somebody from before: ask who they are first
-	if Phone.on: depths_page = load("res://ui/depths_page.gd")        # takes a moment to read, better now than on the first visit
+	if Phone.on:
+		# Fold the old master volume into the two sliders without making a muted game play sound.
+		var s := game.settings
+		for key in ["music_vol", "sound_vol"]: s[key] = 0 if s.mute else roundi(s[key] * s.volume / 100.0)
+		s.volume = 100; s.mute = false; s.turn = 2
+		depths_page = load("res://ui/depths_page.gd")        # takes a moment to read, better now than on the first visit
 	Account.settings = game.settings; sound = Sound.new(); add_child(sound); sound.setup(game, "--offscreen" in args); big = not game.settings.strip; _window(); _build(); _apply(); arrived = _due(); if big: get_window().size_changed.connect(_sized); vista.set_road(game.road.size())
 	sound.hour = func() -> float: return vista.day.at if vista and vista.day and vista.day.on else -1.0
 	Platform.begin(get_tree()); Updater.begin(get_tree(), game.settings.updates); if Updater.one and not Updater.one.changed.is_connected(_update): Updater.one.changed.connect(_update)
@@ -548,13 +553,13 @@ func _goals() -> void:
 		if depth.open():
 			depth.refresh()
 			var trips: Trips = game.feature("trips"); var raid: Raid = game.feature("raid")
-			if trips.open() and range(trips.out.size()).any(trips.ready): _next("trips", "Collect your pet's finds")
-			elif depth.runs > 0 and depth.record == 0: _next("depths", "New: The Depths")
+			if trips.open() and range(trips.out.size()).any(trips.ready): _next("trips", "Collect expedition rewards")
+			elif depth.runs > 0 and depth.record == 0: _next("depths", "Depths unlocked")
 			elif g.is_empty() and game.can_prestige(): _next("rebuild", "Claim your next rank")
 			elif g.is_empty() and raid.ready(): _next("raid", "Use your raid attacks")
 			elif g.is_empty() and raid.due() and raid.may_start(): _next("raid", "Choose a raid boss")
 			elif not depth.run.is_empty() and (g.is_empty() or not game.road.is_empty()): _next("depths", "Continue on floor %d" % depth.run.at)
-			elif depth.runs > 0 and (g.is_empty() or not game.road.is_empty()): _next("depths", "Explore The Depths")
+			elif depth.runs > 0 and (g.is_empty() or not game.road.is_empty()): _next("depths", "Explore the Depths")
 			if next_action != "": return
 	if hushed: plaque.hide(); return
 	if g.is_empty(): return
@@ -697,7 +702,7 @@ func _place_act() -> void:
 	if clan.visible: clan.position = Vector2(x, y).round(); y += clan.size.y + 8.0; if Phone.on and head.position.x < clan.position.x + clan.size.x + 8.0: head.position.y = maxf(head.position.y, y)        # with large text there is little sky
 	if Phone.on: _over_chest(f, box)
 	if visits.offer.visible: visits.offer.position = Vector2(x, y) if not Phone.tall_ else Vector2((W - visits.offer.size.x) / 2, _tall() - _nav() - visits.offer.size.y - 10.0).round(); y += visits.offer.size.y + 8.0
-	if Phone.tall_: top.hush(not there and not toasts.all.is_empty(), game); toasts.place(Vector2((W - Toasts.WIDE) / 2 if there else minf(maxf((W - Toasts.WIDE) / 2, top.purse.position.x - 2.0), top.settings.position.x - 4.0 - Toasts.WIDE), TOP + 12.0 if there else Phone.edge.y + 3.0).round(), true); plaque.modulate.a = 0.15 if there and not toasts.all.is_empty() else 1.0; visits.line.position = Vector2(W - 62.0 - visits.line.size.x, Phone.edge.y + 18.0); vista.cam_to = 0.0; return
+	if Phone.tall_: toasts.z_index = 1 if not pop.visible else 0; top.hush(not there and not toasts.all.is_empty(), game); toasts.place(Vector2((W - Toasts.WIDE) / 2 if there else minf(maxf((W - Toasts.WIDE) / 2, top.purse.position.x - 2.0), top.settings.position.x - 4.0 - Toasts.WIDE), TOP + 12.0 if there else Phone.edge.y + 3.0).round(), true); plaque.modulate.a = 0.15 if there and not toasts.all.is_empty() else 1.0; visits.line.position = Vector2(W - 62.0 - visits.line.size.x, Phone.edge.y + 18.0); vista.cam_to = 0.0; return
 	toasts.place(Vector2(x, y) if there and not Phone.on else Vector2(W - 80.0 - Toasts.WIDE - (Phone.edge.z + 44.0 if Phone.on else 0.0), (TOP - 44.0) / 2), not there or Phone.on); visits.line.position = Vector2(top.end(), 18); vista.cam_to = 0.0
 
 
@@ -1046,7 +1051,7 @@ func _amount(x: float, lucky: bool, at: Vector2) -> void:
 
 func _lucky(x: float) -> void:
 	if big and Phone.on: _tapped(x, true); return
-	sound.say("bag"); Phone.buzz("good"); var at := world.slot(0) + Vector2(-8, -20); world.strike(at); world.strike(at + Vector2(6, -8)); _rise("Lucky!  +" + Kit.cash(x), (_to_ui(world.slot(0) + Vector2(-20, -100)) - Vector2(10, 40)).max(area.position + Vector2(10, 40)), 28, 1.3) if big else _float("Lucky!  +" + Kit.cash(x), world.slot(0) + Vector2(-20, -100), 26)
+	sound.say("bag"); Phone.buzz("good"); var at := world.slot(0) + Vector2(-8, -20); world.strike(at); world.strike(at + Vector2(6, -8)); _rise("Lucky  +" + Kit.cash(x), (_to_ui(world.slot(0) + Vector2(-20, -100)) - Vector2(10, 40)).max(area.position + Vector2(10, 40)), 28, 1.3) if big else _float("Lucky  +" + Kit.cash(x), world.slot(0) + Vector2(-20, -100), 26)
 	if game.settings.motion: coins.fly(_to_ui(at), purse.get_global_rect().position + Vector2(22, 30), 9)
 
 
@@ -1065,7 +1070,7 @@ func _banner_room() -> bool:
 func _height() -> void:
 	if is_instance_valid(milestone) or not _banner_room(): return        # it waits until you see the town
 	var h := game.reach(); if h.is_empty(): return
-	var w := Hud.Height.new("Your first %s!" % h.name, "A gift: +" + Kit.cash(h.gold), game.settings.motion); milestone = w; add_child(w); w.z_index = 12; var end := side.position.x if side.visible and not Phone.tall_ else area.end.x; w.size = Vector2(minf(end - area.position.x, 620.0), 190); w.position = Vector2((area.position.x + end - w.size.x) / 2, area.position.y + clampf(area.size.y * 0.30, 70.0, 190.0)).round()
+	var w := Hud.Height.new("Your first %s" % h.name, "+" + Kit.cash(h.gold), game.settings.motion); milestone = w; add_child(w); w.z_index = 12; var end := side.position.x if side.visible and not Phone.tall_ else area.end.x; w.size = Vector2(minf(end - area.position.x, 620.0), 190); w.position = Vector2((area.position.x + end - w.size.x) / 2, area.position.y + clampf(area.size.y * 0.30, 70.0, 190.0)).round()
 	for c: Control in [head, clan]: var a := c.create_tween(); a.tween_property(c, "modulate:a", 0.0, 0.15); a.tween_interval(Hud.Height.LONG - 0.5); a.tween_property(c, "modulate:a", 1.0, 0.35)        # out of the way of the words
 	sound.say("rank"); Phone.buzz("good"); if game.settings.motion: for i in 5: coins.fly(w.position + Vector2(w.size.x * (0.2 + 0.15 * i), 110), purse.get_global_rect().position + Vector2(22, 30), 8)
 
@@ -1141,7 +1146,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6: var k: String = Panels.KEYS[e.keycode - KEY_1]; if watching.is_empty() and icons[k].visible: _toggle(k)
 			KEY_E: if big and watching.is_empty(): visits.press(true)
 			KEY_C: if watching.is_empty() and not over().visible: game.touch(); _collect_all()
-			KEY_M: _do("set", ["mute", not game.settings.mute])
+			KEY_M: if not Phone.on: _do("set", ["mute", not game.settings.mute])
 			KEY_F11: if big: _do("set", ["full", not game.settings.full])
 
 

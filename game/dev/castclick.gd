@@ -1,7 +1,10 @@
 extends "res://dev/winhands.gd"
 ## Makes, plays, switches and deletes characters with a real mouse: godot --path . res://dev/castclick.tscn -- --offscreen --save=user://castclick.json
 ## Three characters at most, each with a yard of their own; deleting asks first.
-func again() -> void: await click(mid(main.icons.settings)); await wait(0.3); await click(mid(find("Game"))); await wait(0.3); await click(mid(find("Change character"))); await wait(1.3); main = get_tree().current_scene
+func again() -> void:
+	await click(mid(main.icons.settings)); await wait(0.3)
+	if not Phone.on: await click(mid(find("Game"))); await wait(0.3)
+	await click(mid(find("Change character"))); await wait(1.3); main = get_tree().current_scene
 func buttons(t: String) -> Array: return main.front.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == t)
 func said(t: String) -> bool: return main.front.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.contains(t))
 func characters() -> void:

@@ -29,7 +29,9 @@ func tight() -> bool: return room().y < 540.0
 
 func _build() -> void:
 	for c in get_children(): remove_child(c); c.queue_free()
-	if Phone.tall_: size_flags_vertical = SIZE_EXPAND_FILL
+	# The page can be wrapped in a scroll view while the guild list loads.
+	# Keep space for the results when the placeholder disappears.
+	if Phone.tall_: size_flags_vertical = SIZE_EXPAND_FILL; custom_minimum_size.y = panels.page.y
 	bar = null; told = null; had = guild.has()        # before the rules, too: otherwise refresh sees a change four times a second, and builds them again under the finger
 	if _rules_first(): return
 	if had and not editing: typed.erase("form")

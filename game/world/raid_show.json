@@ -1,6 +1,6 @@
 {
 	"parts": ["The final attack", "The fight", "Victory"],
-	"hands_up": "Attack!",
-	"get_down": "Get back!",
+	"hands_up": "Attack",
+	"get_down": "Fall back",
 	"bags": "Click the bags of gold"
 }

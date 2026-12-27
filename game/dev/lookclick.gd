@@ -77,7 +77,17 @@ func _ready() -> void:
 	var p := looks(); ok(p != null, "the page opens"); whole(p, "you"); ok(inside(p, Wardrobe.word("shop_line")) == null and p.find_children("*", "Tile", true, false).is_empty() and p.tabs.get_children().map(func(q: Button) -> String: return q.text) == ["You", "Town", "Chest", "Name"], "without a shop only what everybody can have"); main.panels.open("store"); await wait(0.3); ok(shop_() == null, "the shop does not open")
 	await shut()
 	# the shop is there, but not before the first raid or prestige
-	seller.cost = cost; s.restore(); ok(s.open(), "prices"); var road := g.road.duplicate(); g.road.clear(); await wait(0.6); await settings(); ok(find(Wardrobe.word("store")) == null and not main.top.quick[0].visible, "not before the first raid or prestige"); g.road.assign(road); g.rules.rank = 1; g.rules.best = 19; var pass_: TownPass = g.feature("pass"); pass_.points = 450; pass_._changed(); main._go("yard"); await wait(0.2); await settings(); ok(find(Wardrobe.word("store")) != null, "then there is a line for it")
+	seller.cost = cost; s.restore(); ok(s.open(), "prices"); var road := g.road.duplicate(); g.road.clear(); await wait(0.6); await settings(); ok(find(Wardrobe.word("store")) == null and not main.top.quick[0].visible, "not before the first raid or prestige"); g.road.assign(road); g.rules.rank = 1; g.rules.best = 19; var pass_: TownPass = g.feature("pass"); pass_.points = 450; pass_._changed(); main._go("yard")
+	await wait(0.5); await settings()
+	if Phone.tall_:
+		var shortcut: Button = main.top.quick[0]
+		for i in 20:
+			for t: Toasts.Toast in main.toasts.all: t.left = 0.0
+			await wait(0.2)
+			if main.toasts.all.is_empty() and shortcut.is_visible_in_tree(): break
+		ok(shortcut.is_visible_in_tree() and find(Wardrobe.word("store")) == null, "Shop is in the bar and not repeated on the page: %s notices, visible %s" % [main.toasts.all.size(), shortcut.visible])
+		await click(mid(shortcut)); await wait(0.5); ok(shop_() != null, "Shop opens from Settings"); await shut()
+	else: ok(find(Wardrobe.word("store")) != null, "Shop in Settings")
 	b = find(Wardrobe.word("title")); await click(mid(b)); await wait(0.6); p = looks()
 	# you
 	var skin := int(g.me.skin); for c: Control in p.list.find_children("*", "", true, false): if c is LookPage.Swatch and c.get_meta("key") == "skin" and c.get_meta("i") == 4: await press(p.bar, c); ok(g.me.skin == 4 and c.on and skin != 4, "another skin")

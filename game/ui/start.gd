@@ -84,21 +84,21 @@ func _title() -> void:
 	for k in here.size(): var b := _card(here[k], left); left += card.x + gap; if k == 0: first_ = b
 	var q := Kit.button(words.title.quit, "soft", 15); q.pressed.connect(func() -> void: chosen.emit("quit", {})); _at(q, mid - 50, 632 if not low else stage.size.y - 48, 100, Phone.tall(38.0)); var ver := Kit.text((Hud.words.update.done if Updater.just_done() else Hud.words.update.here) % Updater.now_(), 14, Pal.GOOD if Updater.just_done() else Pal.MUTED); ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _at(ver, mid - 200 if not low else 0.0, 682 if not low else stage.size.y - 36, 400 if not low else 260, 22); if low: ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_who_am_i()
-	if first_: _take.call_deferred(first_)
+	if first_ and not Phone.on: _take.call_deferred(first_)
 
 
 ## The same on a phone held upright: the name in the sky, the town in the middle, and your characters below each other where the thumb is. Android has its own way out, so there is no button for it.
 func _title_tall() -> void:
 	var z := stage.size; var back := Shade.new(); back.mouse_filter = MOUSE_FILTER_IGNORE; _at(back, -700, -20, 2680, 250); var big := 58; var t := Kit.text(Game.display_name, big, Color("fff3d6"), "serif"); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.75)); t.add_theme_constant_override("shadow_outline_size", 3); t.add_theme_constant_override("shadow_offset_y", 3); t.add_theme_constant_override("shadow_offset_x", 0); _at(t, 0, 58, z.x, 74); _at(Rule.new(), z.x / 2 - 170, 138, 340, 16)
 	var here := range(cast.size()).filter(func(i: int) -> bool: return cast[i] != null); here.sort_custom(func(a: int, b: int) -> bool: return cast[a].last_seen > cast[b].last_seen)
-	var sub := Kit.text(words.title.choose if not here.is_empty() else words.title.fresh if Game.retired > 0 else words.title.none, 17, Pal.CREAM); if _broken(): sub.text = words.title.broken; sub.add_theme_color_override("font_color", Pal.EMBER)
+	var sub := Kit.text(words.title.choose if not here.is_empty() else words.title.fresh if Game.retired > 0 else "", 17, Pal.CREAM); if _broken(): sub.text = words.title.broken; sub.add_theme_color_override("font_color", Pal.EMBER)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _at(sub, 0, 158, z.x, 28)
 	var ver := Kit.text((Hud.words.update.done if Updater.just_done() else Hud.words.update.here) % Updater.now_(), 14, Pal.GOOD if Updater.just_done() else Pal.CREAM); ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ver.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.8)); ver.add_theme_constant_override("shadow_outline_size", 4); _at(ver, 0, z.y - 24, z.x, 22)
 	var y := z.y - 36.0; var first_: Button
 	if here.size() < cast.size(): y -= 58.0; first_ = Kit.button(words.title["new"], "go" if here.is_empty() else "soft", 18); first_.pressed.connect(_new); _at(first_, 0, y, z.x, 58); y -= 12.0
 	here.reverse(); for i: int in here: y -= 132.0; var b := _row(i, y); y -= 12.0; if i == here[-1]: first_ = b
 	_who_am_i()
-	if first_: _take.call_deferred(first_)
+	if first_ and not Phone.on: _take.call_deferred(first_)
 
 
 ## One character as a row: a small picture, who it is, and the way in. A tap anywhere on it plays.
@@ -163,7 +163,7 @@ func _new_card(x: float) -> Button:
 	var p := _frame(x, act); var v := Kit.col(12); v.mouse_filter = MOUSE_FILTER_IGNORE; v.alignment = BoxContainer.ALIGNMENT_CENTER; var m := Kit.pad(v, 20, 20 if not low else 12, 20, 20 if not low else 12); m.mouse_filter = MOUSE_FILTER_IGNORE; p.add_child(m); v.add_child(Kit.push()); v.get_child(0).size_flags_vertical = SIZE_EXPAND_FILL
 	var plus := Control.new(); plus.custom_minimum_size = Vector2(0, 96); plus.mouse_filter = MOUSE_FILTER_IGNORE; plus.draw.connect(func() -> void: var c := plus.size / 2; plus.draw_circle(c, 40, Color(GOLD, 0.10), true, -1, true); plus.draw_arc(c, 40, 0, TAU, 64, GOLD, 1.8, true); plus.draw_line(c - Vector2(14, 0), c + Vector2(14, 0), Pal.CREAM, 2.8, true); plus.draw_line(c - Vector2(0, 14), c + Vector2(0, 14), Pal.CREAM, 2.8, true)); v.add_child(plus)
 	var t := Kit.text(words.title["new"], 24, Pal.CREAM, "serif"); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(t); var fill := Kit.gap(); fill.size_flags_vertical = SIZE_EXPAND_FILL; v.add_child(fill)
-	var b := Kit.button(words.title.create, "go", 16); b.custom_minimum_size.y = 42; b.pressed.connect(act); v.add_child(b); return b
+	var b := Kit.button(words.title.create, "go", 16); b.custom_minimum_size.y = Phone.tall(42.0); b.pressed.connect(act); v.add_child(b); return b
 
 
 func _card(i: int, x: float) -> Button:
@@ -180,7 +180,7 @@ func _card(i: int, x: float) -> Button:
 	var raid: Raid = g.feature("raid"); var wins := g.road.size(); v.add_child(Kit.gap(0, 1)); v.add_child(Kit.text(Hud.words.title.next % g.week_info(raid.target()).tower, 15, Pal.MUTED))
 	if wins > 0: var h_ := Kit.row(6); h_.mouse_filter = MOUSE_FILTER_IGNORE; h_.add_child(Kit.Mark.new("star", GOLD, 17)); h_.add_child(Kit.text(Hud.words.title.raid if wins == 1 else Hud.words.title.raids % wins, 15, Pal.MUTED)); v.add_child(h_)
 	var fill := Kit.gap(); fill.size_flags_vertical = SIZE_EXPAND_FILL; v.add_child(fill); var h := Kit.row(8); h.mouse_filter = MOUSE_FILTER_IGNORE; v.add_child(h)
-	var b := Kit.button(words.title.play if g.made else words.title.finish, "go", 16); b.custom_minimum_size.y = 42; b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(act); h.add_child(b); var d := Kit.button(words.title.delete, "quiet", 14); d.pressed.connect(func() -> void: _sure(i)); h.add_child(d); return b
+	var b := Kit.button(words.title.play if g.made else words.title.finish, "go", 16); b.custom_minimum_size.y = Phone.tall(42.0); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.pressed.connect(act); h.add_child(b); var d := Kit.button(words.title.delete, "quiet", 14); d.pressed.connect(func() -> void: _sure(i)); h.add_child(d); return b
 
 
 func _play(i: int) -> void:
@@ -207,14 +207,19 @@ func _base() -> String: return (get_parent() as Node).get("base")
 ## Asks before a character is deleted. Nothing else can be pressed meanwhile.
 func _sure(i: int) -> void:
 	var over := ColorRect.new(); over.color = Color(0.028, 0.012, 0.013, 0.62); var wide := minf(440.0, stage.size.x); var at := (stage.size - Vector2(wide, 160)) / 2; over.position = -stage.position; over.size = size; stage.add_child(over)
-	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Kit.panel()); var v := Kit.col(10); p.add_child(Kit.pad(v, 26, 22, 26, 22)); p.add_child(Kit.Trim.new()); v.add_child(Kit.text(words.title.sure % (cast[i].me.name if cast[i].made else words.title.this), 22, Pal.CREAM, "serif")); v.add_child(Kit.wrap(w_().lost if Account.owns(cast[i].path) else words.title.lost, 15, Pal.CREAM)); v.add_child(Kit.gap(0, 4)); var h := Kit.row(10); v.add_child(h); h.add_child(Kit.push())
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Kit.panel()); var v := Kit.col(10); p.add_child(Kit.pad(v, 26, 22, 26, 22)); p.add_child(Kit.Trim.new()); v.add_child(Kit.wrap(words.title.sure % (cast[i].me.name if cast[i].made else words.title.this), 22, Pal.CREAM, "serif")); v.add_child(Kit.wrap(w_().lost if Account.owns(cast[i].path) else words.title.lost, 15, Pal.CREAM)); v.add_child(Kit.gap(0, 4)); var h := Kit.row(10); v.add_child(h); h.add_child(Kit.push())
 	var no := Kit.button(words.title.no, "soft", 15); no.pressed.connect(func() -> void: p.queue_free(); over.queue_free(); no_ = null); no_ = no; h.add_child(no)
 	var yes := Kit.button(words.title.delete, "go", 15); yes.pressed.connect(func() -> void:
 		if Account.owns(cast[i].path):
 			yes.disabled = true; var r := await Account.one.drop(i, (cast[i].feature("guild") as Guild).link.me); if not r.ok: no.pressed.emit(); _tell(r.why); return
 		if cast[i].remove(): page = "gone"; chosen.emit("deleted", {})
 		else: OS.alert(words.title.stuck, Game.display_name))
-	h.add_child(yes); _at(p, at.x, at.y, wide, 0); (func() -> void: p.size = Vector2(wide, 0)).call_deferred(); no.grab_focus.call_deferred()
+	for b in [yes, no]: b.custom_minimum_size = Vector2(104, Phone.tall(40.0, 48.0))
+	h.add_child(yes); _at(p, at.x, at.y, wide, 0)
+	(func() -> void:
+		if not is_instance_valid(p): return
+		p.size = Vector2(wide, 0); p.position.y = (stage.size.y - p.size.y) / 2
+		if not Phone.on: no.grab_focus()).call_deferred()
 
 
 # ---- a new character
@@ -435,7 +440,7 @@ func _who_am_i() -> void:
 	var b := Kit.button(w_().login if a.user == "" else a.shown, "soft", 15); b.pressed.connect(func() -> void: open("account")); var z := Vector2(150, Phone.tall(38.0)); if Phone.tall_: z.x = minf(200.0, maxf(110.0, b.get_minimum_size().x)); b.clip_text = true
 	_at(b, stage.size.x - z.x - (24.0 if not low else 0.0), 24 if not low else 8, z.x, z.y)
 	if a.user == "": return
-	var t := Kit.text(w_().fetching if a.fetching else w_().linked if a.linked else w_().unlinked, 13 if not Phone.tall_ else 14, Pal.CREAM); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; if Phone.tall_: _at(t, 0, 20, stage.size.x - z.x - 12.0, 20); return
+	var t := Kit.text(w_().fetching if a.fetching else w_().linked if a.linked else w_().unlinked, 14, Pal.CREAM); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; if Phone.tall_: _at(t, 0, 20, stage.size.x - z.x - 12.0, 20); return
 	_at(t, stage.size.x - 224.0 - (24.0 if not low else 0.0), (24 if not low else 8) + z.y + 4.0, 224, 20)
 
 
@@ -469,7 +474,7 @@ static func ask_over(title: String, line: String, ways: Array) -> Control:
 	var o := ColorRect.new(); o.color = Color(0.028, 0.012, 0.013, 0.72); o.set_anchors_preset(PRESET_FULL_RECT); o.z_index = 50; o.mouse_filter = MOUSE_FILTER_STOP; var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); o.add_child(c)
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Kit.panel()); p.custom_minimum_size.x = 460 if not Phone.tall_ else _glass() - 24.0; c.add_child(p); var v := Kit.col(12); p.add_child(Kit.pad(v, 26, 22, 26, 22)); p.add_child(Kit.Trim.new())
 	var t := Kit.wrap(title, 23, Pal.CREAM, "serif"); v.add_child(t); if line != "": v.add_child(Kit.wrap(line, 15, Pal.MUTED))
-	for i in ways.size(): var b := Kit.button(ways[i][0], "go" if i == 0 and ways.size() == 1 else "soft", 15); b.custom_minimum_size.y = Phone.tall(42.0); b.pressed.connect(ways[i][1]); v.add_child(b); if i == 0: _take.call_deferred(b)
+	for i in ways.size(): var b := Kit.button(ways[i][0], "go" if i == 0 and ways.size() == 1 else "soft", 15); b.custom_minimum_size.y = Phone.tall(42.0); b.pressed.connect(ways[i][1]); v.add_child(b); if i == 0 and not Phone.on: _take.call_deferred(b)
 	return o
 static func _glass() -> float: var w := (Engine.get_main_loop() as SceneTree).root; return minf(584.0, w.size.x / w.content_scale_factor)
 func _tell(why: String) -> void:
@@ -480,7 +485,7 @@ func _tell(why: String) -> void:
 ## A sheet in the middle, with a title. Everything goes below each other.
 func _sheet(title: String, wide_ := 460.0) -> VBoxContainer:
 	var c := CenterContainer.new(); c.mouse_filter = MOUSE_FILTER_IGNORE; _at(c, 0, 0, stage.size.x, stage.size.y); var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", board()); p.custom_minimum_size.x = wide_ if not Phone.tall_ else stage.size.x; c.add_child(p)
-	var v := Kit.col(8 if low else 10); var y := 24 if not low or Phone.tall_ else 14; var side := 28 if not Phone.tall_ else 20; p.add_child(Kit.pad(v, side, y, side, y)); v.add_child(Kit.text(title, 28 if low else 32, Color("fff3d6"), "serif")); return v
+	var v := Kit.col(10 if Phone.tall_ or not low else 8); var y := 24 if not low or Phone.tall_ else 14; var side := 28 if not Phone.tall_ else 20; p.add_child(Kit.pad(v, side, y, side, y)); v.add_child(Kit.text(title, 28 if low else 32, Color("fff3d6"), "serif")); return v
 func _line(v: Control, k: String, name_: String, most: int, secret := false) -> LineEdit:
 	v.add_child(Kit.text(name_, 14, Pal.MUTED, "bold")); var f := GuildBits.field(most, "", 18, 42.0); f.secret = secret and not seen_; f.text = typed.get(k, ""); f.caret_column = f.text.length(); f.size_flags_horizontal = SIZE_EXPAND_FILL; f.text_changed.connect(func(s: String) -> void: typed[k] = s; _can_go()); f.text_submitted.connect(func(_s: String) -> void:
 		if form == "unmake": f.release_focus()        # nobody deletes everything with Enter
@@ -582,9 +587,9 @@ func _bring() -> void:
 
 
 func _account() -> void:
-	var a := Account.one; var w := w_(); var v := _sheet(a.shown); v.add_child(Kit.wrap(w.yours, 15, Pal.MUTED)); if not a.linked: v.add_child(Kit.text(w.why.no_connection, 14, Pal.EMBER))
+	var a := Account.one; var w := w_(); var v := _sheet(a.shown); if not a.linked: v.add_child(Kit.text(w.why.no_connection, 14, Pal.EMBER))
 	var g := GridContainer.new(); g.columns = 2 if not Phone.tall_ else 1; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); v.add_child(g); var ways := [[w.out_here, func() -> void: await a.logout(); open("title")], [w.out_others, _out_others], [w.forms["pass"], _go_form.bind("pass")], [w.forms.unmake, _go_form.bind("unmake")]]
-	if not mine().is_empty() and a.chars.count(null) > 0: ways.append([w.bring_short, func() -> void: page = "bring"; _build()])
-	for i in ways.size(): var b := Kit.button(ways[i][0], "soft", 15); b.custom_minimum_size.y = Phone.tall(42.0); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.disabled = i > 0 and not a.linked; b.pressed.connect(ways[i][1]); g.add_child(b)
+	if not mine().is_empty() and a.chars.count(null) > 0: ways.insert(1, [w.bring_short, func() -> void: page = "bring"; _build()])
+	for i in ways.size(): var b := Kit.button(ways[i][0], "quiet" if ways[i][0] == w.forms.unmake else "soft", 15); b.custom_minimum_size.y = Phone.tall(42.0, 48.0); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.disabled = i > 0 and not a.linked; b.pressed.connect(ways[i][1]); g.add_child(b)
 	var back := Kit.button(w.back, "go", 16); back.custom_minimum_size.y = Phone.tall(44.0); back.pressed.connect(_back_from); v.add_child(back)
 func _out_others() -> void: var r := await Account.one.ask("others"); _tell("others_out" if r.ok else r.why)

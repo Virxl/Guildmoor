@@ -42,7 +42,7 @@ func refresh() -> void:
 	var price := ""
 	if a.crafted(item):
 		var left := a.price(item) - page.game.rules.bank
-		price = "%s gold short" % Kit.cost(left) if left > 0 else "%s gold" % Kit.cost(a.price(item))
+		price = "%s more gold needed" % Kit.cost(left) if left > 0 else "%s gold" % Kit.cost(a.price(item))
 	if gold != price: gold = price; queue_redraw()
 	if not rebuild: return
 	for b: Button in links: remove_child(b); b.queue_free()
@@ -88,7 +88,7 @@ func _draw() -> void:
 	var w := view.position.x - 68 if not Phone.tall_ else view.size.x - 90
 	if Phone.tall_ and not chosen: draw_polyline(PackedVector2Array([Vector2(size.x - 19, 25), Vector2(size.x - 14, 30), Vector2(size.x - 19, 35)]), Pal.MUTED, 2.0, true)
 	var title := Armory.name_of(item)
-	var caption := "Goal" if chosen else "Closest"
+	var caption := "Goal" if chosen else "Next craft" if page.arm.crafted(item) else "Next item"
 	var fs := 16 if Kit.sans(true).get_string_size(title, left, -1, 16).x <= w else 14
 	draw_string(Kit.sans(true), Vector2(62, 24), title, left, w, fs, Pal.CREAM)
 	draw_string(Kit.sans(), Vector2(62, 45), caption + ("   " + gold if gold != "" else "   Boss drop"), left, w, 14, Pal.GOLD_L if chosen else Pal.MUTED)

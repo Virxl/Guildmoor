@@ -56,7 +56,12 @@ func clear() -> void:
 ## The finder with everything it can have: guilds, invitations, requests, rewards that wait and blocked players.
 func full_finder() -> void:
 	var gl: Guild = main.game.feature("guild"); var had := gl.link; gl.link = load("res://dev/shot_guild_link.gd").new(); gl.link.me = had.me; gl.muted.x9 = "Loud Larry"; gl.waiting.append({kind = "chest", minutes = 30.0, at = 1.0, coins = 0, mats = 0})
-	guild().turn("create"); guild().turn("find"); await wait(0.4); await look("find a guild, full"); gl.link = had; gl.muted.clear(); gl.waiting.clear(); guild().turn("create"); guild().turn("find"); await wait(0.2)
+	guild().turn("create"); guild().turn("find"); await wait(0.4); await look("find a guild, full")
+	if Phone.tall_:
+		var results: ScrollContainer = (guild().body as GuildFind).hold.get_child(0)
+		var first: Control = results.get_child(0).get_child(0).get_child(0)
+		ok(first is GuildFind.Clan and Fingers.seen(first).size.y >= 44.0, "the first guild is visible with invitations and rewards waiting")
+	gl.link = had; gl.muted.clear(); gl.waiting.clear(); guild().turn("create"); guild().turn("find"); await wait(0.2)
 func page(kind: Script) -> Node: return main.panels.find_children("*", "", true, false).filter(func(c: Node) -> bool: return is_instance_of(c, kind) and not c.is_queued_for_deletion())[0]
 func guild() -> GuildPage: return page(GuildPage)
 ## What is wrong with what is on the glass now. top: only what lies on this, because the rest is covered.
@@ -182,7 +187,14 @@ func one_page(k: String) -> void:
 				await trips(p)
 func settings() -> void:
 	await press(main.icons.settings); await wait(0.5)
-	for k: String in ["sound", "display", "game"]: main.panels.part = k; main.panels.due = "settings"; main.panels.open("settings"); await wait(0.3); await look("settings, " + k); await pulls("settings, " + k)
+	await look("settings"); await pulls("settings")
+	var p: Panels = main.panels
+	ok(p.find_children("*", "HSlider", true, false).map(func(x: Node) -> String: return x.get_meta("key")) == ["music_vol", "sound_vol"], "music and sound effects only")
+	var labels := p.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	var buttons := p.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	for k in ["Vibration", "Pop-up messages", "Settings"]: ok(k in labels, k)
+	for k in ["Change character", "Send feedback", "Privacy policy", "Guild rules", "Credits and licenses"]: ok(k in buttons, k)
+	for k in ["Sound", "Game", "Display", "Keys", "Playtest tools", "Frame rate", "Master volume", "Reset settings", "Quit"]: ok(k not in buttons and k not in labels, "no " + k)
 	main.game.settings.buzz = false; Phone.buzz_on = false; main._do("defaults", null); await wait(0.3); ok(Phone.buzz_on and main.game.settings.buzz, "resetting the settings counts at once")
 	await press(main.closer); await wait(0.3); ok(not main.panels.visible, "the x closes a page")
 func windows() -> void:
@@ -212,7 +224,7 @@ func clan() -> void:
 		for i in kinds.size():
 			for k in s.goals.size(): var kind: String = kinds[(i + k) % kinds.size()]; s.goals[k] = {kind = kind, need = 4000 if way == 2 else 10, by = {}, done = now - 60.0 if way == 1 and k < 2 else 0.0, at = now - 600.0 - k, bonus = GuildState.data.bonus.keys()[(i + k) % GuildState.data.bonus.size()]}
 			if way == 2: s.name = "Wwwwwwwwwwwwwwwwwwww".left(int(GuildState.num.get("name", 20))); s.renown = GuildState.renown_for(19) + 1234
-			s.version += 1; guild().refresh(); guild()._open("clan"); await wait(0.15); await look("guild, busy %d, %s" % [way, kinds[i]]); if i == 0: var go: Button = (guild().body as GuildHome).raid.go; ok(Fingers.seen(go).size.y > go.size.y - 1.0 and go.position.y >= 0.0, "all of the raid button is to be seen: %.0f of %.0f" % [Fingers.seen(go).size.y, go.size.y])
+			s.version += 1; guild().refresh(); guild()._open("clan"); await wait(0.15); await look("guild, busy %d, %s" % [way, kinds[i]]); if i == 0: var go: BaseButton = main.icons.raid if Phone.tall_ else (guild().body as GuildHome).raid.go; ok(Fingers.seen(go).size.y > go.size.y - 1.0 and go.position.y >= 0.0, "all of the raid button is to be seen: %.0f of %.0f" % [Fingers.seen(go).size.y, go.size.y])
 	var had := gl.link; var l: GuildLink = load("res://dev/shot_guild_link.gd").new(); l.me = had.me; l.guild = s; gl.link = l; guild().refresh(); ok(guild().words.has("ranking"), "online there is a ranking")
 	for at in [1, 4, 23, 0]: l.own_place = at; await press(guild().words.members); await press(guild().words.ranking); await wait(0.2); ok(guild().body is GuildRanking, "the ranking opens"); await look("guild, ranking %d" % at); await pulls("guild, ranking")
 	gl.link = had; guild().refresh(); await wait(0.1); ok(guild().tab == "clan" and not guild().words.has("ranking"), "and offline there is none")
@@ -296,7 +308,7 @@ func start() -> void:
 	main.queue_free(); await wait(0.3); (load("res://main.gd") as GDScript).set("inside", false); main = load("res://main.tscn").instantiate(); add_child(main); get_window().size = glass; await wait(1.4); if main.front == null: ok(false, "the title"); return
 	ok(main.front.stage.get_children().any(func(node: Node) -> bool: return node is Label and node.visible and node.text == Game.display_name), "the title shows the game name")
 	ok(str(Hud.words.settings.version) % Updater.now_() == Game.display_name + " " + Updater.now_(), "the same name in About")
-	await look("title", main.front); main.front._sure(range(3).filter(func(i: int) -> bool: return main.front.cast[i] != null)[0]); await frames(3); var no: Rect2 = main.front.no_.get_global_rect(); ok(safe().encloses(no) and no.size.y >= 38.0, "the question can be answered %s" % no); await tap(no.get_center()); await wait(0.2); ok(main.front.no_ == null, "and Cancel takes it back")
+	await look("title", main.front); main.front._sure(range(3).filter(func(i: int) -> bool: return main.front.cast[i] != null)[0]); await frames(3); var no: Rect2 = main.front.no_.get_global_rect(); ok(safe().encloses(no) and no.size.y >= 44.0, "the question can be answered %s" % no); await tap(no.get_center()); await wait(0.2); ok(main.front.no_ == null, "and Cancel takes it back")
 	main.front._new(); await wait(0.9); ok(main.front.page == "maker", "a new character"); await look("maker", main.front); ok(main.front.go.disabled, "no way on without a class"); for l: Control in main.front.littles: await press(l); ok(l.on, "a tap chooses " + l.label.text)
 	await press(main.front.go); await wait(0.2)
 	for k in Start.PARTS:
@@ -329,7 +341,7 @@ func depths() -> void:
 	await press(main.icons.depths); await wait(0.6); ok(main.panels.kind == "depths", "The Depths have their own tab")
 	var pop: Panels = main.panels; var d: Variant = main.game.feature("depths"); var page: GDScript = load("res://ui/depths_page.gd")
 	await look("Depths new", pop); await depth_shot("new")
-	d.gift(2); d.record = 34; main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.5); depth_fits(pop); await look("Depths fresh", pop); await depth_shot("fresh"); ok(pop.find_child("Times1", true, false) == null and (pop.find_child("Loot", true, false) as Label).text.contains("new"), "a fresh climb doesn't ask for a loot run"); d.runs -= 2
+	d.gift(2); d.record = 34; main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.5); depth_fits(pop); await look("Depths fresh", pop); await depth_shot("fresh"); ok(pop.find_child("Times1", true, false) == null and (pop.find_child("Loot", true, false) as Label).text == "All floors give loot", "a fresh climb doesn't ask for a loot run"); d.runs -= 2
 	d.gift(3); d.best = 34; d.record = 34; d.paid = range(1, 35); d.pending = {"30": 1}; main._go("yard"); await wait(0.2); await press(main.icons.depths); await wait(0.5); depth_fits(pop)
 	await look("Depths climb", pop); await depth_shot("climb"); ok(int(d.waiting()) >= 1, "a reward waits")
 	var pay: Button = pop.find_child("Collect", true, false); ok(pay != null, "and has a button")

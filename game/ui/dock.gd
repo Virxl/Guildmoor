@@ -43,7 +43,7 @@ func _draw() -> void:
 class Item extends Button:
 	var dock: Dock; var kind := ""; var word := ""; var status := ""; var lit := false; var on := false; var mark := false; var fresh := 0.0; var icon_: Kit.Icon
 	func _init(k: String, w: String, tip: String) -> void:
-		kind = k; name = k; word = w; tooltip_text = tip; Hud._bare(self); size = Vector2(Dock.WIDE, Dock.TALL); custom_minimum_size = size; focus_mode = FOCUS_NONE; set_process(false)
+		kind = k; name = k; word = Hud.words.phone.tabs.get(k, w) if Phone.on else w; tooltip_text = tip; Hud._bare(self); size = Vector2(Dock.WIDE, Dock.TALL); custom_minimum_size = size; focus_mode = FOCUS_NONE; set_process(false)
 		icon_ = Kit.Icon.new(k, ""); icon_.mouse_filter = MOUSE_FILTER_IGNORE; icon_.size = icon_.custom_minimum_size; icon_.scale = Vector2(1.35, 1.35); icon_.position = Vector2(Dock.WIDE / 2 - 19 * 1.35, 13); add_child(icon_)
 	func fit(z: Vector2) -> void:
 		if size == z: return

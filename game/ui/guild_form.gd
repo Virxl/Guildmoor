@@ -38,7 +38,6 @@ func _upright(g: GuildState, room: Vector2) -> void:
 	banner = GuildCrest.new(Vector2(58, 82), colour, crest, motion, pattern); wall.add_child(banner); banner.size = banner.custom_minimum_size; banner.set_anchors_and_offsets_preset(PRESET_CENTER_TOP); banner.position.y = 5
 	string = GuildCrest.Garland.new(); wall.add_child(string)
 	under = PageBits.centred(RaidBits.short(Kit.text("", 22, Pal.CREAM, "serif"))); wall.add_child(under); under.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE); under.offset_left = 12; under.offset_right = -12; under.offset_top = -40; under.offset_bottom = -5
-	if new_: v.add_child(Kit.gap(0, 8)); v.add_child(Kit.wrap(u.make_sub, 15, Pal.MUTED))
 	v.add_child(Kit.gap(0, 12)); _fields(v, all, g, false, 12)
 	wall.resized.connect(_show)
 	var bar := scroll.get_v_scroll_bar(); bar.add_theme_stylebox_override("scroll", StyleBoxEmpty.new())
@@ -87,7 +86,7 @@ func _fields(v: VBoxContainer, all: VBoxContainer, g: GuildState, tight: bool, g
 		if set_:
 			if Phone.tall_: v.add_child(Kit.gap(0, gap)); _title(v, u.edit_lights); row = _choices(); v.add_child(row)
 			else: row.add_child(Kit.gap(14)); row.add_child(GuildBits.middle(Kit.text(u.edit_lights, 15, Pal.MUTED, "bold")))
-			for x: bool in [true, false]: var b := Kit.button(u.lights_on if x else u.lights_off, "soft", 15); b.custom_minimum_size = Vector2(56, 48 if Phone.tall_ else 38); b.set_meta("lights", x); b.pressed.connect(func() -> void: lights = x; _show()); row.add_child(GuildBits.middle(b)); bulbs.append(b)
+			for x: bool in [true, false]: var b := Kit.button(u.lights_on if x else u.lights_off, "soft", 15); b.custom_minimum_size = Vector2(56, 48 if Phone.tall_ else Phone.tall(38.0)); b.set_meta("lights", x); b.pressed.connect(func() -> void: lights = x; _show()); row.add_child(GuildBits.middle(b)); bulbs.append(b)
 		v.add_child(Kit.gap(0, gap)); _title(v, u.edit_about); about = GuildBits.field(int(GuildState.num.about), u.edit_about_hint, 15, 36.0 if tight else 42.0); about.text = g.about; about.text_changed.connect(func(_s: String) -> void: _keep()); v.add_child(about)
 		v.add_child(Kit.gap(0, gap)); _title(v, u.entry); row = Kit.row(8); v.add_child(row)
 		for k: String in ["open", "ask", "closed"]: var b := Kit.button(u.entries[k], "soft", 15); b.custom_minimum_size.y = Phone.tall(38.0); b.set_meta("k", k); b.pressed.connect(func() -> void: entry = k; _show()); row.add_child(b); doors.append(b); if Phone.tall_: GuildBits.wide(b); b.custom_minimum_size.y = 48

@@ -47,9 +47,10 @@ func setup(g: Goals, p: Panels) -> void:
 		var resume := Kit.button("Show hints", "soft", 14); resume.custom_minimum_size.y = 48
 		resume.pressed.connect(func() -> void: g.hints = true; g.game.touch(); resume.hide())
 		two.add_child(resume)
-	log_ = LogPage.new(); log_.visible = false; add_child(log_); pets_ = PetsPage.new(); pets_.visible = false; add_child(pets_); skill_ = MasteryPage.new(); skill_.visible = false; add_child(skill_); achieve_ = AchievePage.new(); achieve_.visible = false; add_child(achieve_); stats_ = StatsPage.new(); stats_.visible = false; add_child(stats_); pass_ = PassPage.new(); pass_.visible = false; add_child(pass_); show_tab(tab)
+	log_ = LogPage.new(); log_.visible = false; add_child(log_); pets_ = PetsPage.new(); pets_.visible = false; add_child(pets_); skill_ = MasteryPage.new(); skill_.visible = false; add_child(skill_); achieve_ = AchievePage.new(); achieve_.visible = false; add_child(achieve_); stats_ = StatsPage.new(); stats_.visible = false; add_child(stats_); pass_ = PassPage.new(); pass_.visible = false; add_child(pass_)
 	if Phone.tall_:
 		event = Event.new(g.game.feature("festival")); event.pressed.connect(func() -> void: g.game.touch(); panels.wants.emit("sound", "tick"); panels.open("festival")); add_child(event); move_child(event, 1); add_child(all)
+	show_tab(tab)
 
 
 ## Portrait: sub-tabs live in a sideways Strip at the top, and Collect all stays pinned at the foot.
@@ -225,7 +226,7 @@ class Row extends Control:
 			meter.visible = not g.get("done", false); meter.size = Vector2(maxf(40.0, size.x - left() - 14.0), 6); meter.position = Vector2(left(), size.y - 20.0)
 			button.size = Vector2(96.0, 48.0); button.position = Vector2(size.x - 104.0, (size.y - 48.0) / 2.0).round(); tap.size = Vector2(size.x - (112.0 if button.visible else 0.0), size.y); queue_redraw(); return
 		var z := (60.0 if not Phone.on else 46.0) if big else minf(34.0, size.y - 12.0); medal.custom_minimum_size = Vector2(z, z); medal.size = medal.custom_minimum_size; medal.position = Vector2(16, 16) if big else Vector2(11, (size.y - z) / 2.0).round(); medal.fit(); medal.queue_redraw()
-		meter.visible = big or not g.get("done", false); meter.size = Vector2(size.x - 32.0, 12) if big else Vector2(_long(), 8); meter.position = Vector2(16, 92) if big else Vector2(left(), size.y - 18.0); var tall := 38.0 if big else 32.0; if Phone.on: tall = 42.0
+		meter.visible = big or not g.get("done", false); meter.size = Vector2(size.x - 32.0, 12) if big else Vector2(_long(), 8); meter.position = Vector2(16, 92) if big else Vector2(left(), size.y - 18.0); var tall := 38.0 if big else 32.0; if Phone.on: tall = 44.0
 		button.size = Vector2(ASK, tall); button.position = Vector2(size.x - ASK - (16.0 if big else 8.0), size.y - 16.0 - tall if big else (size.y - tall) / 2.0).round(); queue_redraw()
 	static func wide(s: String, z := 14, bold := true) -> float: return Kit.sans(bold).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x
 	## The bar of a row leaves room for the count beside it.
@@ -272,9 +273,11 @@ class Row extends Control:
 	func _draw_tall() -> void:
 		var r := Rect2(Vector2.ZERO, size); var way := HORIZONTAL_ALIGNMENT_LEFT; var x := left()
 		draw_style_box(Kit.level("card"), r); var y := size.y / 2.0 + 5.0
-		if g.done and quiet:        # one button collects them all: a tick, what it was, and what it pays
-			var pw := minf(wide(pay), size.x * 0.40); draw_string(Kit.sans(true), Vector2(x, y), Kit.cut(g.says, size.x - x - pw - 26.0, 15, true), way, -1, 15, Pal.CREAM); draw_string(Kit.sans(), Vector2(size.x - 14.0 - pw, y), Kit.cut(pay, pw, 14), HORIZONTAL_ALIGNMENT_RIGHT, pw, 14, Pal.MUTED)
-		elif g.done: draw_string(Kit.sans(true), Vector2(x, y - 9.0), Kit.cut(g.says, size.x - x - 116.0, 15, true), way, -1, 15, Pal.CREAM); draw_string(Kit.sans(), Vector2(x, y + 11.0), Kit.cut(pay, size.x - x - 116.0, 14), way, -1, 14, Pal.MUTED)
+		if g.done:
+			# A reward can be wider than half the row. Give each line the full width.
+			var w := size.x - x - (116.0 if button.visible else 14.0)
+			draw_string(Kit.sans(true), Vector2(x, y - 9), Kit.cut(g.says, w, 15, true), way, -1, 15, Pal.CREAM)
+			draw_string(Kit.sans(), Vector2(x, y + 11), Kit.cut(pay, w, 14), way, -1, 14, Pal.MUTED)
 		else:
 			var prog := goals.progress(g); var pw := wide(prog, 14, false)
 			draw_string(Kit.sans(true), Vector2(x, 28), Kit.cut(g.says, size.x - x - pw - 28.0, 15, true), way, -1, 15, Pal.CREAM); draw_string(Kit.sans(), Vector2(size.x - 14.0 - pw, 28), prog, way, -1, 14, Pal.MUTED)

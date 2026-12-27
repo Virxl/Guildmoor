@@ -2,9 +2,9 @@
 	"title": {
 		"choose": "Choose a character",
 		"none": "Create a character to start",
-		"broken": "A saved character could not be read. Its file is still in the save folder.",
-		"new": "Create your character",
-		"fresh": "Eterna 1.0 is a fresh start. Create a new character to play.",
+		"broken": "Couldn't load a character. The save file is still on this device.",
+		"new": "Create character",
+		"fresh": "Eterna 1.0 starts with new characters. Your old saves are stored separately.",
 		"create": "Create",
 		"play": "Play",
 		"delete": "Delete",
@@ -21,7 +21,7 @@
 		"this": "this character",
 		"lost": "All progress for this character will be lost.",
 		"no": "Cancel",
-		"stuck": "This character could not be deleted. Another program may be using the file."
+		"stuck": "Couldn't delete this character. Try again."
 	},
 	"maker": {
 		"title": "New character",
@@ -33,7 +33,7 @@
 		"later": "You can change your class at any time.",
 		"parts": {"skin": "Skin", "hair": "Hair", "beard": "Beard", "hat": "Hat", "cloak": "Cloak"},
 		"hint": "Your name",
-		"seen": "2 to 16 letters. Other players will see this name.",
+		"seen": "2 to 16 letters. Visible to other players.",
 		"go": "Start",
 		"classes": [
 			{
@@ -85,35 +85,35 @@
 		]
 	},
 	"opening": [
-		"Ten years ago the town's guild fought the Black Dragon and lost. After that it broke up.",
-		"Now there are monsters on the roads again, and somebody has to fight them.",
-		"Rebuild the town first, {name}. You have a lockpick and an old chest."
+		"Ten years ago, the Black Dragon defeated our guild.",
+		"Monsters are back on the roads.",
+		"Help us rebuild, {name}. Start with the old chest."
 	],
 	"goals": [
 		{
 			"id": "stone",
 			"title": "Open the treasure chest",
-			"help": "Click the chest to get gold."
+			"help": "Click the chest for gold."
 		},
 		{
 			"id": "pick",
 			"title": "Buy a better lockpick",
-			"help": "Click Lockpick to earn more per click."
+			"help": "Click Lockpick to earn more gold."
 		},
 		{
 			"id": "pick5",
 			"title": "Treasure chest to level 5",
-			"help": "Click Treasure chest. It earns gold on its own."
+			"help": "Upgrade the chest for steady income."
 		},
 		{
 			"id": "cart",
 			"title": "Open the Farm",
-			"help": "Click the Farm card in Upgrades."
+			"help": "Click Farm."
 		},
 		{
 			"id": "saw",
 			"title": "Open a food stall",
-			"help": "Click the Food stall card in Upgrades."
+			"help": "Click Food stall."
 		},
 		{
 			"id": "shift",
@@ -123,7 +123,7 @@
 		{
 			"id": "bakery",
 			"title": "Open a bakery",
-			"help": "Click the Bakery card in Upgrades."
+			"help": "Click Bakery."
 		},
 		{
 			"id": "many",
@@ -138,7 +138,7 @@
 		{
 			"id": "guild",
 			"title": "Join or create a guild",
-			"help": "Open Guild. You can start one alone."
+			"help": "Open Guild. You can raid solo."
 		},
 		{
 			"id": "raid",
@@ -162,7 +162,7 @@
 		},
 		{
 			"id": "gear",
-			"title": "Make your first item",
+			"title": "Craft your first item",
 			"help": "Open Equipment and choose Craft."
 		},
 		{
@@ -175,41 +175,41 @@
 		"id": "prestige",
 		"title": "Reach your first rank",
 		"again": "Reach the next rank",
-		"help": "Start the town again and earn %s times as much."
+		"help": "Prestige for ×%s income."
 	},
 	"cards": [
-		"Your town opens the chests it finds. Earns gold by itself.",
-		"Grows wheat and vegetables, and sells them in town.",
-		"Sells hot food to people passing through.",
-		"Bakes bread for the inn and the shops in town.",
-		"Cuts stone for houses, walls and roads.",
+		"Earns gold between clicks.",
+		"Grows wheat and vegetables.",
+		"Sells hot meals to travelers.",
+		"Bakes bread for the inn.",
+		"Cuts stone for buildings.",
 		"Keeps horses and rents them to travelers.",
-		"Makes tools and swords, day and night.",
-		"Brews potions and sells them.",
-		"Rents rooms, serves supper and picks up news.",
-		"Sells goods from the whole valley, every day.",
-		"Teaches magic to students, who pay for it.",
-		"Sends out boats and sells the fish they catch.",
-		"Loads and unloads ships from other countries.",
-		"Puts on a play every evening and sells the seats.",
-		"Digs gems out of the hills behind the town.",
-		"Holds sword fights every evening and sells seats.",
-		"Digs gold out of the mountain and melts it into bars.",
-		"Keeps other people's gold and lends it out at interest.",
-		"Makes the coins that the whole country pays with.",
+		"Forges tools and swords.",
+		"Brews potions.",
+		"Rents rooms to travelers.",
+		"Sells goods from the valley.",
+		"Trains apprentice mages.",
+		"Sells the daily catch.",
+		"Handles cargo from trading ships.",
+		"Puts on plays.",
+		"Mines gems in the hills.",
+		"Sells tickets to sword fights.",
+		"Produces gold bars.",
+		"Lends gold at interest.",
+		"Mints coins for the crown.",
 		"Griffins carry people and goods over the mountains."
 	],
 	"ui": {
 		"next": "Click to continue",
 		"skip": "Skip",
 		"stone": "Click the chest. %d of 10.",
-		"pick": "You need %s gold for a better lockpick. Click the chest to get it.",
+		"pick": "Click the chest until you have %s gold.",
 		"gather": "Treasure chest  ·  click for gold",
 		"quit_title": "Couldn't save your game",
-		"quit_line": "If you quit now, you lose what you did since the last save. Check that your disk isn't full.",
+		"quit_line": "Quitting now loses progress since your last save. Check your storage.",
 		"quit_again": "Try again", "quit_keep": "Keep playing", "quit_lose": "Quit without saving",
-		"not_saved": "Your game could not be saved. Check that your disk isn't full.",
-		"not_kept": "The old save file could not be backed up, so nothing was changed. Check that your disk isn't full.",
+		"not_saved": "Couldn't save. Check your storage.",
+		"not_kept": "Couldn't back up your save. Nothing changed. Check your storage.",
 		"twice": "Eterna is already running."
 	}
 }

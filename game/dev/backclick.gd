@@ -15,7 +15,8 @@ func _ready() -> void:
 	var at: int = main.backed; await back(); ok(main.backed != at and main.toasts.all.any(func(t: Toasts.Toast) -> bool: return t.title == Hud.words.phone.back), "then it says that a second press quits"); main.backed = -9000
 	g.rules.bank = 123456.0; main.notification(NOTIFICATION_APPLICATION_PAUSED); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(g.path)); ok(absf(float(d.rules.bank) - g.rules.bank) < 5000.0, "saved when another app comes in front")
 	g.last_seen -= 7200.0; g.last_touch -= 7200.0; await wait(0.5); ok(main.over().visible and main.over().kind == "away", "two hours later it says what you earned"); await back(); ok(not main.over().visible, "and back closes that")
-	main._go("settings"); await wait(0.3); ok(not says("Keys"), "no page of keys"); await push("Display"); await wait(0.3); ok(not says("Full screen") and not says("Desktop strip") and says("Size"), "only what a phone has"); await push("Game"); await wait(0.3); ok(not says("Open save folder") and says(Hud.words.phone.saves), "no folder"); await push("Sound"); await wait(0.2); ok(not says("Sound in background"), "a phone is silent in the background")
+	main._go("settings"); await wait(0.3); ok(says("Music") and says("Sound effects") and says("Vibration"), "one page of phone controls")
+	for k in ["Keys", "Full screen", "Desktop strip", "Size", "Open save folder", Hud.words.phone.saves, "Sound in background"]: ok(not says(k) and find(k) == null, "no " + k)
 	for i in 4: if main._shuts(): await back()
 	await back(); var armed: int = main.backed; ok(armed > 0, "the first press warns"); main._go("goals"); await wait(0.3); await back(); ok(main.opener == "yard" and main.backed < 0, "opening and closing a page starts that over"); await back(); ok(main.backed > armed and not main.asked, "so it warns again")
 	main.notification(NOTIFICATION_APPLICATION_PAUSED); ok(main.backed < 0, "also after another app")

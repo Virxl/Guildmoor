@@ -23,10 +23,10 @@
 		{"id": "torch", "name": "Last torch", "text": "Survive one fatal blow with 15% health.", "floor": 30},
 		{"id": "heart", "name": "Second heart", "text": "Gain 10% more health.", "floor": 40},
 		{"id": "map", "name": "Old map", "text": "Heal 2% after every third floor.", "floor": 50},
-		{"id": "crown", "name": "Broken crown", "text": "Guardians hit 25% less hard.", "floor": 60},
+		{"id": "crown", "name": "Broken crown", "text": "Guardians deal 25% less damage.", "floor": 60},
 		{"id": "sun", "name": "Sunstone", "text": "Hit 15% harder at full health.", "floor": 80},
 		{"id": "spur", "name": "Iron spur", "text": "Guard gives 1 extra charge.", "floor": 50},
-		{"id": "echo", "name": "Echo bell", "text": "Same attack 3 times: the third hits 10% harder.", "floor": 30},
+		{"id": "echo", "name": "Echo bell", "text": "Repeat an attack 3 times for +10% damage on the third hit.", "floor": 30},
 		{"id": "bloom", "name": "Blood bloom", "text": "Your skill restores 1% of your health.", "floor": 70},
 		{"id": "shard", "name": "Glass thorn", "text": "Magic hits shields 20% harder.", "floor": 90}
 	],
@@ -34,9 +34,9 @@
 		"title": "The Depths",
 		"how": [
 			"Start at floor 1. Keep everything you find, even if you fall.",
-			"New floors always pay. Spend a loot run to get paid on repeat floors too.",
+			"New floors always give loot. Spend a loot run to earn loot again on cleared floors.",
 			"Rest between fights to recover all your health in 12 hours.",
-			"Each day, push past your best floor that day to earn more Delver XP."
+			"Beat today’s best floor to earn more Delver XP."
 		],
 		"foes": {
 			"goblin": "Goblin",
@@ -46,16 +46,16 @@
 			"skeleton": "Skeleton",
 			"dragon": "Dragon"
 		},
-		"home": "Went home",
+		"home": "Run ended",
 		"fell": "Fell on floor %d",
 		"causes": {"heavy": "Heavy blow. ", "hit": "Direct hit. ", "venom": "Venom strike. ", "bite": "Poison. "},
-		"drink": "A potion would have saved you.",
-		"block": "Guard would have saved you.",
+		"drink": "Use a potion to heal.",
+		"block": "Use Guard to block damage.",
 		"try_weak": ["Try Attack against this foe.", "Try Magic against this foe.", "Try Guard against this foe."],
 		"endurance": "Spend a point on Endurance.",
 		"won": "Cleared floor 100",
 		"prestige": "Prestiged",
-		"torch": "The last torch saved you.",
+		"torch": "Last torch prevented defeat.",
 		"your": "Your",
 		"lamp": "%s lantern healed you for %d.",
 		"gold": "%d min of gold",

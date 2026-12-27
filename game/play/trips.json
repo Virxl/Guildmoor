@@ -18,13 +18,13 @@
 	],
 	"needs": {"open": "Open %d businesses", "boss": "Beat %d different bosses"},
 	"ui": {
-		"pets": "Your pets", "tab": "Expeditions", "help": "Pets bring materials and gold, even while the game is closed.",
+		"pets": "Your pets", "tab": "Expeditions", "help": "Pets gather gold and materials offline.",
 		"slots": ["First expedition", "Second expedition", "Third expedition"], "of": "%d / %d",
-		"free": "Ready to go", "choose": "Choose a place below", "again": "Send again: %s, %s", "collect": "Collect", "left": "%s left", "got": "Collected: %s",
-		"brings": "%d %s", "gem": "1 Gem", "gold": "%s gold", "rare_map": "Rare find, about 1 in %d: a map of the place, for %d%% more here.", "rare": "Rare find, about 1 in %d: a chest with %s gold.", "map": "a map of the place", "chest": "Chest with %s gold", "has_map": "Map found: +%d%%",
-		"note": "%s: +%d%% each here. Any other pet: +%d%%.", "with": "%s is your current pet. It won't follow you until it is back.", "none": "Choose at least one pet.", "full": "Up to %d pets go together.", "away": "Away", "nobody": "All your pets are away.",
-		"send": "Send for %s", "busy": "All expeditions are out", "back": "Back", "on_way": "On an expedition",
-		"opened": "Pets can go on expeditions", "opened_line": "Send pets out for materials in Goals, Pets.", "done": "Back from: %s", "found": "Rare find: %s", "found_map": "Map of the %s", "found_line": "Expeditions there bring %d%% more from now on", "found_more": "Your pets brought it back",
-		"slot": "%s is open", "slot_line": "You can send pets to two places at the same time", "slot_line3": "You can send pets to three places at the same time", "place": "New place for expeditions: %s", "place_line": "It brings %s"
+		"free": "Ready to go", "choose": "Choose a destination", "again": "Send again: %s, %s", "collect": "Collect", "left": "%s left", "got": "Collected: %s",
+		"brings": "%d %s", "gem": "1 Gem", "gold": "%s gold", "rare_map": "1 in %d chance of a map (+%d%% here).", "rare": "1 in %d chance of a chest with %s gold.", "map": "a map", "chest": "Chest with %s gold", "has_map": "Map found: +%d%%",
+		"note": "%s: +%d%% each here. Any other pet: +%d%%.", "with": "%s will stop following you until the expedition ends.", "none": "Choose at least one pet.", "full": "Choose up to %d pets.", "away": "Away", "nobody": "All your pets are away.",
+		"send": "Send for %s", "busy": "All expeditions underway", "back": "Back", "on_way": "On an expedition",
+		"opened": "Expeditions unlocked", "opened_line": "Open Pets in Goals to send an expedition.", "done": "Returned from %s", "found": "Rare find: %s", "found_map": "Map of the %s", "found_line": "+%d%% from future expeditions here", "found_more": "Your pets brought it back",
+		"slot": "%s is open", "slot_line": "Run two expeditions together", "slot_line3": "Run three expeditions together", "place": "New destination: %s", "place_line": "Reward: %s"
 	}
 }

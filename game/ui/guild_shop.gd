@@ -7,10 +7,10 @@ var page: GuildPage; var guild: Guild; var u: Dictionary; var cards: Array[Item]
 func setup(p: GuildPage, z: Vector2) -> void:
 	page = p; guild = p.guild; u = p.u; add_theme_constant_override("separation", 8); var high := minf(z.y, 700.0); var daily: Array = GuildState.data.shop.filter(func(i: Dictionary) -> bool: return i.has("daily")); var rest: Array = GuildState.data.shop.filter(func(i: Dictionary) -> bool: return not i.has("daily")); var room := high - 2.0 * 24.0 - 3.0 * 8.0
 	if Phone.tall_:
-		var h := Kit.row(8); add_child(h); h.add_child(Kit.text(u.shop, 20, Pal.CREAM, "serif")); h.add_child(Kit.push()); p.coins(h)
+		var h := Kit.row(8); add_child(h); h.add_child(Kit.text(u.shop_sub, 18, Pal.CREAM, "serif")); h.add_child(Kit.push()); p.coins(h)
 		var v := Kit.col(10); add_child(GuildBits.scroll(p.panels, v))
 		for list: Array in [daily, rest]:
-			var today := list == daily; v.add_child(Kit.text(u.shop_sub if today else u.shop_more, 16, Pal.CREAM, "bold"))
+			var today := list == daily; if not today: v.add_child(Kit.text(u.shop_more, 16, Pal.CREAM, "bold"))
 			var grid := GridContainer.new(); grid.columns = (3 if z.x >= 640 else 1) if today else (3 if z.x >= 640 else 2)
 			for k in ["h_separation", "v_separation"]: grid.add_theme_constant_override(k, 10)
 			v.add_child(grid)

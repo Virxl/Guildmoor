@@ -2,7 +2,7 @@
 	"stations": [
 		{
 			"name": "Treasure chest",
-			"line": "Your town opens the chests it finds."
+			"line": "Earns gold between clicks."
 		},
 		{
 			"name": "Farm",
@@ -158,25 +158,25 @@
 	"plans": [
 		{
 			"builder": "Hattie Dunn",
-			"title": "Better small businesses",
+			"title": "Small businesses",
 			"effect": "Your first six businesses make five times as much."
 		},
 		{
 			"builder": "Cyrus Webb",
-			"title": "Focus on your best business",
+			"title": "Top business",
 			"effect": "Your best-earning business makes 25% more."
 		},
 		{
 			"builder": "Lottie Vance",
-			"title": "Cheaper prices",
+			"title": "Lower costs",
 			"effect": "Opening and upgrading cost 20% less."
 		}
 	],
 	"ui": {
-		"welcome_1": "Click the chest to get gold.",
-		"welcome_2": "Buy a better lockpick below, and every click pays more.",
+		"welcome_1": "Click the chest for gold.",
+		"welcome_2": "Upgrade Lockpick to earn more per click.",
 		"away_title": "Welcome back",
 		"rebuild_title": "Prestige?",
-		"lit": "The raid is done."
+		"lit": "Raid complete"
 	}
 }

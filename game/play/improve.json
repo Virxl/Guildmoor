@@ -3,7 +3,7 @@
  "mastery_about": "Mastery: from this prestige rank on one business at a time gains mastery, for every minute that passes, also while you are away, and for every quest. minutes: what each level takes. gain: percent more from that business for every level. all: percent more from all businesses for each one that is finished. It is never lost.",
 	"mastery": {
 		"rank": 5, "quest": 5, "minutes": [720, 1440, 2160, 3600, 5040], "gain": 25, "all": 5,
-		"ui": {"tab": "Mastery", "count": "%d of %d mastery levels", "sum": "+%d%% income for all businesses", "help": "One business gains mastery at a time, even while you're away. Each quest adds 5 minutes. You keep it when you prestige.",
+		"ui": {"tab": "Mastery", "count": "%d of %d mastery levels", "sum": "+%d%% income for all businesses", "help": "Train one business, even offline. Each quest adds 5 minutes. You keep mastery when you prestige.",
 			"level": "Mastery %d of %d", "gives": "Earns %d%% more", "each": "+%d%% per level", "next": "Next level in %s", "full": "Mastered", "take": "Choose", "with": "In training", "later": "Not opened yet", "part": "%d%% done",
 			"tip": "Each mastery level: %d%% more from this business.\nAll %d levels: also %d%% more from every business.", "line": "Mastery %d: %d%% more from this business."}
 	},
@@ -18,7 +18,7 @@
   "shift": [0.20, 0.20, 0.25]
  },
  "lines": {"own": "%d%% more from this business.", "feed": "%d%% more from %s.", "cheap": "Upgrades here cost %d%% less.", "away": "%d%% more while you're not clicking.", "shift": "Every quest earns %d%% more."},
- "ui": {"choose": "Choose an improvement", "level": "level %d", "last": "last time", "again": "Same improvements as last time (%d)", "rest": "Choose the rest for me (%d)", "keeps": "It stays until you prestige.", "now": "That is %s gold a second right now.", "not_yet": "You haven't opened that one yet.", "away": "Counts once you haven't clicked for %d minutes.", "next": "At level %d you choose: %s, or %s.", "from": "%s: %d%% more from here.", "earned": "+%s gold of that came from improvements"},
+ "ui": {"choose": "Choose an improvement", "level": "level %d", "last": "last time", "again": "Repeat previous choices (%d)", "rest": "Auto-select remaining (%d)", "keeps": "Lasts until prestige.", "now": "Currently %s gold per second.", "not_yet": "Business still locked.", "away": "Starts after %d minutes without a click.", "next": "At level %d you choose: %s, or %s.", "from": "%s: %d%% more from here.", "earned": "+%s gold from improvements"},
  "short": ["the treasure chest", "the farm", "the stall", "the bakery", "the quarry", "the stables", "the blacksmith", "the potion shop", "the inn", "the market", "the mage tower", "the fishing dock", "the harbor", "the theater", "the gem mine", "the arena", "the gold mine", "the bank", "the royal mint", "the griffin roost"],
  "stations": [
   [[["Spare lockpicks", "cheap"], ["Buy seed for the farm", "feed", 1]], [["Better lamps", "own"], ["Night lantern", "away"]], [["New pans for the bakery", "feed", 3], ["Rope for every quest", "shift"]]],
