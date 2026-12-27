@@ -234,7 +234,7 @@ static func full(x: Dictionary) -> Array[String]:
 
 ## A small dark sign with gold words. at is its lower right corner.
 static func badge(on: CanvasItem, s: String, at: Vector2, z := 14, c := Pal.GOLD_L) -> void:
-	var w := Kit.sans(true).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x; var h := z + 5.0; on.draw_style_box(Kit.flat(Color(0.03, 0.05, 0.11, 0.80), 5), Rect2(at.x - w - 8.0, at.y - h, w + 8.0, h)); on.draw_string(Kit.sans(true), Vector2(at.x - w - 4.0, at.y - h * 0.24), s, HORIZONTAL_ALIGNMENT_LEFT, -1, z, c)
+	var w := Kit.sans(true).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x; var h := z + 5.0; on.draw_style_box(Kit.flat(Color(0.028, 0.012, 0.013, 0.80), 5), Rect2(at.x - w - 8.0, at.y - h, w + 8.0, h)); on.draw_string(Kit.sans(true), Vector2(at.x - w - 4.0, at.y - h * 0.24), s, HORIZONTAL_ALIGNMENT_LEFT, -1, z, c)
 
 
 # ---- the parts
@@ -294,7 +294,7 @@ class Doll extends Control:
 	func _draw() -> void:
 		var z := box.size; if not Phone.on: draw_string(Kit.serif(), Vector2(1, 31), page.ui.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Pal.CREAM)
 		draw_style_box(PageBits.lit(0, 0), box)
-		draw_style_box(Kit.flat(Color("3f5a96"), 9, Color("6d86c4", 0.7)), niche); draw_texture_rect(Pal.glow_tex(), niche.grow(-1), false, Color(1.0, 0.96, 0.84, 0.75)); _oval(Vector2(niche.position.x + niche.size.x * _stand(page.game.me.role == 2), niche.end.y - 9.0), Vector2(minf(niche.size.x * 0.32, 70.0), 7), Color("22325f", 0.8))
+		draw_style_box(Kit.flat(Color("594c4f"), 9, Color("bf3840", 0.7)), niche); draw_texture_rect(Pal.glow_tex(), niche.grow(-1), false, Color(1.0, 0.96, 0.84, 0.75)); _oval(Vector2(niche.position.x + niche.size.x * _stand(page.game.me.role == 2), niche.end.y - 9.0), Vector2(minf(niche.size.x * 0.32, 70.0), 7), Color("30292a", 0.8))
 		var me: Dictionary = page.game.members()[0]; var side := niche.position.x; var wide_ := niche.size.x; var above: Array = [] if trying.is_empty() else Card._split(trying.name, 14, wide_); var c := Pal.MUTED if trying.is_empty() else Armory.tier_color(trying.tier).lerp(Pal.CREAM, 0.25)
 		if above.size() < 2 and not Phone.on: draw_string(Kit.serif(), Vector2(side, box.position.y + 32.0), me.name, HORIZONTAL_ALIGNMENT_CENTER, wide_, 18, Pal.CREAM); above = ["", me.trade if trying.is_empty() else trying.name]
 		if not Phone.on: for i in 2: draw_string(Kit.sans(), Vector2(side, box.position.y + 32.0 + 18.0 * i), above[i], HORIZONTAL_ALIGNMENT_CENTER, wide_, 14, c)
@@ -317,7 +317,7 @@ class Tick extends Button:
 		pressed.connect(func() -> void: page.panels.wants.emit("sound", "tick"); page.arm.show_helmet(not page.arm.helmet); page.doll.refresh())
 	func refresh() -> void: visible = page.arm.worn_id("helmet") != ""; if on != page.arm.helmet: on = page.arm.helmet; queue_redraw()
 	func _draw() -> void:
-		var hot := is_hovered() or has_focus(true); draw_style_box(Kit.flat(Color("0d1427"), 4, Pal.CREAM if hot else Pal.MUTED), Rect2(4, 6, 16, 16)); if on: draw_polyline(PackedVector2Array([Vector2(7.5, 14), Vector2(11, 17.5), Vector2(17, 10)]), Pal.GOLD_L, 2.2, true)
+		var hot := is_hovered() or has_focus(true); draw_style_box(Kit.flat(Color("100e0e"), 4, Pal.CREAM if hot else Pal.MUTED), Rect2(4, 6, 16, 16)); if on: draw_polyline(PackedVector2Array([Vector2(7.5, 14), Vector2(11, 17.5), Vector2(17, 10)]), Pal.GOLD_L, 2.2, true)
 		draw_string(Kit.sans(), Vector2(26, 19), page.ui.helmet, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.CREAM if hot else Pal.MUTED)
 
 
@@ -336,7 +336,7 @@ class Spot extends Button:
 		if is_hovered() or key[2] or has_focus(true): var s := Kit.flat(Color(1, 1, 1, 0.05), 9, Pal.CREAM if key[2] or has_focus(true) else Pal.MUTED); s.set_border_width_all(2 if key[2] else 1); s.set_expand_margin_all(3); draw_style_box(s, r)
 		if key[3] > 0: GearPage.badge(self, "+%d" % key[3], Vector2(size.x - 2.0, size.y - 2.0), 14 if size.x > 52.0 else 13)
 		if lit > 0.0: draw_style_box(Kit.flat(Color(1.0, 0.86, 0.55, 0.55 * lit), 7), r)
-		if key[1]: draw_circle(Vector2(size.x - 4, 4), 6.5, Pal.INK, true, -1, true); draw_circle(Vector2(size.x - 4, 4), 5, Pal.EMBER, true, -1, true)
+		if key[1]: draw_circle(Vector2(size.x - 4, 4), 6.5, Pal.INK, true, -1, true); draw_circle(Vector2(size.x - 4, 4), 5, Color("e8383f"), true, -1, true)
 
 
 ## A place to look at, above the cards.
@@ -347,10 +347,10 @@ class Tab extends Button:
 		var ring := Kit.flat(Color(0, 0, 0, 0), 8, Pal.CREAM); ring.draw_center = false; ring.set_border_width_all(2); add_theme_stylebox_override("focus", ring); for q: Signal in [mouse_entered, mouse_exited]: q.connect(queue_redraw)
 	func refresh() -> void: var k := [GearPage.slot == slot_, page.arm.upgrade_in(slot_)]; if k != key: key = k; queue_redraw()
 	func _draw() -> void:
-		var on: bool = key[0]; var s := Kit.flat(Color("2b3a68") if on else Pal.CARD if is_hovered() else Color("18213c"), 8, Pal.GOLD if on else Pal.LINE); draw_style_box(s, Rect2(Vector2.ZERO, size)); var tw := Kit.sans(true).get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; var x := (size.x - tw - 28.0) / 2.0
+		var on: bool = key[0]; var s := Kit.flat(Color("362e30") if on else Pal.CARD if is_hovered() else Color("1b1718"), 8, Pal.GOLD if on else Pal.LINE); draw_style_box(s, Rect2(Vector2.ZERO, size)); var tw := Kit.sans(true).get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; var x := (size.x - tw - 28.0) / 2.0
 		if Phone.on: draw_string(Kit.sans(true), Vector2(0, size.y / 2 + 5), word, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Pal.CREAM if on else Pal.MUTED)
 		else: GearIcon.paint(self, "ring_raid2" if slot_ == "ring" else "amulet_raid3" if slot_ == "amulet" else slot_ + "3", Vector2(x + 10.0, size.y / 2), 24.0); draw_string(Kit.sans(true), Vector2(x + 27.0, size.y / 2 + 5), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.CREAM if on or is_hovered() else Pal.MUTED)
-		if key[1]: draw_circle(Vector2(size.x - 5, 5), 5.5, Pal.INK, true, -1, true); draw_circle(Vector2(size.x - 5, 5), 4, Pal.EMBER, true, -1, true)
+		if key[1]: draw_circle(Vector2(size.x - 5, 5), 5.5, Pal.INK, true, -1, true); draw_circle(Vector2(size.x - 5, 5), 4, Color("e8383f"), true, -1, true)
 
 
 ## A material and how many you have.
@@ -443,16 +443,16 @@ class Card extends Button:
 		var tall := z.y >= 300.0; var ns := 17 if tall else 15; var set_: bool = item.kind == Armory.SET; var need := 52.0 if set_ else 32.0; var stage := Rect2(s.thick, 1.0, z.x - s.thick * 2.0, clampf(z.y - FOOT - need - (54.0 if set_ else 94.0), 58.0, z.y * 0.50)); _stage(stage, tier, known)
 		var y := stage.end.y + ns + 5.0; for l: String in _split(full_name, ns, in_): draw_string(bold, Vector2(PAD, y), l, mid, in_, ns, Pal.MUTED if not known else Pal.GOLD_L if state == "worn" and plus > 0 else Pal.CREAM); y += ns + 3.0
 		var foot := Rect2(8.0, z.y - FOOT - 7.0, z.x - 16.0, FOOT); var low := foot.position.y
-		if state == "drop" and known: var q := a.sure(item.boss); draw_string(Kit.sans(), Vector2(PAD, low - 20.0), page.ui.sure % [q.now, q.of], mid, in_, 14, Pal.MUTED); PageBits.bar(self, Rect2(PAD, low - 14.0, in_, 8), float(q.now) / q.of, Color("7da6ec")); low -= 36.0
+		if state == "drop" and known: var q := a.sure(item.boss); draw_string(Kit.sans(), Vector2(PAD, low - 20.0), page.ui.sure % [q.now, q.of], mid, in_, 14, Pal.MUTED); PageBits.bar(self, Rect2(PAD, low - 14.0, in_, 8), float(q.now) / q.of, Color("bf3840")); low -= 36.0
 		elif state in ["need", "wait", "craft"] or imp in ["need", "wait", "go"]: low = _needs(a, low - 5.0, known, tall)
 		_stats(y - ns + 1.0, low - 2.0, known); _foot(a, foot, over, known)
 	## Behind the picture: the colour of its tier, darker towards the foot, and a line of it below.
 	func _stage(r: Rect2, c: Color, known: bool) -> void:
-		var dark := Color("111930"); var up_ := dark.lerp(c, 0.46 if known else 0.10); var low := dark.lerp(c, 0.13 if known else 0.03); var b := Kit.flat(up_, 7); b.corner_radius_bottom_left = 0; b.corner_radius_bottom_right = 0; draw_style_box(b, r)
+		var dark := Color("151212"); var up_ := dark.lerp(c, 0.46 if known else 0.10); var low := dark.lerp(c, 0.13 if known else 0.03); var b := Kit.flat(up_, 7); b.corner_radius_bottom_left = 0; b.corner_radius_bottom_right = 0; draw_style_box(b, r)
 		draw_polygon(PackedVector2Array([Vector2(r.position.x, r.position.y + 8), Vector2(r.end.x, r.position.y + 8), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([up_, up_, low, low])); var m := r.get_center() + Vector2(0, 1); var k := r.size.y
 		if known: draw_texture_rect(Pal.glow_tex(), Rect2(m - Vector2(k, k) * 0.72, Vector2(k, k) * 1.44).intersection(r), false, Color(c.lightened(0.35), 0.42))
 		draw_rect(Rect2(r.position.x, r.end.y - 2.0, r.size.x, 2.0), Color(c, 0.95 if known else 0.32)); GearIcon.paint(self, item.id, m, minf(k - 14.0, r.size.x * 0.62), not known, plus if state != "gone" else 0)
-		var t: String = page.ui.tier % item.tier; var w := Kit.sans(true).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; draw_style_box(Kit.flat(Color(0.03, 0.05, 0.11, 0.66), 6), Rect2(r.position.x + 5, r.position.y + 5, w + 12, 21)); draw_string(Kit.sans(true), Vector2(r.position.x + 11, r.position.y + 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, c.lerp(Pal.CREAM, 0.45) if known else Pal.FAINT)
+		var t: String = page.ui.tier % item.tier; var w := Kit.sans(true).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; draw_style_box(Kit.flat(Color(0.028, 0.012, 0.013, 0.66), 6), Rect2(r.position.x + 5, r.position.y + 5, w + 12, 21)); draw_string(Kit.sans(true), Vector2(r.position.x + 11, r.position.y + 20), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, c.lerp(Pal.CREAM, 0.45) if known else Pal.FAINT)
 		if imp != "": GearPage.badge(self, page.ui.worn, Vector2(r.end.x - 4.0, r.position.y + 25.0), 14)
 		elif plus > 0 and not page.arm.owned(item.id): GearPage.badge(self, page.ui.starts % plus, Vector2(r.end.x - 4.0, r.end.y - 5.0), 14)
 	## What it gives, and beside that an arrow with how much more or less that is.
@@ -494,7 +494,7 @@ class Card extends Button:
 			_:
 				var s: String = _shut(a) if not a.unlocked(item.id) else u.from % Armory.boss_name(item.boss) if state == "drop" else ""
 				if s == "": var l := a.step_missing(item.id) if imp == "need" else a.missing(item.id); l.sort_custom(func(m: String, n: String) -> bool: return _rank(a, m) > _rank(a, n)); s = a.source(l[0], true)
-				var f := 14; draw_style_box(Kit.flat(Color(0.75, 0.84, 1.0, 0.07 if known else 0.035), 7), r); draw_string(Kit.sans(), Vector2(r.position.x + 2, mid), s, c, r.size.x - 4, f, Pal.CREAM if known else Pal.MUTED)
+				var f := 14; draw_style_box(Kit.flat(Color(1.0, 0.84, 0.84, 0.07 if known else 0.035), 7), r); draw_string(Kit.sans(), Vector2(r.position.x + 2, mid), s, c, r.size.x - 4, f, Pal.CREAM if known else Pal.MUTED)
 	func _buy(r: Rect2, word: String, price: float, can: bool, over: bool, gold: bool) -> void:
 		var mid := r.get_center().y + 5.0; draw_style_box(Kit.plate(("go" if gold else "soft") if can else "wait", "hover" if over else "normal"), r); var col := (Pal.ON if gold else Pal.CREAM) if can else Pal.MUTED
 		if not can: draw_rect(Rect2(r.position.x + 6, r.end.y - 4, (r.size.x - 12) * clampf(page.game.rules.bank / price, 0.0, 1.0), 2), Pal.GOLD)
@@ -532,14 +532,14 @@ class Line extends Card:
 	func _draw() -> void:
 		var a := page.arm; var z := size; var known := _known() and state != "gone"; var bold := Kit.sans(true); var left := HORIZONTAL_ALIGNMENT_LEFT; var bright := (up and state in ["craft", "wear"]) or (imp == "go" and first); var tier := Armory.tier_color(item.tier)
 		var s := Kit.level("raised" if state == "worn" or bright else "card" if known else "off"); s.thick = 2 if state == "worn" else 1; draw_style_box(s, Rect2(Vector2.ZERO, z)); if has_focus(true): var f := Kit.flat(Color(0, 0, 0, 0), 9, Pal.CREAM); f.draw_center = false; f.set_border_width_all(2); draw_style_box(f, Rect2(Vector2.ZERO, z))
-		var tile := Rect2(10, 10, 66, 66); var dark := Color("111930"); draw_style_box(Kit.flat(dark.lerp(tier, 0.34 if known else 0.08), 8, Color(tier, 0.9 if known else 0.3)), tile); if known: draw_texture_rect(Pal.glow_tex(), tile.grow(-2), false, Color(tier.lightened(0.35), 0.42))
+		var tile := Rect2(10, 10, 66, 66); var dark := Color("151212"); draw_style_box(Kit.flat(dark.lerp(tier, 0.34 if known else 0.08), 8, Color(tier, 0.9 if known else 0.3)), tile); if known: draw_texture_rect(Pal.glow_tex(), tile.grow(-2), false, Color(tier.lightened(0.35), 0.42))
 		GearIcon.paint(self, item.id, tile.get_center(), 52.0, not known, plus if state != "gone" else 0)
 		var x := 88.0; var w := z.x - x - SIDE - 20.0; var full_name: String = GearPage.called(a, item) if a.owned(item.id) else item.name; var c := Pal.MUTED if not known else Pal.GOLD_L if state == "worn" and plus > 0 else Pal.CREAM; var low := _low(); var plain: bool = not _asks() and not (state == "drop" and known) or low
 		var rows: Array = Card._split(full_name, 16, w); var one: bool = bold.get_string_size(full_name, left, -1, 14).x <= w
 		if plain and rows.size() > 1: for i in 2: draw_string(bold, Vector2(x, 37.0 + 20.0 * i), Kit.cut(rows[i], w, 16, true), left, -1, 16, c)
 		else: draw_string(bold, Vector2(x, 49.0 if plain else 29.0), Kit.cut(full_name, w, 14 if rows.size() > 1 else 16, true) if not one or rows.size() > 1 else full_name, left, -1, 14 if rows.size() > 1 else 16, c)
 		if _asks(): _take(Rect2(12, 119 if track.visible else 80, z.x - 24, 28) if low else Rect2(x, 43, w, 30), known)
-		elif state == "drop" and known: var q := a.sure(item.boss); draw_string(Kit.sans(), Vector2(x, 52), page.ui.sure % [q.now, q.of], left, -1, 14, Pal.MUTED); PageBits.bar(self, Rect2(x, 61, w, 8), float(q.now) / q.of, Color("7da6ec"))
+		elif state == "drop" and known: var q := a.sure(item.boss); draw_string(Kit.sans(), Vector2(x, 52), page.ui.sure % [q.now, q.of], left, -1, 14, Pal.MUTED); PageBits.bar(self, Rect2(x, 61, w, 8), float(q.now) / q.of, Color("bf3840"))
 		var y := z.y - 15.0
 		if set_line != "":
 			draw_string(bold, Vector2(14, y), set_line, left, z.x - 28, 14, set_color); y -= 24
@@ -568,7 +568,7 @@ class Line extends Card:
 			"gone": draw_string(Kit.sans(), Vector2(r.position.x, mid), u.melted, c, r.size.x, 14, Pal.MUTED)
 			_:
 				var s: String = _shut(a) if not a.unlocked(item.id) else u.from % Armory.boss_name(item.boss) if state == "drop" else ""; if s == "": var l := a.step_missing(item.id) if imp == "need" else a.missing(item.id); l.sort_custom(func(m: String, n: String) -> bool: return _rank(a, m) > _rank(a, n)); s = a.source(l[0], true)
-				draw_style_box(Kit.flat(Color(0.75, 0.84, 1.0, 0.07 if known else 0.035), 7), r); var rows: Array = Card._split(s, 14, r.size.x - 10.0); for i in rows.size(): draw_string(Kit.sans(), Vector2(r.position.x + 4, mid + (i - (rows.size() - 1) / 2.0) * 17.0), Kit.cut(rows[i], r.size.x - 8, 14), c, r.size.x - 8, 14, Pal.CREAM if known else Pal.MUTED)
+				draw_style_box(Kit.flat(Color(1.0, 0.84, 0.84, 0.07 if known else 0.035), 7), r); var rows: Array = Card._split(s, 14, r.size.x - 10.0); for i in rows.size(): draw_string(Kit.sans(), Vector2(r.position.x + 4, mid + (i - (rows.size() - 1) / 2.0) * 17.0), Kit.cut(rows[i], r.size.x - 8, 14), c, r.size.x - 8, 14, Pal.CREAM if known else Pal.MUTED)
 
 
 ## Upright, in the sheet of the materials: one of them, how many you have, and where it comes from.
@@ -599,4 +599,4 @@ class Ask extends Control:
 	func _ready() -> void: yes.grab_focus()
 	func shut() -> void: page.ask = null; queue_free()
 	func _gui_input(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: accept_event(); shut()
-	func _draw() -> void: draw_rect(Rect2(Vector2.ZERO, size).grow(20.0 if not Phone.on else 8.0), Color(0.02, 0.03, 0.08, 0.72))
+	func _draw() -> void: draw_rect(Rect2(Vector2.ZERO, size).grow(20.0 if not Phone.on else 8.0), Color(0.022, 0.008, 0.009, 0.72))

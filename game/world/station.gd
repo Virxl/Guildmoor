@@ -106,7 +106,7 @@ func _dress() -> void:
 		2:
 			if step > 0: _smoke(Vector2(26, -25) if step > 1 else Vector2(18, -24), 20, 30, 0.6)
 			if step > 1: _flag(Vector2(0, -74 if top else -61), 12, 6)
-			if top: for x: float in [-38, 38]: _pulse(Vector2(x, -46), 20, Pal.EMBER, 0.6)
+			if top: for x: float in [-38, 38]: _pulse(Vector2(x, -46), 20, Pal.FIRE, 0.6)
 		3:
 			_smoke(Vector2([24, 24.2, 25, 25][step], [-32, -38, -46, -58][step]), 26, 40); _pulse(Vector2(24, -7), 24, Color("ff8a3c"), 0.6); add_child(Pal.fire(Vector2(24, -2), 10, 9))
 			if top: _smoke(Vector2(-26, -54), 20, 30)
@@ -123,7 +123,7 @@ func _dress() -> void:
 			if step == 1: _pulse(Vector2(31, -16), 15, Color("7dff8a"), 0.45); _pulse(Vector2(4, -35), 11, Color("9dffa0"), 0.4)
 			if step > 1: _pulse(Vector2(27, -27), 34 if top else 25, Color("7dff8a"), 0.55); _pulse(Vector2(-2, -44), 15, Color("9dffa0"), 0.45)
 		8:
-			_smoke(Vector2([11.5, 16, 23, 23][step], [-43, -51, -65, -65][step]), 24, 36); _pulse(Vector2(0, -12), 46 if step > 0 else 30, Pal.EMBER, 0.30)
+			_smoke(Vector2([11.5, 16, 23, 23][step], [-43, -51, -65, -65][step]), 24, 36); _pulse(Vector2(0, -12), 46 if step > 0 else 30, Pal.FIRE, 0.30)
 			if top: _smoke(Vector2(-22, -74), 24, 36)
 		9:
 			match step:
@@ -140,14 +140,14 @@ func _dress() -> void:
 		12:
 			var s := Ship.new(); s.rank = step; s.deck = deck; bob = s; bob.position = Vector2(-6 if top else -9, -3); add_child(bob)
 			if step > 0: var f := Flag.new().make(Vector2(-1, [0, -62, -78, -86][step]), 14, 6); bob.add_child(f); flags.append(f)
-			if step == 1: _pulse(Vector2(40, -33), 18, Pal.EMBER, 0.6)
+			if step == 1: _pulse(Vector2(40, -33), 18, Pal.FIRE, 0.6)
 			if top: _flag(Vector2(33, -76), 10, 6)
 		13:
 			if step > 0: _pulse(Vector2(0, -14), 44 if step > 1 else 34, Color("ffcf7a"), 0.42)
 			if step > 1: _flag(Vector2(0, -75), 13, 7)
 			if top: for x: float in [-34, 34]: _flag(Vector2(x, -88), 10, 6)
 		14:
-			_pulse(Vector2(0, -10), 24, Pal.EMBER, 0.5 if step > 0 else 0.3)
+			_pulse(Vector2(0, -10), 24, Pal.FIRE, 0.5 if step > 0 else 0.3)
 			if step == 1: _pulse(Vector2(-16, -44), 24, Color("5fe0ff"), 0.45); _pulse(Vector2(22, -38), 22, Color("ff8af0"), 0.40)
 			if step > 1: _pulse(Vector2(-16, -52), 34, Color("5fe0ff"), 0.55); _pulse(Vector2(22, -46), 30, Color("ff8af0"), 0.50)
 			if top: _pulse(Vector2(8, -72), 40, Color("a08cff"), 0.6)
@@ -163,7 +163,7 @@ func _dress() -> void:
 			if step > 1: _wheel(Vector2(20, -72), 13.0 if top else 10.0)
 			_pulse(Vector2([24, -6, -14, -14][step], -14), 24 if step == 0 else 30, Color("ffc53d"), 0.55)
 		17:
-			_pulse(Vector2(0, -16), [22, 28, 34, 40][step], Pal.EMBER, 0.34)
+			_pulse(Vector2(0, -16), [22, 28, 34, 40][step], Pal.FIRE, 0.34)
 			if step > 1: _flag(Vector2(0, -122 if top else -98), 16, 8)
 			if top: _pulse(Vector2(0, -96), 40, Color("ffd45e"), 0.45)
 		18:

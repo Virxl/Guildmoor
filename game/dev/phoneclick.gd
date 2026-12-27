@@ -95,7 +95,7 @@ func pulls(what: String, top: Node = null) -> void:
 		var r := Fingers.seen(s); if r.size.y < 60.0 or r.size.x < 40.0: continue
 		bar.value = 0; await frames(3); listen(); var at := r.get_center(); for b: Control in s.find_children("*", "BaseButton", true, false): if Fingers.taps(b) and Fingers.seen(b).size.y > 20.0 and Fingers.seen(b).size.x > 20.0: at = mid(b); break
 		var was := bar.value; await drag(at, Vector2(0, -minf(110.0, at.y - 4.0))); ok(bar.value > was + 20.0, "%s: a finger pulls the list, %.0f then %.0f" % [what, was, bar.value]); ok(pressed.is_empty(), "%s: and presses nothing: %s" % [what, pressed.map(words)])
-		var there := bar.value; await drag(r.get_center(), Vector2(0, 90)); ok(bar.value < there, what + ": and back again")
+		var there := bar.value; await drag(r.get_center(), Vector2(0, 90)); ok(bar.value < there, "%s: and back again, %.0f then %.0f of %.0f, %s" % [what, there, bar.value, bar.max_value - bar.page, r])
 		return
 
 
@@ -131,8 +131,7 @@ func big_chest() -> void:
 			var m: Vector2 = s.position + Vector2(x, -y) * v._size(s.k); var at: Vector2 = main._to_ui(m); yes = f.has_point(at) and main._under(m, false).get("k", -1) == s.k and Fingers.one.meant(at)[0] == null
 		if not yes: far.append(s.k)
 	print("RESULT houses under a box: ", far); ok(far.all(func(k: int) -> bool: return k >= 10), "the houses of the two nearest rows can be tapped, not %s" % [far])
-	g.rules.bank = maxf(g.rules.bank, 1e30); await wait(0.6); var c: Clicks = g.feature("clicks"); var lv := c.level("crowbar"); ok(main.more.visible, "its next upgrade stands beside it")
-	if main.more.visible: await tap(mid(main.more)); await wait(0.3); ok(c.level("crowbar") > lv or c.level("luck") > 0, "and a tap buys it")
+	g.rules.bank = maxf(g.rules.bank, 1e30); await wait(0.6); var c: Clicks = g.feature("clicks"); var lv := c.level("crowbar"); ok(lv >= 0 and [main.more, main.head, main.fest, main.clan].all(func(x: Control) -> bool: return not x.visible), "nothing else lies over the town")
 	for i in 14: v.tapped(); await wait(0.03)
 	ok(st.heat > 0.6 and st.hoard.visible, "many taps warm it, %.2f" % st.heat); v.tapped(true); await wait(4.2); ok(st.heat == 0.0 and not st.hoard.visible and st.scale == st.full and st.squash == 0.0 and v.spill.get_child_count() == 0, "and it calms down: %.2f, %s, %d left" % [st.heat, st.scale, v.spill.get_child_count()])
 	g.settings.motion = false; v.set_motion(false); var was: Vector2 = st.lid.position; main._tapped(5.0, true); await wait(0.1); ok(st.scale == st.full and st.lid.position == was and v.spill.get_child_count() == 0 and main.coins.all.is_empty(), "nothing moves without animations"); g.settings.motion = true; v.set_motion(true); await wait(1.2)
@@ -169,7 +168,7 @@ func settings() -> void:
 	await press(main.closer); await wait(0.3); ok(not main.panels.visible, "the x closes a page")
 func windows() -> void:
 	main._go("yard"); await wait(0.4)
-	var fest: Festival = main.game.feature("festival"); (main.game.feature("guild") as Guild).collect(); await wait(0.6); ok(main.fest.visible, "the town event has its sign"); await look("town with the event"); await press(main.fest); await wait(0.4); ok(main.pop.visible and main.pop.kind == "festival", "a tap opens its card"); main.pop.shut(false); await frames()
+	var fest: Festival = main.game.feature("festival"); (main.game.feature("guild") as Guild).collect(); await wait(0.6); GoalsPanel.tab = 0; await press(main.icons.goals); await wait(0.6); await press(main.panels.find_child("Event", true, false)); await wait(0.5); ok(main.pop.visible and main.pop.kind == "festival", "a tap opens its card"); main.pop.shut(false); await frames()
 	for e: Dictionary in Festival.data.events: fest.on = e; fest.done = [fest.need(0), 1, fest.need(2)] as Array[int]; fest.took = [true, false, false] as Array[bool]; main.panels.open("festival"); await wait(0.3); await look("event, " + e.name, main.pop); var r: Rect2 = main.pop.get_global_rect(); ok(fits(r), "event, %s: all of it is on the glass %s" % [e.name, r]); ok(long_lists(main.pop).is_empty(), "event, %s: without scrolling" % e.name); main.pop.shut(false); await frames()
 	for q: Array in [["rebuild", null], ["class", null], ["perks", null], ["away", {hours = 9.0, supplies = 4.2e18}], ["lit", {n = 2, cash = 3.1e17, bags = 3, first = true, part = 0.42, drops = [{id = "mithril", n = 5}, {id = "iron", n = 8}, {id = "steel", n = 3}]}], ["credits", null]]:
 		main.panels.open(q[0], q[1]); await wait(0.6); await look("window, " + q[0], main.pop); var r: Rect2 = main.pop.get_global_rect(); ok(fits(r), "window, %s: all of it is on the glass %s" % [q[0], r]); await pulls("window, " + q[0], main.pop); main.pop.shut(false); await frames(3)

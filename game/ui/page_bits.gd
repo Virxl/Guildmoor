@@ -73,7 +73,7 @@ class Choice extends PanelContainer:
 		add_theme_stylebox_override("panel", Kit.flat(PageBits.DEEP, 8, Pal.LINE, 3, 3)); size_flags_vertical = SIZE_SHRINK_CENTER; var h := Kit.row(2); add_child(h)
 		for i in names.size():
 			var b := Kit.button(names[i], "soft" if i == on else "quiet", 14); b.custom_minimum_size = Vector2(58, Phone.tall(32.0, 38.0)); h.add_child(b); b.pressed.connect(func() -> void: act.call(i))
-			for s in ["normal", "hover", "pressed"]: var z := Kit.flat(Pal.HOVER if i == on else Color(0.75, 0.84, 1.0, 0.10 if s == "hover" else 0.0), 6, Pal.GOLD if i == on else Color.TRANSPARENT, 12, 4); b.add_theme_stylebox_override(s, z)
+			for s in ["normal", "hover", "pressed"]: var z := Kit.flat(Pal.HOVER if i == on else Color(1.0, 0.84, 0.84, 0.10 if s == "hover" else 0.0), 6, Pal.GOLD if i == on else Color.TRANSPARENT, 12, 4); b.add_theme_stylebox_override(s, z)
 
 
 ## A slider from 0 to 100. The arrow keys move it too.

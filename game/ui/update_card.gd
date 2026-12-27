@@ -17,7 +17,7 @@ var opened := false                   # Android has been asked once by itself; a
 
 func setup(on: Start) -> void:
 	start = on; set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; visible = false; z_index = 5
-	var dark := ColorRect.new(); dark.color = Color(0.02, 0.03, 0.08, 0.72); dark.mouse_filter = MOUSE_FILTER_IGNORE; add_child(dark); dark.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var dark := ColorRect.new(); dark.color = Color(0.022, 0.008, 0.009, 0.72); dark.mouse_filter = MOUSE_FILTER_IGNORE; add_child(dark); dark.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var mid: Control
 	if Phone.tall_:
 		var dock := VBoxContainer.new(); dock.mouse_filter = MOUSE_FILTER_IGNORE; dock.alignment = BoxContainer.ALIGNMENT_END; mid = dock

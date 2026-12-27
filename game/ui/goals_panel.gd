@@ -4,6 +4,7 @@ class_name GoalsPanel extends VBoxContainer
 
 const FIRST := 3                     # how many are large
 const WIDE := 430.0                  # about how wide a row is
+var event: Event                     # on a phone the town event stands over the goals
 var goals: Goals
 var panels: Panels
 var rows: Array[Row] = []            # in the order they are shown
@@ -47,7 +48,8 @@ func setup(g: Goals, p: Panels) -> void:
 		resume.pressed.connect(func() -> void: g.hints = true; g.game.touch(); resume.hide())
 		two.add_child(resume)
 	log_ = LogPage.new(); log_.visible = false; add_child(log_); pets_ = PetsPage.new(); pets_.visible = false; add_child(pets_); skill_ = MasteryPage.new(); skill_.visible = false; add_child(skill_); achieve_ = AchievePage.new(); achieve_.visible = false; add_child(achieve_); stats_ = StatsPage.new(); stats_.visible = false; add_child(stats_); pass_ = PassPage.new(); pass_.visible = false; add_child(pass_); show_tab(tab)
-	if Phone.tall_: add_child(all)
+	if Phone.tall_:
+		event = Event.new(g.game.feature("festival")); event.pressed.connect(func() -> void: g.game.touch(); panels.wants.emit("sound", "tick"); panels.open("festival")); add_child(event); move_child(event, 1); add_child(all)
 
 
 ## Portrait: sub-tabs live in a sideways Strip at the top, and Collect all stays pinned at the foot.
@@ -59,8 +61,22 @@ func _phone_chrome(head: Control, two: HBoxContainer) -> void:
 	var scroll_pad: MarginContainer = bar.get_child(0); scroll_pad.add_theme_constant_override("margin_right", 6)
 
 
+## The town event, with the way to its card.
+class Event extends Button:
+	var f: Festival; var pic: LogIcon; var a := Kit.text("", 16, Pal.CREAM, "bold"); var b := Kit.text("", 14, Pal.MUTED)
+	func _init(of: Festival) -> void:
+		f = of; name = "Event"; Kit.card(self, false); Kit.give(self); custom_minimum_size.y = 56; mouse_default_cursor_shape = CURSOR_POINTING_HAND; if f.on.is_empty(): visible = false; return
+		var h := Kit.row(10); h.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 10); h.mouse_filter = MOUSE_FILTER_IGNORE; add_child(h); pic = LogIcon.new("find:fest_" + f.on.id, Vector2(36, 36)); pic.mouse_filter = MOUSE_FILTER_IGNORE; h.add_child(GuildBits.middle(pic)); h.add_child(GuildBits.middle(a)); h.add_child(Kit.push()); h.add_child(GuildBits.middle(b)); put()
+	func put() -> void:
+		if pic == null: return
+		var due := f.waiting() > 0; a.text = f.on.get("name", ""); b.text = Festival.ui.ready if due else Festival.ui.left % Game.span(f.left()); b.add_theme_color_override("font_color", Pal.EMBER if due else Pal.MUTED)
+var event_was := 0.0
+func _event_room() -> float: return 64.0 if event and event.visible else 0.0
+
+
 func show_tab(k: int) -> void:
-	tab = k; bar.visible = k == 0; sub.visible = k == 0 and not Phone.on; log_.visible = k == 1; pets_.visible = k == 2; skill_.visible = k == 3; achieve_.visible = k == 4; stats_.visible = k == 5; pass_.visible = k == 6; if k == 2: pets.ask = false
+	tab = k; if event: event.visible = k == 0 and event.pic != null and not event.f.on.is_empty()
+	bar.visible = k == 0; sub.visible = k == 0 and not Phone.on; log_.visible = k == 1; pets_.visible = k == 2; skill_.visible = k == 3; achieve_.visible = k == 4; stats_.visible = k == 5; pass_.visible = k == 6; if k == 2: pets.ask = false
 	var z := Vector2(panels.page.x - 10.0, panels.page.y - 60.0 - (16.0 if panels.fixed != Vector2.ZERO else 0.0)); if Phone.tall_: z = Vector2(panels.page.x, panels.page.y - 54.0)
 	elif Phone.on: z.y = panels.page.y - 58.0
 	for i in tabs.size(): tabs[i].turn(k == i)
@@ -94,6 +110,7 @@ func refresh() -> void:
 	if tab == 2: all.visible = false; pets_.refresh(); return
 	if tab == 3: all.visible = false; skill_.refresh(); return
 	var now_ := goals.list(); var done := now_.filter(func(g: Dictionary) -> bool: return g.done).size(); var fresh := false; var key := "%d %d %d" % [goals.serial, done, now_.size()]
+	if event: event.put()
 	var s: String = goals.ui.raised % goals.income() if goals.income() > 0 else str(goals.ui.head); if sub.text != s: sub.text = s
 	if key != shown:
 		var first := shown == ""; fresh = true; shown = key; var cards: Array[Control] = []; var next: Array[Row] = rows.filter(func(r: Row) -> bool: return now_.any(func(g: Dictionary) -> bool: return g.id == r.t.id))
@@ -107,12 +124,13 @@ func refresh() -> void:
 			var r := next[k]; next[k] = next[at]; next[at] = r
 		cards.assign(next)
 		rows = next; var tall := panels.page.y - 62.0 - 12.0 - (16.0 if panels.fixed != Vector2.ZERO else 0.0)
-		if Phone.tall_: tall = panels.page.y - 54.0 - (64.0 if done > 1 else 0.0)
+		if Phone.tall_: tall = panels.page.y - 54.0 - _event_room() - (64.0 if done > 1 else 0.0)
 		elif Phone.on: tall = panels.page.y - 58.0
 		grid.room = tall; bar.custom_minimum_size.y = tall; bar.get_child(0).add_theme_constant_override("margin_right", 10 if grid.need(rows.size()) > tall + 1.0 else 0); grid.put(cards, not first and goals.game.settings.motion)
 	var was_all := all.visible; all.visible = done > 1
-	if Phone.tall_ and all.visible != was_all:
-		var tall := panels.page.y - 54.0 - (64.0 if all.visible else 0.0); grid.room = tall; bar.custom_minimum_size.y = tall; bar.get_child(0).add_theme_constant_override("margin_right", 10 if grid.need(rows.size()) > tall + 1.0 else 0)
+	if Phone.tall_ and (all.visible != was_all or event_was != _event_room()):
+		event_was = _event_room()
+		var tall := panels.page.y - 54.0 - _event_room() - (64.0 if all.visible else 0.0); grid.room = tall; bar.custom_minimum_size.y = tall; bar.get_child(0).add_theme_constant_override("margin_right", 10 if grid.need(rows.size()) > tall + 1.0 else 0)
 	if done > 1 and (fresh or half == 0): all.put(goals.ui.collect_all, goals.reward_text(goals.all_pay(now_.filter(func(g: Dictionary) -> bool: return g.done))), panels.page.x if Phone.tall_ else panels.page.x - (330.0 if not Phone.on else 580.0))
 	half = 1 - half; for i in rows.size(): if fresh or i % 2 == half: rows[i].quiet = done > 1; rows[i].show_goal()        # half of them at a time
 
@@ -223,17 +241,17 @@ class Row extends Control:
 	func show_goal() -> void:
 		var x := goals.goal(t); var p := goals.reward_text(goals.reward(t)); button.visible = x.done; var k := "soft" if quiet else "go"; if k != kind: kind = k; Kit.paint(button, k)
 		if p == pay and x.hash() == g.hash(): return
-		var other: bool = g.is_empty() or x.goal != g.goal; g = x; pay = p; meter.tint(Pal.EMBER if x.done else Color("7da6ec")); medal.tint(Pal.EMBER if x.done else PageBits.GOLD); _fit(); meter.put(x.share, other)
+		var other: bool = g.is_empty() or x.goal != g.goal; g = x; pay = p; meter.tint(Pal.GOOD if x.done else Color("bf3840")); medal.tint(Pal.GOOD if x.done else PageBits.GOLD); _fit(); meter.put(x.share, other)
 	func flash() -> void: if goals.game.settings.motion: shine = 1.0; set_process(true); z_index = 1
 	func _process(d: float) -> void: shine = maxf(0.0, shine - d / 0.8); queue_redraw(); if shine <= 0.0: set_process(false); z_index = 0
 	func _draw() -> void:
 		if g.is_empty(): return
 		if Phone.tall_: _draw_tall(); return
-		var r := Rect2(Vector2.ZERO, size); var way := HORIZONTAL_ALIGNMENT_LEFT; var x := left(); draw_style_box(Kit.level("hot" if g.done and big else "raised" if g.done else "card"), r); var z := fit(g.says, room(), most()); var gold := PageBits.GOLD
+		var r := Rect2(Vector2.ZERO, size); var way := HORIZONTAL_ALIGNMENT_LEFT; var x := left(); draw_style_box(Kit.level("due" if g.done else "card"), r); var z := fit(g.says, room(), most()); var gold := PageBits.GOLD
 		if big:
 			if wide(g.says, z) <= room() + 1.0: draw_string(Kit.sans(true), Vector2(x, 41), g.says, way, -1, z, Pal.CREAM)
 			else: draw_multiline_string(Kit.sans(true), Vector2(x, 27), g.says, way, room(), 15, 2, Pal.CREAM)        # on a phone the cards are narrow
-			draw_string(Kit.sans(true), Vector2(x, 65), goals.progress(g), way, -1, 16, Pal.EMBER if g.done else Color("a9c6f7"))
+			draw_string(Kit.sans(true), Vector2(x, 65), goals.progress(g), way, -1, 16, Pal.GOOD if g.done else Color("f7e3e6"))
 			var y := size.y - 20.0; var two := paid().split("\n"); var most_ := 16; for s in two: most_ = mini(most_, fit(s, pay_room(), 16))
 			if y - 21.0 * two.size() > 117.0: draw_string(Kit.sans(), Vector2(16, y - 21.0 * two.size()), goals.ui.pays, way, -1, 14, Pal.MUTED if g.done else Pal.FAINT)        # with two lines there may be no room for the word
 			for i in two.size(): draw_string(Kit.sans(true), Vector2(16, y - 21.0 * (two.size() - 1 - i)), two[i], way, -1, most_, gold)
@@ -244,10 +262,10 @@ class Row extends Control:
 		if shine > 0.0: draw_style_box(Kit.flat(Color(1.0, 0.78, 0.38, 0.45 * shine), 8, Color(1.0, 0.88, 0.60, shine)), r)
 	func _draw_tall() -> void:
 		var r := Rect2(Vector2.ZERO, size); var way := HORIZONTAL_ALIGNMENT_LEFT; var x := left(); var gold := PageBits.GOLD
-		draw_style_box(Kit.level("hot" if g.done and big else "raised" if g.done else "card"), r)
+		draw_style_box(Kit.level("due" if g.done else "card"), r)
 		if big:
 			var rw := size.x - x - 12.0; var z := fit(g.says, rw, 17); draw_string(Kit.sans(true), Vector2(x, 31), Kit.cut(g.says, rw, z, true), way, -1, z, Pal.CREAM)
-			draw_string(Kit.sans(true), Vector2(x, 51), goals.progress(g), way, -1, 14, Pal.EMBER if g.done else Color("a9c6f7"))
+			draw_string(Kit.sans(true), Vector2(x, 51), goals.progress(g), way, -1, 14, Pal.GOOD if g.done else Color("f7e3e6"))
 			var pw := size.x - (124.0 if g.done else 24.0)
 			if wide(pay, 14) <= pw: draw_string(Kit.sans(true), Vector2(12, size.y - 24.0), pay, way, pw, 14, gold)
 			else: draw_multiline_string(Kit.sans(true), Vector2(12, size.y - 34.0), pay, way, pw, 14, 2, gold)

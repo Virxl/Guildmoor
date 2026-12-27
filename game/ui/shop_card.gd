@@ -154,15 +154,15 @@ func face(a: String) -> Array:
 	return [false, 14]
 ## What the card looks like as a whole: "later" is locked, "done" has nothing left, "can" is one you can pay for, "soon" one you have half the gold for, "wait" one that takes longer.
 func look() -> String: return "later" if state == LATER else "done" if state == DONE else "can" if can else "soon" if fill >= 0.5 else "wait"
-const BACK := {later = Color("0d1426"), done = Color("16302f"), can = Color("2a386c"), soon = Color("1f2a4f"), wait = Color("19223f")}
-const EDGES := {later = Color("222b47"), done = Color("4f8f64"), can = Pal.GOLD, soon = Color("8a7a55"), wait = Color("34406a")}
+const BACK := {later = Color("100d0e"), done = Color("16302f"), can = Color("393032"), soon = Color("262022"), wait = Color("1d1919")}
+const EDGES := {later = Color("211d1e"), done = Color("4f8f64"), can = Pal.GOLD, soon = Color("6b4347"), wait = Color("383132")}
 
 
 func _draw() -> void:
 	var w := size.x; var r := Rect2(Vector2.ZERO, size); var over := is_hovered() and state != LATER; var in_ := w - PAD * 2.0; var sans := Kit.sans(); var bold := Kit.sans(true); var left := HORIZONTAL_ALIGNMENT_LEFT; var how := look()
 	var back := box(how + ("_over" if over else ""), BACK[how].lightened(0.06) if over else BACK[how], 8); if how == "can" and back.shadow_size == 0: back.shadow_color = Color(0, 0, 0.03, 0.40); back.shadow_size = 7; back.shadow_offset = Vector2(0, 3)
 	draw_style_box(back, r)
-	if how != "later": Kit.light(get_canvas_item(), Rect2(0, PIC, w, size.y - PIC), Color(0.62, 0.76, 1.0, 0.16 if how == "can" else 0.06), Color(0, 0, 0, 0), 0.8)
+	if how != "later": Kit.light(get_canvas_item(), Rect2(0, PIC, w, size.y - PIC), Color(1.0, 0.84, 0.84, 0.16 if how == "can" else 0.06), Color(0, 0, 0, 0), 0.8)
 	var y := PIC + 18.0; var c := Pal.CREAM if how in ["can", "done", "soon"] else Color("dfe3ee") if how == "wait" else Pal.FAINT; var z := 16 if kind != "perks" and wide(title, true, 16) <= in_ else 15
 	# the name, on two lines if it must be
 	if kind == "perks" and wide(title, true, 15) > in_:
@@ -179,8 +179,8 @@ func _draw() -> void:
 	if kind == "gear" and state == OPEN and note != "": draw_string(sans, Vector2(PAD, PIC + 53.5), note, left, -1, 14, Pal.GOOD)        # what it does in the raid, without a bar
 	elif state in [OPEN, DONE] and kind != "perks" and (note != "" or part > 0.0):
 		var tw := wide(note); var b := Rect2(PAD, PIC + 46.0, in_ - (tw + 9.0 if note != "" else 0.0), 6.0); draw_style_box(box("track", Pal.DEEP, 3), b)
-		if seen_part > 0.0: draw_style_box(box("bar_done" if state == DONE else "bar", Color("7cc277") if state == DONE else Color("7da6ec"), 3), Rect2(b.position, Vector2(maxf(6.0, b.size.x * minf(1.0, seen_part)), b.size.y)))
-		if note != "": draw_string(sans, Vector2(w - PAD - tw, PIC + 53.5), note, left, -1, 14, Color("adb9d8"))
+		if seen_part > 0.0: draw_style_box(box("bar_done" if state == DONE else "bar", Color("7cc277") if state == DONE else Color("bf3840"), 3), Rect2(b.position, Vector2(maxf(6.0, b.size.x * minf(1.0, seen_part)), b.size.y)))
+		if note != "": draw_string(sans, Vector2(w - PAD - tw, PIC + 53.5), note, left, -1, 14, Color("d8cdcf"))
 	_price(Rect2(7.0, size.y - 36.0, w - 14.0, 29.0), over)
 
 
@@ -196,9 +196,9 @@ func _price(b: Rect2, over: bool) -> void:
 		draw_string(bold if state == DONE else Kit.sans(), Vector2(x, y), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.GOOD if state == DONE else Pal.FAINT); return
 	if can: draw_style_box(Kit.plate("go", "hover" if over else "normal"), b)
 	else:
-		var soon := look() == "soon"; draw_style_box(box("soon_" if soon else "wait_", Pal.DEEP, 6, Color("8a7a55") if soon else Color("2f3b63")), b)
+		var soon := look() == "soon"; draw_style_box(box("soon_" if soon else "wait_", Pal.DEEP, 6, Color("6b4347") if soon else Color("332c2e")), b)
 		if fill > 0.03:
-			var x := maxf(8.0, (b.size.x - 2.0) * fill); draw_style_box(box("fill_soon", Color("6b5a30"), 5) if soon else box("fill", Color("2f3e6b"), 5), Rect2(b.position + Vector2(1, 1), Vector2(x, b.size.y - 2.0)))
+			var x := maxf(8.0, (b.size.x - 2.0) * fill); draw_style_box(box("fill_soon", Color("47242a"), 5) if soon else box("fill", Color("383132"), 5), Rect2(b.position + Vector2(1, 1), Vector2(x, b.size.y - 2.0)))
 	var c := DARK if can else Color("eadfc4") if look() == "soon" else Color("c9d0e2"); draw_string(Kit.sans(), Vector2(b.position.x + 10.0, y - 0.5), many, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.ON_2 if can else Pal.MUTED)
 	if kind == "perks": draw_string(bold, Vector2(b.position.x, y - 0.5), cost, HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 10.0, 14, c)
 	else: Kit.priced(self, Vector2(b.end.x - 10.0, y - 0.5), cost, 15, c, 1.0 if can else 0.75)
@@ -210,8 +210,8 @@ static func _top_box(name_: String, c: Color) -> StyleBoxFlat: var s := box(name
 
 ## A lock over the picture.
 func _lock(m: Vector2) -> void:
-	top.draw_circle(m, 18.0, Color(Pal.DEEP, 0.80), true, -1, true); top.draw_arc(m, 18.0, 0, TAU, 40, Color("4a5a88"), 1.4, true); m.y -= 0.5
-	var c := Color("b3bedb"); top.draw_arc(m + Vector2(0, -3.4), 4.2, PI, TAU, 16, c, 2.0, true)
+	top.draw_circle(m, 18.0, Color(Pal.DEEP, 0.80), true, -1, true); top.draw_arc(m, 18.0, 0, TAU, 40, Color("4e4547"), 1.4, true); m.y -= 0.5
+	var c := Color("dbd1d2"); top.draw_arc(m + Vector2(0, -3.4), 4.2, PI, TAU, 16, c, 2.0, true)
 	for x: float in [-4.2, 4.2]: top.draw_line(m + Vector2(x, -3.6), m + Vector2(x, 0), c, 2.0, true)
 	top.draw_style_box(box("lock", c, 2), Rect2(m + Vector2(-7, -0.8), Vector2(14, 10))); top.draw_circle(m + Vector2(0, 4.0), 1.7, Pal.DEEP, true, -1, true)
 
@@ -219,14 +219,14 @@ func _lock(m: Vector2) -> void:
 ## Over the picture: the level, the mark, the frame, and light.
 func _over() -> void:
 	var w := size.x; var r := Rect2(Vector2.ZERO, size); var bold := Kit.sans(true); var over := is_hovered() and state != LATER; var how := look(); var low: Color = BACK[how]
-	if how == "later": top.draw_style_box(_top_box("shut", Color(0.03, 0.05, 0.11, 0.52)), Rect2(1, 1, w - 2, PIC)); _lock(Vector2(w / 2, PIC / 2 - 2.0))
-	elif how in ["wait", "soon"]: top.draw_style_box(_top_box("veil_" + how, Color(0.04, 0.06, 0.14, 0.26 if how == "wait" else 0.10)), Rect2(1, 1, w - 2, PIC))        # what you can pay for is the bright one
+	if how == "later": top.draw_style_box(_top_box("shut", Color(0.028, 0.012, 0.013, 0.52)), Rect2(1, 1, w - 2, PIC)); _lock(Vector2(w / 2, PIC / 2 - 2.0))
+	elif how in ["wait", "soon"]: top.draw_style_box(_top_box("veil_" + how, Color(0.034, 0.016, 0.018, 0.26 if how == "wait" else 0.10)), Rect2(1, 1, w - 2, PIC))        # what you can pay for is the bright one
 	top.draw_polygon(PackedVector2Array([Vector2(1, PIC - 14), Vector2(w - 1, PIC - 14), Vector2(w - 1, PIC + 1), Vector2(1, PIC + 1)]), PackedColorArray([Color(low, 0), Color(low, 0), low, low]))
 	if badge != "":        # it turns gold for a moment when the level goes up
 		var tw := wide(badge, true); top.draw_style_box(box("badge", Color(Pal.DEEP, 0.86), 6), Rect2(6, 6, tw + 14, 21)); if flash > 0.0: top.draw_style_box(Kit.flat(Color(Pal.EMBER, minf(1.0, flash * 1.5)), 6), Rect2(6, 6, tw + 14, 21).grow(2.5 * flash))
 		top.draw_string(bold, Vector2(13, 21.5), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.ON if flash > 0.4 else Pal.GOOD if how == "done" else Pal.CREAM)
 	if best and not asked and state in [OPEN, NEXT]:
-		var s: String = Shop.words.best; var tw := wide(s, true); var b := Rect2(w - tw - 34, 6, tw + 28, 21); top.draw_style_box(box("best", Pal.BEST, 6), b); top.draw_colored_polygon(Kit.star(b.position + Vector2(12, 10.8), 5.8), Color("0c2747")); top.draw_string(bold, Vector2(b.position.x + 21, 21.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("0c2747"))
+		var s: String = Shop.words.best; var tw := wide(s, true); var b := Rect2(w - tw - 34, 6, tw + 28, 21); top.draw_style_box(box("best", Pal.BEST, 6), b); top.draw_colored_polygon(Kit.star(b.position + Vector2(12, 10.8), 5.8), Color("211c1d")); top.draw_string(bold, Vector2(b.position.x + 21, 21.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("211c1d"))
 	if event != "" and state in [OPEN, NEXT]:        # a small red pennant at the foot of the picture
 		var tw := wide(event, true); var b := Rect2(w - tw - 21, PIC - 25, tw + 20, 20); top.draw_colored_polygon(PackedVector2Array([b.position + Vector2(-7, 0), Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x - 7, b.end.y), Vector2(b.position.x + 1, b.get_center().y)]), Color("b8402f")); top.draw_string(bold, Vector2(b.position.x + 9, b.end.y - 5), event, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("fff1cf"))
 	var blue := best and state in [OPEN, NEXT]; var frame := how + ("_best" if blue else "") + ("_over" if over else "")
@@ -240,7 +240,7 @@ func _over() -> void:
 		var m := Vector2(w / 2, 1.0 + (3.0 * sin(t * 3.4) if motion else 0.0)); var v := PackedVector2Array([m + Vector2(-5, -11), m + Vector2(5, -11), m + Vector2(5, 0), m + Vector2(12, 0), m + Vector2(0, 13), m + Vector2(-12, 0), m + Vector2(-5, 0)])
 		top.draw_colored_polygon(v, Pal.EMBER); v.append(v[0]); top.draw_polyline(v, Pal.ON_2, 1.6, true)
 	if has_focus(true): var s := box("focus", Color(0, 0, 0, 0), 9, Pal.CREAM); s.draw_center = false; s.set_border_width_all(2); s.set_expand_margin_all(3.0); top.draw_style_box(s, r)
-	if flash > 0.0: var s := Kit.flat(Color(1.0, 0.86, 0.52, 0.34 * flash * flash), 8); top.draw_style_box(s, r)
+	if flash > 0.0: var s := Kit.flat(Color(1.0, 0.36, 0.36, 0.34 * flash * flash), 8); top.draw_style_box(s, r)
 
 
 func _make_custom_tooltip(_s: String) -> Object:

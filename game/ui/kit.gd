@@ -2,7 +2,7 @@ class_name Kit
 ## The building blocks of the interface. Few of them, on purpose: deep navy panels with thin gold edges and a soft light inside, and one bright gold button.
 
 const BRASS := Pal.GOLD
-const PAPER := Color("243157")        # a card somebody stands on or a print hangs on: once paper, now a lighter blue
+const PAPER := Color("2b2526")        # a card somebody stands on or a print hangs on: once paper, now a lighter blue
 const PRINT := Pal.CREAM              # the words on it
 const PRINT_2 := Pal.MUTED            # and the smaller ones
 
@@ -153,12 +153,12 @@ static func body(kind: String, state := "normal") -> Plate:
 	var s := Plate.new(); s.shade = 0; s.radius = 7; s.pad(14, 6); s.up = Color(1, 1, 1, 0.0); s.frame = Color.TRANSPARENT; s.bg = Color.TRANSPARENT
 	match kind:
 		"go":
-			s.bg = Color("ffd067") if state == "hover" else Color("d99a2e") if state == "pressed" else Color("f4b540"); s.frame = Color("ffe3a0") if state != "pressed" else Color("b57f24"); s.up = Color(1.0, 0.97, 0.80, 0.42 if state != "pressed" else 0.0); s.down = Color(0.62, 0.32, 0.02, 0.30); s.shade = 5 if state != "pressed" else 0; s.shadow = Color(0.0, 0.0, 0.02, 0.38)
-		"soft": s.bg = Pal.HOVER if state == "hover" else Pal.PANEL if state == "pressed" else Color("243157"); s.frame = Pal.GOLD if state == "hover" else Color("586899"); s.up = Color(0.72, 0.82, 1.0, 0.11 if state != "pressed" else 0.0)
-		"pay": s.bg = Color("4a5488") if state == "hover" else Color("262f56") if state == "pressed" else Color("36406f"); s.frame = Pal.EMBER if state == "hover" else Pal.GOLD; s.up = Color(1.0, 0.86, 0.55, 0.20 if state != "pressed" else 0.0)        # you can pay, one of several on the page
-		"quiet": if state != "normal": s.bg = Color(0.75, 0.84, 1.0, 0.09)
-		"wait": s.bg = Color(0.04, 0.06, 0.12, 0.45); s.frame = Color(Pal.LINE, 0.55)
-	if state == "disabled": s.bg = Color("171f36"); s.frame = Color("333f63"); s.up = Color(1, 1, 1, 0); s.down = Color(0, 0, 0, 0); s.shade = 0
+			s.bg = Color("dd3a42") if state == "hover" else Color("981a22") if state == "pressed" else Pal.RED; s.frame = Color("ea5b61") if state != "pressed" else Color("7c161d"); s.up = Color(1.0, 0.55, 0.52, 0.22 if state != "pressed" else 0.0); s.down = Color(0.25, 0.0, 0.02, 0.28); s.shade = 4 if state != "pressed" else 0; s.shadow = Color(0.0, 0.0, 0.0, 0.40)
+		"soft": s.bg = Color("3b3236") if state == "hover" else Color("231e21") if state == "pressed" else Color("2f282b"); s.frame = Pal.GOLD if state == "hover" else Color("51464a"); s.up = Color(1, 1, 1, 0.05 if state != "pressed" else 0.0)
+		"pay": s.bg = Color("5c2228") if state == "hover" else Color("35151a") if state == "pressed" else Color("48191f"); s.frame = Pal.EMBER if state == "hover" else Pal.GOLD; s.up = Color(1.0, 0.5, 0.5, 0.10 if state != "pressed" else 0.0)        # you can pay, one of several on the page
+		"quiet": if state != "normal": s.bg = Color(1.0, 0.84, 0.84, 0.09)
+		"wait": s.bg = Color(0.034, 0.016, 0.018, 0.45); s.frame = Color(Pal.LINE, 0.55)
+	if state == "disabled": s.bg = Color("181515"); s.frame = Color("332d2e"); s.up = Color(1, 1, 1, 0); s.down = Color(0, 0, 0, 0); s.shade = 0
 	return s
 
 
@@ -171,7 +171,7 @@ static func light(ci: RID, r: Rect2, up: Color, down := Color(0, 0, 0, 0), share
 
 ## A plate of deep blue in a thin edge, lit softly from above. Panels, tabs, cards and buttons are all made of it.
 class Plate extends StyleBox:
-	var bg := Color(Pal.PANEL, 0.985); var frame := Pal.GOLD_D; var shade := 18; var radius := 9; var up := Color(0.55, 0.68, 1.0, 0.10); var down := Color(0, 0, 0, 0); var shadow := Color(0.0, 0.01, 0.04, 0.50); var reach := 150.0; var thick := 1; var lip := Color(0, 0, 0, 0)        # lip: a fine bright line along the upper edge, for what stands out
+	var bg := Color(Pal.PANEL, 0.985); var frame := Pal.GOLD_D; var shade := 18; var radius := 9; var up := Color(1.0, 0.84, 0.84, 0.10); var down := Color(0, 0, 0, 0); var shadow := Color(0.01, 0.0, 0.0, 0.50); var reach := 150.0; var thick := 1; var lip := Color(0, 0, 0, 0)        # lip: a fine bright line along the upper edge, for what stands out
 	func pad(x: float, y: float) -> Plate: content_margin_left = x; content_margin_right = x; content_margin_top = y; content_margin_bottom = y; return self
 	func _draw(ci: RID, r: Rect2) -> void:
 		var s := Kit.flat(bg, radius)
@@ -185,19 +185,19 @@ class Plate extends StyleBox:
 ## A lighter card with a gold edge: somebody stands on it on the first screen.
 class Sheet extends StyleBox:
 	var c := Kit.PAPER; var edge := Pal.GOLD; var seed_ := 1.0; var shade := 12
-	func _draw(ci: RID, r: Rect2) -> void: var p := Plate.new(); p.bg = c; p.frame = edge; p.shade = shade; p.up = Color(0.62, 0.76, 1.0, 0.16); p._draw(ci, r)
+	func _draw(ci: RID, r: Rect2) -> void: var p := Plate.new(); p.bg = c; p.frame = edge; p.shade = shade; p.up = Color(1.0, 0.84, 0.84, 0.16); p._draw(ci, r)
 
 
 ## The look of everything that lies on top of the picture. over is for something you can click, under the mouse.
 static func panel(over := false) -> Plate:
 	var s := Plate.new()
-	if over: s.bg = Color("202c50", 0.99); s.frame = Pal.GOLD
+	if over: s.bg = Color("272122", 0.99); s.frame = Pal.GOLD
 	return s
 
 
 ## A box that lies over the town: light, so that the town is seen through it a little. waits: gold round it, something can be collected.
 static func over_town(hover: bool, waits := false) -> Plate:
-	var s := Plate.new(); s.radius = 10; s.shade = 6; s.shadow = Color(0, 0, 0.03, 0.28); s.bg = Color(Pal.RAISED if hover else Pal.PAGE, 0.90 if hover else 0.80); s.frame = (Pal.EMBER if hover else Pal.GOLD) if waits else Pal.GOLD if hover else Color("7f8cb4", 0.55); s.up = Color(1.0, 0.82, 0.45, 0.20) if waits else Color(0.62, 0.76, 1.0, 0.10); s.lip = Color(1, 1, 1, 0.14); return s
+	var s := Plate.new(); s.radius = 10; s.shade = 6; s.shadow = Color(0, 0, 0.03, 0.28); s.bg = Color(Pal.RAISED if hover else Pal.PAGE, 0.90 if hover else 0.80); s.frame = (Pal.EMBER if hover else Pal.GOLD) if waits else Pal.GOLD if hover else Color("b4a7a8", 0.55); s.up = Color(1.0, 0.36, 0.36, 0.20) if waits else Color(1.0, 0.84, 0.84, 0.10); s.lip = Color(1, 1, 1, 0.14); return s
 static func tab(over: int) -> Plate: var s := Plate.new(); s.shade = 8; s.radius = 8; s.bg = Color(Pal.PANEL, 0.95) if over == 0 else Color(Pal.HOVER, 0.97); s.frame = Pal.GOLD_D if over == 0 else Pal.GOLD; return s
 
 
@@ -206,11 +206,12 @@ static func tab(over: int) -> Plate: var s := Plate.new(); s.shade = 8; s.radius
 static func level(kind: String, px := 0.0, py := 0.0) -> Plate:
 	var s := Plate.new(); s.radius = 8; s.shade = 0; s.pad(px, py)
 	match kind:
-		"inset": s.bg = Pal.INSET; s.frame = Color("2a3559"); s.up = Color(0, 0, 0, 0.30); s.reach = 14.0; s.radius = 7
-		"off": s.bg = Color("151d35"); s.frame = Color(Pal.SOFT, 0.75); s.up = Color(0.6, 0.74, 1.0, 0.03)
-		"raised": s.bg = Pal.RAISED; s.frame = Pal.GOLD; s.up = Color(0.66, 0.78, 1.0, 0.17); s.down = Color(0.02, 0.03, 0.10, 0.22); s.lip = Color(0.85, 0.91, 1.0, 0.24); s.shade = 9; s.shadow = Color(0, 0, 0.03, 0.42)
-		"hot": s.bg = Color("37447a"); s.frame = Pal.EMBER; s.up = Color(1.0, 0.86, 0.55, 0.20); s.down = Color(0.02, 0.03, 0.10, 0.22); s.lip = Color(1.0, 0.94, 0.78, 0.35); s.shade = 10; s.shadow = Color(0, 0, 0.03, 0.42)
-		_: s.bg = Pal.CARD; s.frame = Pal.SOFT; s.up = Color(0.60, 0.74, 1.0, 0.10); s.lip = Color(0.75, 0.84, 1.0, 0.13); s.shade = 5; s.shadow = Color(0, 0, 0.03, 0.30)
+		"inset": s.bg = Pal.INSET; s.frame = Color("2c2728"); s.up = Color(0, 0, 0, 0.30); s.reach = 14.0; s.radius = 7
+		"off": s.bg = Color("171415"); s.frame = Color(Pal.SOFT, 0.75); s.up = Color(1.0, 0.84, 0.84, 0.03)
+		"raised": s.bg = Pal.RAISED; s.frame = Pal.GOLD; s.up = Color(1.0, 0.84, 0.84, 0.17); s.down = Color(0.022, 0.008, 0.009, 0.22); s.lip = Color(1.0, 0.84, 0.84, 0.24); s.shade = 9; s.shadow = Color(0, 0, 0.03, 0.42)
+		"due": s.bg = Color("2a1f22"); s.frame = Color("8f353b"); s.up = Color(1.0, 0.6, 0.6, 0.05)        # one of several that can be collected
+		"hot": s.bg = Color("44191f"); s.frame = Color("d8434a"); s.up = Color(1.0, 0.5, 0.5, 0.10); s.shade = 6; s.shadow = Color(0, 0, 0, 0.42)
+		_: s.bg = Pal.CARD; s.frame = Pal.SOFT; s.up = Color(1.0, 0.84, 0.84, 0.10); s.lip = Color(1.0, 0.84, 0.84, 0.13); s.shade = 5; s.shadow = Color(0, 0, 0.03, 0.30)
 	return s
 
 
@@ -218,12 +219,12 @@ static func level(kind: String, px := 0.0, py := 0.0) -> Plate:
 static func card(b: Button, on: bool) -> void:
 	for n in ["normal", "hover", "pressed"]:
 		var s := level("raised" if on else "card"); s.thick = 2 if on else 1; b.add_theme_stylebox_override(n, s)
-		if not on: s.bg = Color("293764") if n == "hover" else Pal.PANEL if n == "pressed" else Pal.CARD; s.frame = Pal.GOLD if n == "hover" else Pal.LINE
+		if not on: s.bg = Color("342c2e") if n == "hover" else Pal.PANEL if n == "pressed" else Pal.CARD; s.frame = Pal.GOLD if n == "hover" else Pal.LINE
 	var ring := flat(Color(0, 0, 0, 0), 8, Pal.CREAM); ring.draw_center = false; ring.set_border_width_all(2); b.add_theme_stylebox_override("focus", ring)
 
 
 static func tips() -> Theme:
-	var t := Theme.new(); t.set_stylebox("panel", "TooltipPanel", flat(Color("0d1428"), 7, Pal.GOLD_D, 11, 6)); t.set_font("font", "TooltipLabel", sans()); t.set_font_size("font_size", "TooltipLabel", 14); t.set_color("font_color", "TooltipLabel", Pal.CREAM); return t
+	var t := Theme.new(); t.set_stylebox("panel", "TooltipPanel", flat(Color("110e0f"), 7, Pal.GOLD_D, 11, 6)); t.set_font("font", "TooltipLabel", sans()); t.set_font_size("font_size", "TooltipLabel", 14); t.set_color("font_color", "TooltipLabel", Pal.CREAM); return t
 
 
 ## A plain text button that lines up with the text around it.
@@ -297,7 +298,7 @@ class Icon extends Button:
 		kind = k; tooltip_text = tip; custom_minimum_size = Vector2(38, 32); size_flags_vertical = SIZE_SHRINK_CENTER; mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		var none := StyleBoxEmpty.new()
 		for s in ["normal", "pressed"]: add_theme_stylebox_override(s, none)
-		add_theme_stylebox_override("hover", Kit.flat(Color(0.75, 0.84, 1.0, 0.10), 8)); var ring := Kit.flat(Color(0, 0, 0, 0), 8, Pal.CREAM); ring.draw_center = false; add_theme_stylebox_override("focus", ring)
+		add_theme_stylebox_override("hover", Kit.flat(Color(1.0, 0.84, 0.84, 0.10), 8)); var ring := Kit.flat(Color(0, 0, 0, 0), 8, Pal.CREAM); ring.draw_center = false; add_theme_stylebox_override("focus", ring)
 		mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
 	func _draw() -> void:
 		var c := hue if hue.a > 0.0 else Pal.EMBER if on else (Pal.CREAM if main else Pal.CREAM if is_hovered() else Pal.MUTED); var o := size / 2 - Vector2(0, 11 if word != "" else 0); var w := 1.7; var big := 1.25 if word != "" else 1.0
@@ -389,7 +390,7 @@ class Ledge extends Control:
 	func _init() -> void: mouse_filter = MOUSE_FILTER_IGNORE
 	func _draw() -> void:
 		for r in 2:
-			var h := size.y * (0.56 if r == 0 else 0.44); var y := 0.0 if r == 0 else size.y * 0.56; var c := Color("6f7ca3").darkened(0.34 * r); draw_rect(Rect2(0, y, size.x, h), c); draw_rect(Rect2(0, y, size.x, 1.6), Pal.GOLD if r == 0 else c.lightened(0.18)); draw_rect(Rect2(0, y + h - 1.2, size.x, 1.2), c.darkened(0.40)); var x := 30.0 + 34.0 * r; var i := 0
+			var h := size.y * (0.56 if r == 0 else 0.44); var y := 0.0 if r == 0 else size.y * 0.56; var c := Color("a39698").darkened(0.34 * r); draw_rect(Rect2(0, y, size.x, h), c); draw_rect(Rect2(0, y, size.x, 1.6), Pal.GOLD if r == 0 else c.lightened(0.18)); draw_rect(Rect2(0, y + h - 1.2, size.x, 1.2), c.darkened(0.40)); var x := 30.0 + 34.0 * r; var i := 0
 			while x < size.x - 10.0: draw_rect(Rect2(x, y + 2, 1.2, h - 3), c.darkened(0.32)); x += 58.0 + 26.0 * Pal.hash1(i * 3.1 + r); i += 1
 
 
@@ -449,5 +450,5 @@ class Bundle extends Control:
 class Face extends Control:
 	func _init(m: Dictionary, z := 44.0) -> void:
 		custom_minimum_size = Vector2(z, z); mouse_filter = MOUSE_FILTER_IGNORE; clip_contents = true; size_flags_vertical = SIZE_SHRINK_CENTER; var k := z / 20.6; var p := Person.Portrait.new(Vector2(z, z), k, Vector2(z * 0.485, 33.6 * k)); add_child(p); p.show_person(Person.new().setup(m.name, m.cloak, m.flame, m.get("i", 0), m.get("look", {}))); p.who.lamp.visible = false; var c: Color = m.flame; var frame := Control.new(); frame.set_anchors_preset(PRESET_FULL_RECT); frame.mouse_filter = MOUSE_FILTER_IGNORE; add_child(frame)
-		draw.connect(func() -> void: draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([Color("35508a"), Color("35508a"), Color("86a6cf"), Color("86a6cf")])))
+		draw.connect(func() -> void: draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([Color("504346"), Color("504346"), Color("bf3840"), Color("bf3840")])))
 		frame.draw.connect(func() -> void: frame.draw_rect(Rect2(Vector2(1, 1), size - Vector2(2, 2)), Pal.INK, false, 2.0); frame.draw_rect(Rect2(Vector2(0.75, 0.75), size - Vector2(1.5, 1.5)), c.lerp(Pal.GOLD, 0.35), false, 1.5); if int(m.get("look", {}).get("frame", 0)) > 0: Sewn.frame(frame, Rect2(Vector2.ZERO, frame.size), int(m.look.frame)))

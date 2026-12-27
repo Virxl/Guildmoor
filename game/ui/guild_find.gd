@@ -124,7 +124,7 @@ class Clan extends PanelContainer:
 			h.add_child(Kit.push())
 		elif of.link.can("report"):        # only while the mouse is on the clan
 			if not Phone.on: a.add_child(Kit.push())
-			var b := Kit.button(u.report, "quiet", 14); b.add_theme_stylebox_override("normal", Kit.flat(Color(0, 0, 0, 0), 5, Color.TRANSPARENT, 8, 0)); b.add_theme_stylebox_override("hover", Kit.flat(Color(0.75, 0.84, 1.0, 0.09), 5, Color.TRANSPARENT, 8, 0)); b.mouse_filter = MOUSE_FILTER_PASS; b.modulate.a = 0.0 if not Phone.on else 0.8; a.add_child(b); if not Phone.on: mouse_entered.connect(func() -> void: b.modulate.a = 1.0); mouse_exited.connect(func() -> void: b.modulate.a = 0.0)
+			var b := Kit.button(u.report, "quiet", 14); b.add_theme_stylebox_override("normal", Kit.flat(Color(0, 0, 0, 0), 5, Color.TRANSPARENT, 8, 0)); b.add_theme_stylebox_override("hover", Kit.flat(Color(1.0, 0.84, 0.84, 0.09), 5, Color.TRANSPARENT, 8, 0)); b.mouse_filter = MOUSE_FILTER_PASS; b.modulate.a = 0.0 if not Phone.on else 0.8; a.add_child(b); if not Phone.on: mouse_entered.connect(func() -> void: b.modulate.a = 1.0); mouse_exited.connect(func() -> void: b.modulate.a = 0.0)
 			b.pressed.connect(func() -> void: if all.get_child_count() == 1: var r := GuildReport.new(of.page, "clan", c.id); all.add_child(r); r.closed.connect(r.queue_free))
 		if float(c.get("barred", 0.0)) > 0.0:
 			var l := Kit.text(u.find_barred % Game.span(float(c.barred)), 14, Pal.MUTED); l.tooltip_text = GuildState.data.why.barred; l.mouse_filter = MOUSE_FILTER_PASS; h.add_child(GuildBits.middle(l)); if Phone.on: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 120.0; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

@@ -73,15 +73,15 @@ class Move extends Button:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size); var over := is_hovered(); var y := size.y / 2
 		if ready_:
-			var u := 0.5 + 0.5 * sin(t * 2.4); for i in 3: draw_style_box(Kit.flat(Color(1.0, 0.78, 0.36, 0.05 + 0.05 * u), 9 + i * 3), r.grow(1.0 + i * 2.5))
+			var u := 0.5 + 0.5 * sin(t * 2.4); for i in 3: draw_style_box(Kit.flat(Color(1.0, 0.36, 0.36, 0.05 + 0.05 * u), 9 + i * 3), r.grow(1.0 + i * 2.5))
 			var go: String = Hud.words.prestige.go; var tw := ShopCard.wide(go, true, 16) + (50.0 if size.x > 640.0 else 32.0); var most := size.x - 88 - tw - 28.0; var a := line; while a.contains(" and ") and ShopCard.wide(a, false, 15) > most: a = a.left(a.rfind(" and "))
 			if ShopCard.wide(a, false, 15) > most: a = a.replace("permanent ", "")        # the narrowest phones
 			var big_ := 22; while big_ > 15 and Kit.serif().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, big_).x > most: big_ -= 1
 			var low_ := 15; while low_ > 13 and ShopCard.wide(a, false, low_) > most: low_ -= 1
-			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("33457f") if over else Color("2a3a6e"); s.frame = Pal.EMBER; s.up = Color(1.0, 0.86, 0.55, 0.16); draw_style_box(s, r); draw_string(Kit.serif(), Vector2(88, 31), title, HORIZONTAL_ALIGNMENT_LEFT, most, big_, Pal.CREAM); draw_string(Kit.sans(), Vector2(88, 54), a, HORIZONTAL_ALIGNMENT_LEFT, most, low_, Pal.GOLD_L)
+			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("473c3f") if over else Color("3b3233"); s.frame = Pal.EMBER; s.up = Color(1.0, 0.36, 0.36, 0.16); draw_style_box(s, r); draw_string(Kit.serif(), Vector2(88, 31), title, HORIZONTAL_ALIGNMENT_LEFT, most, big_, Pal.CREAM); draw_string(Kit.sans(), Vector2(88, 54), a, HORIZONTAL_ALIGNMENT_LEFT, most, low_, Pal.GOLD_L)
 			var b := Rect2(size.x - tw - 16, y - 20, tw, 40); draw_style_box(Kit.plate("go", "hover" if over else "normal"), b); draw_string(Kit.sans(true), Vector2(b.position.x, y + 6), go, HORIZONTAL_ALIGNMENT_CENTER, tw, 16, Pal.ON)
 		else:
-			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("202c50") if over else Color("18213c"); s.frame = Pal.GOLD if over else Pal.GOLD_D; s.up = Color(0.62, 0.76, 1.0, 0.07); draw_style_box(s, r)
+			var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("272122") if over else Color("1b1718"); s.frame = Pal.GOLD if over else Pal.GOLD_D; s.up = Color(1.0, 0.84, 0.84, 0.07); draw_style_box(s, r)
 			if size.x < 640.0:        # two lines where there is less room
 				draw_string(Kit.serif(), Vector2(66, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Pal.CREAM); draw_string(Kit.sans(), Vector2(66, 23), line, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 66 - 14, 14, Pal.MUTED); PageBits.bar(self, Rect2(66, 32, size.x - 66 - 14, 9), part, Pal.GOLD); _ring(r); return
 			draw_string(Kit.serif(), Vector2(66, y + 7), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Pal.CREAM); var x := 66.0 + Kit.serif().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 26.0
@@ -116,13 +116,13 @@ class Fly extends Control:
 		for e in suns: _word(e)
 		for e in words:
 			var u: float = e.t / 1.15; var a := clampf(e.t / 0.08, 0.0, 1.0) * clampf((1.0 - u) / 0.35, 0.0, 1.0); var tw := ShopCard.wide(e.s, true, 17); var x := clampf(e.at.x - tw / 2.0, e.room.x, maxf(e.room.x, e.room.y - tw)); _line(Vector2(x, e.at.y - 34.0 * (1.0 - pow(1.0 - u, 3.0))), e.s, tw, a)
-	func _line(p: Vector2, s: String, tw: float, a: float) -> void: draw_style_box(Kit.flat(Color(0.04, 0.06, 0.13, 0.86 * a), 7), Rect2(p.x - 9, p.y - 18, tw + 18, 25)); draw_string(Kit.sans(true), p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.86, 0.95, 0.66, a))
+	func _line(p: Vector2, s: String, tw: float, a: float) -> void: draw_style_box(Kit.flat(Color(0.034, 0.016, 0.018, 0.86 * a), 7), Rect2(p.x - 9, p.y - 18, tw + 18, 25)); draw_string(Kit.sans(true), p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.86, 0.95, 0.66, a))
 	func _rays(e: Dictionary) -> void:
 		var t: float = e.t; var k: float = e.strong; var fade := clampf(1.0 - t / 1.05, 0.0, 1.0); var m: Vector2 = e.at; var z: Vector2 = e.z; var out := 1.0 - pow(1.0 - minf(1.0, t / 0.45), 3.0); if fade <= 0.0: return
 		for i in 14:
 			var a: float = e.turn + i * TAU / 14.0 + t * 0.5; var r1 := (185.0 if i % 2 == 0 else 130.0) * k * (0.35 + 0.65 * out); var w := 0.075
-			light.draw_polygon(PackedVector2Array([m, m + Vector2.from_angle(a - w) * r1, m + Vector2.from_angle(a + w) * r1]), PackedColorArray([Color(1.0, 0.72, 0.34, 0.62 * fade), Color(1.0, 0.55, 0.18, 0.0), Color(1.0, 0.55, 0.18, 0.0)]))
-		var s := Kit.flat(Color(0, 0, 0, 0), 8, Color(1.0, 0.76, 0.40, 0.9 * fade)); s.draw_center = false; s.set_border_width_all(3); light.draw_style_box(s, Rect2(m - z / 2.0, z).grow(16.0 * k * out)); light.draw_texture_rect(Pal.glow_tex(), Rect2(m - Vector2(170, 130) * k, Vector2(340, 260) * k), false, Color(1.0, 0.60, 0.24, 0.65 * fade))
+			light.draw_polygon(PackedVector2Array([m, m + Vector2.from_angle(a - w) * r1, m + Vector2.from_angle(a + w) * r1]), PackedColorArray([Color(1.0, 0.36, 0.36, 0.62 * fade), Color(1.0, 0.55, 0.18, 0.0), Color(1.0, 0.55, 0.18, 0.0)]))
+		var s := Kit.flat(Color(0, 0, 0, 0), 8, Color(1.0, 0.36, 0.36, 0.9 * fade)); s.draw_center = false; s.set_border_width_all(3); light.draw_style_box(s, Rect2(m - z / 2.0, z).grow(16.0 * k * out)); light.draw_texture_rect(Pal.glow_tex(), Rect2(m - Vector2(170, 130) * k, Vector2(340, 260) * k), false, Color(1.0, 0.60, 0.24, 0.65 * fade))
 	func _word(e: Dictionary) -> void:
 		var t: float = e.t; var m: Vector2 = e.at
 		for b: Dictionary in e.bits:
@@ -130,5 +130,5 @@ class Fly extends Control:
 			var p: Vector2 = m + b.p + b.v * t * (1.0 - 0.35 * u) + Vector2(0, 190.0 * t * t); draw_circle(p, b.r * (1.0 - u * 0.6), Color(b.c, 1.0 - u * u), true, -1, true)
 		if e.word == "": return
 		var pop := 0.55 + 0.45 * clampf(t / 0.16, 0.0, 1.0) + 0.16 * sin(clampf(t / 0.32, 0.0, 1.0) * PI); var a := clampf((1.6 - t) / 0.35, 0.0, 1.0); var fs := 40 if e.word.length() < 6 else 25; var tw := Kit.serif().get_string_size(e.word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var y := -30.0 - 8.0 * minf(1.0, t)
-		draw_set_transform(m + Vector2(0, y), 0.0, Vector2(pop, pop)); draw_string_outline(Kit.serif(), Vector2(-tw / 2, 0), e.word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 12, Color(0.04, 0.06, 0.14, 0.95 * a)); draw_string(Kit.serif(), Vector2(-tw / 2, 0), e.word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.86, 0.56, a)); draw_set_transform(Vector2.ZERO)
+		draw_set_transform(m + Vector2(0, y), 0.0, Vector2(pop, pop)); draw_string_outline(Kit.serif(), Vector2(-tw / 2, 0), e.word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 12, Color(0.034, 0.016, 0.018, 0.95 * a)); draw_string(Kit.serif(), Vector2(-tw / 2, 0), e.word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.36, 0.36, a)); draw_set_transform(Vector2.ZERO)
 		if e.line != "": var lw := ShopCard.wide(e.line, true, 17); _line((m + Vector2(-lw / 2, y + 30.0)).round(), e.line, lw, a * clampf((t - 0.12) / 0.12, 0.0, 1.0))

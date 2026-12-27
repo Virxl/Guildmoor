@@ -130,4 +130,4 @@ class Row extends PanelContainer:
 	func _process(_d: float) -> void:
 		if does == null or Phone.on: return        # without a mouse the button is always there
 		var on := is_visible_in_tree() and get_global_rect().has_point(get_global_mouse_position()) and tab.hold.get_global_rect().has_point(get_global_mouse_position()); if on == over: return
-		over = on; does.modulate.a = 1.0 if on else 0.0; add_theme_stylebox_override("panel", Kit.flat(Color(0.75, 0.84, 1.0, 0.06 if on else 0.0), 6, Color.TRANSPARENT, 8, get_theme_stylebox("panel").content_margin_top))
+		over = on; does.modulate.a = 1.0 if on else 0.0; add_theme_stylebox_override("panel", Kit.flat(Color(1.0, 0.84, 0.84, 0.06 if on else 0.0), 6, Color.TRANSPARENT, 8, get_theme_stylebox("panel").content_margin_top))

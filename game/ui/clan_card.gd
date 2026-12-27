@@ -37,7 +37,7 @@ func _draw() -> void:
 		var r: Array = rows[i]; var y := HEAD + i * ROW; var on: bool = r[3] >= 0.0; var c := Pal.CREAM if on else Pal.FAINT; var wide := Kit.sans().get_string_size(r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		_sign(r[0], Vector2(26, y + 15), PageBits.GOLD if on else Pal.FAINT)
 		draw_string(Kit.sans(), Vector2(50, y + 15), r[1], HORIZONTAL_ALIGNMENT_LEFT, WIDE - 72 - wide, 14, c); if not on: continue
-		draw_string(Kit.sans(), Vector2(WIDE - 14 - wide, y + 15), r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.MUTED); PageBits.bar(self, Rect2(50, y + 21, WIDE - 64, 6), r[3], Color("6f9be0"))
+		draw_string(Kit.sans(), Vector2(WIDE - 14 - wide, y + 15), r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.MUTED); PageBits.bar(self, Rect2(50, y + 21, WIDE - 64, 6), r[3], Color("bf3840"))
 	if pay == "": return
 	var b := Rect2(10, size.y - 42, WIDE - 20, 34); draw_style_box(Kit.plate("pay", "hover" if over else "normal"), b); draw_string(Kit.sans(true), Vector2(b.position.x, b.position.y + 23), pay, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 15, Color("ffe2a0"))
 

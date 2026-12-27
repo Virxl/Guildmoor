@@ -182,7 +182,7 @@ func strike(at: Vector2) -> void:
 		stations[0].kick(); var room := 44 - get_tree().get_nodes_in_group("coins").size() if is_inside_tree() else 0
 		for i in mini(6, room): fx.add_child(Coin.new().throw(slot(0) + Vector2(randf_range(-18, 12), -32) * _size(0), ground + randf_range(-1, 5), _size(0)))
 	for i in 7:
-		var s := Pal.glow(at, 5, Pal.EMBER, 0.95); fx.add_child(s); var v := Vector2(randf_range(-26, 26), randf_range(-34, -8)); var a := s.create_tween()
+		var s := Pal.glow(at, 5, Pal.FIRE, 0.95); fx.add_child(s); var v := Vector2(randf_range(-26, 26), randf_range(-34, -8)); var a := s.create_tween()
 		a.tween_property(s, "position", at + v, 0.22).set_ease(Tween.EASE_OUT); a.tween_property(s, "position", at + v * Vector2(1.5, -0.2), 0.28); a.parallel().tween_property(s, "modulate:a", 0.0, 0.28); a.tween_callback(s.queue_free)
 
 

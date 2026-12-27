@@ -164,16 +164,16 @@ class Sign_ extends Control:
 		match kind:
 			"gold": for q: Array in [[-10, 9, 11], [11, 10, 11], [1, -7, 13]]: Kit.coin(self, m + Vector2(q[0], q[1]) * k, q[2] * k)
 			"runs", "depth_runs":        # a gate with steps that lead down
-				draw_colored_polygon(_p([-24, 25, -24, -8, -17, -20, 0, -26, 17, -20, 24, -8, 24, 25], k), Color("6d7596")); draw_colored_polygon(_p([-16, 25, -16, -5, -11, -13, 0, -17, 11, -13, 16, -5, 16, 25], k), Color("151a30"))
-				for i in 4: var w := 15.0 - i * 3.0; draw_rect(Rect2(m + Vector2(-w, 20.0 - i * 7.0) * k, Vector2(w * 2.0, 5.0) * k), Color("8f98ba").darkened(0.16 * i))
+				draw_colored_polygon(_p([-24, 25, -24, -8, -17, -20, 0, -26, 17, -20, 24, -8, 24, 25], k), Color("595354")); draw_colored_polygon(_p([-16, 25, -16, -5, -11, -13, 0, -17, 11, -13, 16, -5, 16, 25], k), Color("151213"))
+				for i in 4: var w := 15.0 - i * 3.0; draw_rect(Rect2(m + Vector2(-w, 20.0 - i * 7.0) * k, Vector2(w * 2.0, 5.0) * k), Color("baafb1").darkened(0.16 * i))
 				for x: float in [-20.0, 20.0]: draw_circle(m + Vector2(x, 2) * k, 3.6 * k, Color("ffb347"), true, -1, true); draw_circle(m + Vector2(x, 3) * k, 1.8 * k, Color("fff0b8"), true, -1, true)
 			"relic":        # a stone on a stand
-				draw_colored_polygon(_p([-17, 24, -12, 15, 12, 15, 17, 24], k), Color("6d7596")); draw_rect(Rect2(m + Vector2(-9, 10) * k, Vector2(18, 5) * k), Color("8f98ba"))
+				draw_colored_polygon(_p([-17, 24, -12, 15, 12, 15, 17, 24], k), Color("595354")); draw_rect(Rect2(m + Vector2(-9, 10) * k, Vector2(18, 5) * k), Color("baafb1"))
 				draw_colored_polygon(_p([0, -25, 13, -10, 8, 8, -8, 8, -13, -10], k), Color("52c7bd")); draw_colored_polygon(_p([0, -25, 3, -8, 0, 8, -8, 8, -13, -10], k), Color("8ff0e2")); draw_colored_polygon(_p([0, -25, 3, -8, -13, -10], k), Color("c8fff5"))
 			"point":        # the shield of a rank
-				draw_colored_polygon(_p([0, -25, 9, -20, 21, -18, 21, 0, 16, 13, 0, 25, -16, 13, -21, 0, -21, -18, -9, -20], k), Pal.GOLD); draw_colored_polygon(_p([0, -20, 8, -16, 17, -14, 17, 0, 13, 10, 0, 20, -13, 10, -17, 0, -17, -14, -8, -16], k), Color("31457f")); draw_colored_polygon(Kit.star(m, 11.0 * k), Pal.GOLD_L)
+				draw_colored_polygon(_p([0, -25, 9, -20, 21, -18, 21, 0, 16, 13, 0, 25, -16, 13, -21, 0, -21, -18, -9, -20], k), Pal.GOLD); draw_colored_polygon(_p([0, -20, 8, -16, 17, -14, 17, 0, 13, 10, 0, 20, -13, 10, -17, 0, -17, -14, -8, -16], k), Color("473c3e")); draw_colored_polygon(Kit.star(m, 11.0 * k), Pal.GOLD_L)
 			"away":        # a clock and the moon
-				draw_circle(m, 23 * k, Pal.GOLD, true, -1, true); draw_circle(m, 19 * k, Color("1d2d5c"), true, -1, true); draw_polyline(_p([0, -12, 0, 1, 9, 6], k), Pal.CREAM, 3.2 * k, true); for i in 12: var a := Vector2.from_angle(i * TAU / 12.0); draw_line(m + a * 15.0 * k, m + a * 17.5 * k, Pal.GOLD_L, 1.4 * k, true)
+				draw_circle(m, 23 * k, Pal.GOLD, true, -1, true); draw_circle(m, 19 * k, Color("2e2729"), true, -1, true); draw_polyline(_p([0, -12, 0, 1, 9, 6], k), Pal.CREAM, 3.2 * k, true); for i in 12: var a := Vector2.from_angle(i * TAU / 12.0); draw_line(m + a * 15.0 * k, m + a * 17.5 * k, Pal.GOLD_L, 1.4 * k, true)
 			"income": for i in 3: Kit.coin(self, m + Vector2(-15.0 + i * 15.0, 15.0 - i * 5.0) * k, 9.0 * k); if i > 0: for j in i: Kit.coin(self, m + Vector2(-15.0 + i * 15.0, 15.0 - i * 5.0 - (j + 1) * 7.0) * k, 9.0 * k)
 			"name", "title":
 				draw_style_box(Kit.flat(Pal.DEEP, 5, Pal.GOLD if kind == "title" else c), Rect2(m + Vector2(-26, -13) * k, Vector2(52, 26) * k)); if kind == "title": draw_colored_polygon(Kit.star(m, 9.0 * k), Pal.GOLD_L)
@@ -232,7 +232,7 @@ class Chip extends Button:
 		draw_style_box(box, Rect2(Vector2.ZERO, size)); PassPage.emblem(self, c, Vector2(size.x / 2.0, 20), 0.86, col if here or not (done or far) else col.lerp(Pal.CARD, 0.45))
 		if done: PassPage.tick(self, Vector2(size.x / 2.0, 42), 0.8, Pal.GOOD if here else Pal.GOOD.darkened(0.25))
 		else: var w := size.x - 20.0; PageBits.bar(self, Rect2(10, 39, w, 6), clampi(t.reached() - l[0] + 1, 0, l.size()) / float(l.size()), col)
-		if l.any(t.ready): draw_circle(Vector2(size.x - 9, 9), 4.5, Pal.EMBER, true, -1, true)
+		if l.any(t.ready): draw_circle(Vector2(size.x - 9, 9), 4.5, Color("e8383f"), true, -1, true)
 
 
 ## About the paid side: one quiet button where it can be bought, and what you should know before.

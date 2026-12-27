@@ -54,7 +54,7 @@ class Card extends PanelContainer:
 		else: pics.size_flags_vertical = SIZE_SHRINK_CENTER; var fill := PageBits.down(); v.add_child(fill); v.add_child(foot); out.add_child(v)
 		show_()
 	## The first card has a gold edge.
-	func _first() -> StyleBox: var s := Kit.flat(Color("2c3a68"), 12, Pal.GOLD, 12, 12); s.set_border_width_all(2); return s
+	func _first() -> StyleBox: var s := Kit.flat(Color("362f30"), 12, Pal.GOLD, 12, 12); s.set_border_width_all(2); return s
 	## How far you are on the pass.
 	func _way(v: Control) -> void:
 		var town := page.w.game.feature("pass") as TownPass; var n := town.reached(); var m := PageBits.Meter.new(10.0, Pal.GOLD); m.motion = false; m.put(float(n) / TownPass.size(), false); m.size_flags_horizontal = SIZE_EXPAND_FILL

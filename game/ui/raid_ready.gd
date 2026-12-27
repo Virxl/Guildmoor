@@ -60,7 +60,7 @@ class Supply extends PanelContainer:
 	func _init(r: Raid, bar: int, tall: float) -> void:
 		raid = r; b = bar; small = tall < 180.0; custom_minimum_size = Vector2(0, tall); RaidBits.grow(self); mouse_filter = MOUSE_FILTER_PASS; var w: Dictionary = GuildState.data.supplies[b]; var u: Dictionary = RaidBits.u; var own: bool = raid.role() == b; var y := 13 if not small else 8
 		var v := Kit.col(0); add_child(Kit.pad(v, 14, y, 14, y)); var h := Kit.row(12); v.add_child(h)
-		var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", Kit.flat(Color("111829"), 5, RaidBits.EDGE, 1, 1)); thumb = Thumb.new(w.pic, Vector2(84, 63) if not small else Vector2(56, 42)); thumb.radius = 4.0; frame.add_child(thumb); h.add_child(frame)
+		var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", Kit.flat(Color("110f0f"), 5, RaidBits.EDGE, 1, 1)); thumb = Thumb.new(w.pic, Vector2(84, 63) if not small else Vector2(56, 42)); thumb.radius = 4.0; frame.add_child(thumb); h.add_child(frame)
 		var t := RaidBits.grow(Kit.col(1)); t.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(t); var top := Kit.row(6); t.add_child(top); top.add_child(RaidBits.grow(Kit.text(w.name, 20 if not small else 17, Pal.CREAM, "bold"))); num = Kit.text("", 22 if not small else 18, Pal.CREAM, "bold"); top.add_child(num)
 		var times := int(GuildState.num.supply_own); t.add_child(RaidBits.short(Kit.text(u.my_class % times if own else u.own_class % [w["class"], times], 14, Pal.BEST if own else Pal.MUTED, "bold" if own else "sans")))
 		v.add_child(PageBits.down()); track = RaidBits.Track.new(16.0 if not small else 12.0); v.add_child(track); v.add_child(Kit.gap(0, 5 if not small else 3)); from = Kit.row(8); from.custom_minimum_size.y = 28 if not small else 22; v.add_child(from); v.add_child(PageBits.down())
@@ -71,7 +71,7 @@ class Supply extends PanelContainer:
 			from.size_flags_vertical = SIZE_SHRINK_CENTER; place.size_flags_horizontal = SIZE_EXPAND_FILL
 			from.add_theme_constant_override("separation", 4); place.custom_minimum_size.x = 200
 		full = Kit.row(9); full.alignment = BoxContainer.ALIGNMENT_CENTER; full.set_anchors_preset(PRESET_FULL_RECT); full.resized.connect(func() -> void: full.pivot_offset = full.size / 2); full.add_child(RaidBoard.tick()); var l := Kit.text(u.full, 18, Pal.GOOD, "bold"); l.size_flags_vertical = SIZE_SHRINK_CENTER; full.add_child(l); place.add_child(full); PageBits.through(self); mouse_filter = MOUSE_FILTER_PASS
-	func _look() -> void: var s := PageBits.lit(0, 0, (Pal.CARD if not was else Color("1d3337")).lerp(Color("4a5a88"), glow * 0.45), (Pal.LINE if not was else Color("5f9a6a")).lerp(Color("ffe2a0"), glow)); add_theme_stylebox_override("panel", s)
+	func _look() -> void: var s := PageBits.lit(0, 0, (Pal.CARD if not was else Color("191616")).lerp(Color("4e4547"), glow * 0.45), (Pal.LINE if not was else Color("5f9a6a")).lerp(Color("ffe2a0"), glow)); add_theme_stylebox_override("panel", s)
 	func live(first := false) -> void:
 		var g := raid.state(); var need := int(g.raid.need); var x := g.part(b); var mine := int(g.raid.parts[b].get(raid.guild().link.me, 0)); var u: Dictionary = RaidBits.u; var now: bool = first or not raid.game.settings.motion; var ok := x >= need
 		RaidBits.say(num, "%d / %d" % [x, need]); track.put(x / float(need), now, minf(1.0, mine / maxf(1.0, x))); var by := RaidBits.ranked(g.raid.parts[b], g); if by != who or first: who = by; _from(by, mine, g)

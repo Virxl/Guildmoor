@@ -3,16 +3,16 @@ class_name RaidBits
 
 const GOLD := Color("f0cf73")
 const DONE := Color("79c07c")        # a bar that is full
-const MINE := Color("7fb2f5")        # your part of a bar
-const THEIRS := Color("4a63a8")      # what the others brought
-const EDGE := Color("46557d")
+const MINE := Color("f2bd5c")        # your part of a bar
+const THEIRS := Color("8c4247")      # what the others brought
+const EDGE := Color("463e3f")
 const ICONS: Array[String] = ["guns", "tools", "horses"]
 static var u: Dictionary = GuildState.data.raid
 
 
 ## The word is cut off with dots when it is too long for its place.
 static func short(l: Label, w := 0.0) -> Label: l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; l.clip_text = true; l.custom_minimum_size.x = w; return l
-static func shade(l: Label) -> Label: l.add_theme_color_override("font_shadow_color", Color(0.03, 0.05, 0.11, 0.8)); l.add_theme_constant_override("shadow_offset_x", 0); l.add_theme_constant_override("shadow_offset_y", 1); l.add_theme_constant_override("shadow_outline_size", 4); return l
+static func shade(l: Label) -> Label: l.add_theme_color_override("font_shadow_color", Color(0.028, 0.012, 0.013, 0.8)); l.add_theme_constant_override("shadow_offset_x", 0); l.add_theme_constant_override("shadow_offset_y", 1); l.add_theme_constant_override("shadow_outline_size", 4); return l
 static func grow(c: Control) -> Control: c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; return c
 static func say(l: Label, s: String) -> void: if l.text != s: l.text = s
 static func times(x: float) -> String: return ("%.2f" % x).rstrip("0").rstrip(".")
@@ -88,17 +88,17 @@ class Track extends Control:
 		v = to if absf(v - to) < 0.0015 else lerpf(v, to, 1.0 - exp(-d * 10.0)); flash = maxf(0.0, flash - d * 1.9); if glint >= 0.0 and v > 0.98: glint += d * 1.3; if glint > 1.0: glint = -1.0
 		queue_redraw()
 	func _draw() -> void:
-		var z := size; var r := int(z.y / 2); draw_style_box(Kit.flat(Color("0b1020"), r, RaidBits.EDGE), Rect2(Vector2.ZERO, z)); var w := (z.x - 4) * v
+		var z := size; var r := int(z.y / 2); draw_style_box(Kit.flat(Color("0d0b0b"), r, RaidBits.EDGE), Rect2(Vector2.ZERO, z)); var w := (z.x - 4) * v
 		if w >= 2.0:
 			var lit := func(c: Color) -> Color: return c.lerp(Color("eaf3ff"), flash * 0.75)
 			var full := v >= 0.999; var b := Rect2(2, 2, maxf(w, z.y - 4), z.y - 4); var part := b.size.x * mine
-			if flash > 0.0: draw_style_box(Kit.flat(Color(0.55, 0.75, 1.0, 0.18 * flash), r + 4), b.grow(5.0 * flash))
+			if flash > 0.0: draw_style_box(Kit.flat(Color(1.0, 0.84, 0.84, 0.18 * flash), r + 4), b.grow(5.0 * flash))
 			draw_style_box(Kit.flat(lit.call(RaidBits.DONE if full else RaidBits.MINE if mine >= 1.0 else RaidBits.THEIRS), maxi(1, r - 2)), b)
-			if mine < 1.0 and part > 1.0 and not full: var s := Kit.flat(lit.call(RaidBits.MINE), maxi(1, r - 2)); s.corner_radius_top_right = 0; s.corner_radius_bottom_right = 0; draw_style_box(s, Rect2(b.position, Vector2(part, b.size.y))); draw_rect(Rect2(b.position.x + part - 1.0, b.position.y, 2.0, b.size.y), Color("0b1020"))
+			if mine < 1.0 and part > 1.0 and not full: var s := Kit.flat(lit.call(RaidBits.MINE), maxi(1, r - 2)); s.corner_radius_top_right = 0; s.corner_radius_bottom_right = 0; draw_style_box(s, Rect2(b.position, Vector2(part, b.size.y))); draw_rect(Rect2(b.position.x + part - 1.0, b.position.y, 2.0, b.size.y), Color("0d0b0b"))
 			if z.y > 8: var h := maxf(1.5, z.y * 0.14); draw_style_box(Kit.flat(Color(1, 1, 1, 0.26), int(h / 2)), Rect2(2 + r * 0.7, 2 + z.y * 0.10, maxf(0.0, b.size.x - r * 1.4), h)); draw_style_box(Kit.flat(Color(0.02, 0.05, 0.2, 0.18), int(h)), Rect2(2 + r * 0.7, z.y - 2 - z.y * 0.24, maxf(0.0, b.size.x - r * 1.4), z.y * 0.20))
 			if not full and b.size.x > 14: draw_style_box(Kit.flat(Color(1.0, 0.93, 0.74, 0.85), 1), Rect2(b.end.x - r * 0.55 - 1.5, 4, 2, z.y - 8))        # its end is bright, so that you see where it is
 			if glint >= 0.0: var x := glint * (z.x + 90.0) - 60.0; if x > 16.0 and x < z.x - 40.0: draw_colored_polygon(PackedVector2Array([Vector2(x, 3), Vector2(x + 34, 3), Vector2(x + 22, z.y - 3), Vector2(x - 12, z.y - 3)]), Color(1, 1, 1, 0.45))
-		if thirds: for i in range(1, 10): draw_line(Vector2(z.x * i / 10.0, 4), Vector2(z.x * i / 10.0, z.y - 4), Color(0.03, 0.05, 0.12, 0.45), 1.0)
+		if thirds: for i in range(1, 10): draw_line(Vector2(z.x * i / 10.0, 4), Vector2(z.x * i / 10.0, z.y - 4), Color(0.028, 0.012, 0.013, 0.45), 1.0)
 
 
 ## A button that goes on while it is held down. act is emitted each time.
@@ -126,7 +126,7 @@ class Buy extends Held:
 		a = word; b = price; can = ok; near = share; mouse_default_cursor_shape = CURSOR_POINTING_HAND if ok else CURSOR_ARROW; queue_redraw()
 	func _draw() -> void:
 		var c := Pal.ON if can else Pal.MUTED; var y := size.y / 2 + 6; var z := 17 if size.y > 40.0 else 16; draw_string(Kit.sans(true), Vector2(16, y), a, HORIZONTAL_ALIGNMENT_LEFT, -1, z, c); Kit.priced(self, Vector2(size.x - 16, y), b, z, c, 1.0 if can else 0.6)
-		if not can: draw_rect(Rect2(8, size.y - 6, size.x - 16, 2), Color("0b1020")); draw_rect(Rect2(8, size.y - 6, (size.x - 16) * near, 2), MINE)
+		if not can: draw_rect(Rect2(8, size.y - 6, size.x - 16, 2), Color("0d0b0b")); draw_rect(Rect2(8, size.y - 6, (size.x - 16) * near, 2), MINE)
 
 
 ## The big button of the fight. Without attacks it fills up again until the next one is there.
@@ -143,15 +143,15 @@ class Hit extends Held:
 	func _draw() -> void:
 		var r := Rect2(Vector2(0, 3.0 * down), size - Vector2(0, 3.0 * down)); var mid := HORIZONTAL_ALIGNMENT_CENTER; var f := Kit.sans(true); var y := size.y / 2 + 3.0 * down
 		if not can:
-			draw_style_box(Kit.flat(Color("111829"), 8, RaidBits.EDGE), r); if v > 0.0: draw_style_box(Kit.flat(Color("2a3862"), 6), Rect2(3, 3, maxf(12.0, (size.x - 6) * v), size.y - 6))
+			draw_style_box(Kit.flat(Color("110f0f"), 8, RaidBits.EDGE), r); if v > 0.0: draw_style_box(Kit.flat(Color("322b2d"), 6), Rect2(3, 3, maxf(12.0, (size.x - 6) * v), size.y - 6))
 			if Phone.tall_ and f.get_string_size(line, mid, -1, 16).x > size.x - 12:
 				draw_multiline_string(f, Vector2(6, y - 3), line, mid, size.x - 12, 15, 2, Pal.CREAM); return
 			draw_string(f, Vector2(0, y + 7), line, mid, size.x, 16 if Phone.tall_ else 20, Pal.CREAM); return
 		var g := 0.5 - 0.5 * cos(t * 2.8) if moves else 0.6; for i in 4: draw_style_box(Kit.flat(Color(1.0, 0.68, 0.28, 0.045 + 0.05 * g), 10 + i * 3), r.grow(2.0 + i * 3.0))
-		var s := Kit.flat((Color("ffd884") if is_hovered() else Color("f7b63e").lerp(Color("ffcc66"), g)).lerp(Color("fff4d8"), down * 0.7), 8, Color("8a5c14")); s.border_width_bottom = 4; draw_style_box(s, r); draw_rect(Rect2(8, r.position.y + 1, size.x - 16, 1.4), Color(1, 0.95, 0.82, 0.75))
+		var s := Kit.flat((Color("e2424a") if is_hovered() else Pal.RED.lerp(Color("e2424a"), g)).lerp(Color("ffd9d6"), down * 0.7), 8, Color("6d1219")); s.border_width_bottom = 4; draw_style_box(s, r); draw_rect(Rect2(8, r.position.y + 1, size.x - 16, 1.4), Color(1, 0.8, 0.8, 0.35))
 		if moves: var x := fmod(t, 3.4) / 0.9 * (size.x + 160.0) - 110.0; if x < size.x - 60.0: draw_colored_polygon(PackedVector2Array([Vector2(maxf(4, x + 26), 5), Vector2(maxf(5, x + 76), 5), Vector2(maxf(5, x + 50), size.y - 5), Vector2(maxf(4, x), size.y - 5)]), Color(1, 1, 1, 0.20))
-		var z := 30 if size.y > 74.0 else 24; var w := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x; var up := size.y * 0.115; draw_string(f, Vector2(0, y - up + z * 0.33), word, mid, size.x, z, Color("231a05")); draw_string(f, Vector2(0, y - up + z * 0.33 + 22), line, mid, size.x, 16, Pal.ON_2)
-		if size.x > w + z * 3.4: for x: float in [-1.0, 1.0]: Kit.emblem(self, "sword", Vector2(size.x / 2 + x * (w / 2 + z * 1.1), y - up), z / 34.0, Color("7a4c10"))
+		var z := 30 if size.y > 74.0 else 24; var w := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x; var up := size.y * 0.115; draw_string(f, Vector2(0, y - up + z * 0.33), word, mid, size.x, z, Pal.ON); draw_string(f, Vector2(0, y - up + z * 0.33 + 22), line, mid, size.x, 16, Pal.ON_2)
+		if size.x > w + z * 3.4: for x: float in [-1.0, 1.0]: Kit.emblem(self, "sword", Vector2(size.x / 2 + x * (w / 2 + z * 1.1), y - up), z / 34.0, Color("ffb9b2"))
 
 
 ## The special attack of your class, beside the big button: its sign and name, what it does, and one mark for every attack that has charged it. Blue and lit when it can be used.
@@ -166,8 +166,8 @@ class Skill extends Held:
 	func _process(d: float) -> void: super(d); if can and moves or down > 0.0: t += d; down = maxf(0.0, down - d * 5.0); queue_redraw()
 	func _draw() -> void:
 		var r := Rect2(Vector2(0, 3.0 * down), size - Vector2(0, 3.0 * down)); var f := Kit.sans(true); var tall := size.y > 74.0; var w: Dictionary = RaidBits.u.skills[role]; var full := n >= most; var g := 0.5 - 0.5 * cos(t * 2.8) if moves else 0.6
-		if can: for i in 3: draw_style_box(Kit.flat(Color(0.45, 0.72, 1.0, 0.05 + 0.06 * g), 10 + i * 3), r.grow(2.0 + i * 3.0))
-		var s := Kit.flat((Color("3f74c4") if is_hovered() else Color("2f5da8").lerp(Color("3a6cbc"), g)).lerp(Color("bcdcff"), down * 0.7) if can else Color("111829"), 8, Color("9fccff") if can else RaidBits.EDGE); s.border_width_bottom = 3 if can else 1; draw_style_box(s, r)
+		if can: for i in 3: draw_style_box(Kit.flat(Color(1.0, 0.84, 0.84, 0.05 + 0.06 * g), 10 + i * 3), r.grow(2.0 + i * 3.0))
+		var s := Kit.flat((Color("dd3a42") if is_hovered() else Pal.RED.lerp(Color("dd3a42"), g)).lerp(Color("ffeef0"), down * 0.7) if can else Color("110f0f"), 8, Color("ea5b61") if can else RaidBits.EDGE); s.border_width_bottom = 3 if can else 1; draw_style_box(s, r)
 		var c := Color.WHITE if can else Pal.CREAM if full else Pal.MUTED; var z := 18 if tall else 16; var y := r.position.y + (28.0 if tall else 22.0); var wide := f.get_string_size(w.name, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x; var from := (size.x - wide - z - 6.0) / 2.0
 		Kit.emblem(self, ["bow", "staff", "shield"][role], Vector2(from + z * 0.5, y - z * 0.34), z / 30.0, c); draw_string(f, Vector2(from + z + 6.0, y), w.name, HORIZONTAL_ALIGNMENT_LEFT, -1, z, c); draw_string(Kit.sans(), Vector2(0, y + (21.0 if tall else 18.0)), w.says, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Color("dcebff") if can else Pal.MUTED)
 		var gap := 4.0; var room := minf(size.x - 24.0, 150.0); var one := (room - gap * (most - 1)) / most; var h := 8.0 if tall else 7.0
@@ -184,7 +184,7 @@ class Spot extends Button:
 		t += d; left -= d; queue_redraw(); if left <= 0.0: queue_free()
 	func _draw() -> void:
 		var m := size / 2; var g := 0.5 - 0.5 * cos(t * 4.0) if moves else 0.5; var a := clampf(left * 2.0, 0.0, 1.0); var c := Color("ffd35c", a); var r := 27.0 + 2.5 * g
-		draw_circle(m, r + 8.0, Color(1.0, 0.72, 0.25, (0.16 + 0.14 * g) * a), true, -1, true); draw_circle(m, r, Color(0.08, 0.05, 0.10, 0.42 * a), true, -1, true); draw_arc(m, r, -PI / 2, -PI / 2 + TAU * (left / LONG if moves else 1.0), 48, c, 4.0, true); draw_circle(m, 6.0, c, true, -1, true)
+		draw_circle(m, r + 8.0, Color(1.0, 0.72, 0.25, (0.16 + 0.14 * g) * a), true, -1, true); draw_circle(m, r, Color(0.04, 0.02, 0.023, 0.42 * a), true, -1, true); draw_arc(m, r, -PI / 2, -PI / 2 + TAU * (left / LONG if moves else 1.0), 48, c, 4.0, true); draw_circle(m, 6.0, c, true, -1, true)
 		for i in 4: var q := Vector2.from_angle(i * PI / 2); draw_line(m + q * 13.0, m + q * (r + 6.0), c, 3.0, true)
 		var f := Kit.sans(true); var s := "+%d%%" % int(GuildState.num.spot_more); var at := Vector2(0, size.y - 1.0); draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, 7, Color("1a1020", 0.9 * a)); draw_string(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, c)
 
@@ -197,7 +197,7 @@ class Pips extends Control:
 	func _draw() -> void:
 		var gap := 5.0; var w := (size.x - gap * (most - 1)) / most
 		for i in most:
-			var r := Rect2(i * (w + gap), 0, w, size.y); draw_style_box(Kit.flat(Color("0b1020"), 4, RaidBits.EDGE), r)
+			var r := Rect2(i * (w + gap), 0, w, size.y); draw_style_box(Kit.flat(Color("0d0b0b"), 4, RaidBits.EDGE), r)
 			if i < n: draw_style_box(Kit.flat(Color("f4b540"), 3), r.grow(-2.0)); draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(w - 8, 2)), Color(1, 1, 1, 0.45))
 			elif i == n and v > 0.0: draw_style_box(Kit.flat(Color("7a6233"), 3), Rect2(r.position + Vector2(2, 2), Vector2(maxf(4.0, (w - 4) * v), size.y - 4)))
 
@@ -217,7 +217,7 @@ class Health extends Control:
 		if late <= v and jolt <= 0.0 and pop <= 0.0: return
 		late = maxf(v, late - d * (0.10 + (late - v) * 1.6)); jolt = maxf(0.0, jolt - d * 4.0); pop = maxf(0.0, pop - d * 0.8); queue_redraw()
 	func _draw() -> void:
-		var z := size.x; var r := Rect2(0, 0, z, tall); var f := Kit.sans(true); draw_style_box(Kit.flat(Color("0b1020", 0.95), 6, Color("c79a45")), r); var w := z - 6.0
+		var z := size.x; var r := Rect2(0, 0, z, tall); var f := Kit.sans(true); draw_style_box(Kit.flat(Color("0d0b0b", 0.95), 6, Color("c79a45")), r); var w := z - 6.0
 		if late > v: draw_style_box(Kit.flat(Color("f3d9a6"), 4), Rect2(3, 3, maxf(4.0, w * late), tall - 6))
 		if v > 0.0: draw_style_box(Kit.flat(Color("c23a3f").lerp(Color("ff9a86"), jolt * 0.7), 4), Rect2(3, 3, maxf(4.0, w * v), tall - 6)); draw_rect(Rect2(5, 4, maxf(0.0, w * v - 4), (tall - 6) * 0.34), Color(1, 1, 1, 0.20))
 		draw_string_outline(f, Vector2(0, tall / 2 + 6), words, HORIZONTAL_ALIGNMENT_CENTER, z, 16, 5, Color("1a0a10", 0.85)); draw_string(f, Vector2(0, tall / 2 + 6), words, HORIZONTAL_ALIGNMENT_CENTER, z, 16, Pal.CREAM)
@@ -279,7 +279,7 @@ class Tab extends Button:
 	func _draw() -> void:
 		if on: draw_rect(Rect2(0, size.y - 2, size.x, 2), Pal.EMBER)
 		elif has_focus(true): draw_rect(Rect2(0, size.y - 2, size.x, 2), Pal.CREAM)
-		if mark: draw_circle(Vector2(size.x + 9, 11), 3, Pal.EMBER, true, -1, true)
+		if mark: draw_circle(Vector2(size.x + 9, 11), 3, Color("e8383f"), true, -1, true)
 
 
 ## The button of the guild pages.
@@ -296,12 +296,12 @@ class Go extends Button:
 	func _process(d: float) -> void: if not disabled and moves: t += d; lit = maxf(0.0, lit - d * 1.6); queue_redraw()
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size); var m := size.x / 2; var mid := HORIZONTAL_ALIGNMENT_CENTER
-		if disabled: draw_style_box(Kit.flat(Color("111829"), 5, Color("46557d")), r); draw_string(Kit.sans(true), Vector2(0, size.y / 2 - 5), word, mid, size.x, 18, Pal.FAINT); draw_string(Kit.sans(true), Vector2(0, size.y / 2 + 18), why, mid, size.x, 16, Pal.CREAM); return
+		if disabled: draw_style_box(Kit.flat(Color("110f0f"), 5, Color("463e3f")), r); draw_string(Kit.sans(true), Vector2(0, size.y / 2 - 5), word, mid, size.x, 18, Pal.FAINT); draw_string(Kit.sans(true), Vector2(0, size.y / 2 + 18), why, mid, size.x, 16, Pal.CREAM); return
 		var g := 0.5 - 0.5 * cos(t * 2.8) if moves else 0.6
 		for i in 4: draw_style_box(Kit.flat(Color(1.0, 0.68, 0.28, 0.045 + 0.05 * g), 8 + i * 3), r.grow(2.0 + i * 3.4))
-		var s := Kit.flat((Color("ffd884") if is_hovered() else Color("f7b63e").lerp(Color("ffcc66"), g)).lerp(Color("fff4d8"), lit), 6, Color("8a5c14")); s.border_width_bottom = 4; draw_style_box(s, r)
+		var s := Kit.flat((Color("e2424a") if is_hovered() else Pal.RED.lerp(Color("e2424a"), g)).lerp(Color("ffd9d6"), lit), 6, Color("6d1219")); s.border_width_bottom = 4; draw_style_box(s, r)
 		if moves:        # a light runs over it now and then
 			var x := fmod(t, 3.4) / 0.9 * (size.x + 160.0) - 110.0
 			if x < size.x - 60.0: draw_colored_polygon(PackedVector2Array([Vector2(maxf(4, x + 26), 2), Vector2(maxf(5, x + 76), 2), Vector2(maxf(5, x + 50), size.y - 5), Vector2(maxf(4, x), size.y - 5)]), Color(1, 1, 1, 0.20))
-		draw_rect(Rect2(6, 1, size.x - 12, 1.4), Color(1, 0.95, 0.82, 0.75)); var z := 27 if size.y > 56.0 else 22; var w := Kit.sans(true).get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x; draw_string(Kit.sans(true), Vector2(0, size.y / 2 + z * 0.33), word, mid, size.x, z, Color("231a05"))
-		for x: float in [-1, 1]: draw_colored_polygon(Kit.star(Vector2(m + x * (w / 2 + 30), size.y / 2), z * 0.36), Color("7a4c10")); draw_colored_polygon(Kit.star(Vector2(m + x * (w / 2 + 56), size.y / 2), z * 0.24), Color("7a4c10", 0.7))
+		draw_rect(Rect2(6, 1, size.x - 12, 1.4), Color(1, 0.8, 0.8, 0.35)); var z := 27 if size.y > 56.0 else 22; var w := Kit.sans(true).get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x; draw_string(Kit.sans(true), Vector2(0, size.y / 2 + z * 0.33), word, mid, size.x, z, Pal.ON)
+		for x: float in [-1, 1]: draw_colored_polygon(Kit.star(Vector2(m + x * (w / 2 + 30), size.y / 2), z * 0.36), Color("ffb9b2")); draw_colored_polygon(Kit.star(Vector2(m + x * (w / 2 + 56), size.y / 2), z * 0.24), Color("ffb9b2", 0.7))

@@ -106,7 +106,7 @@ static func classes() -> Array:
 ## Somebody who would like to join.
 class Asks extends PanelContainer:
 	func _init(tab: GuildMembers, x: String, m: Dictionary) -> void:
-		add_theme_stylebox_override("panel", Kit.flat(Color("2b3a68"), 8, Pal.GOLD_D, 10, 5)); custom_minimum_size.y = GuildMembers.TALL; var h := Kit.row(12); add_child(h); h.add_child(GuildBits.face(m, 42.0)); var c := Kit.row(6); GuildMembers.class_line(c, m); var n := RaidBits.short(Kit.text(m.name, 16, Wardrobe.paint(m.look), "bold")); var v := Kit.col(0); v.add_child(n); v.add_child(c); h.add_child(GuildBits.middle(GuildBits.wide(v)))
+		add_theme_stylebox_override("panel", Kit.flat(Color("362e30"), 8, Pal.GOLD_D, 10, 5)); custom_minimum_size.y = GuildMembers.TALL; var h := Kit.row(12); add_child(h); h.add_child(GuildBits.face(m, 42.0)); var c := Kit.row(6); GuildMembers.class_line(c, m); var n := RaidBits.short(Kit.text(m.name, 16, Wardrobe.paint(m.look), "bold")); var v := Kit.col(0); v.add_child(n); v.add_child(c); h.add_child(GuildBits.middle(GuildBits.wide(v)))
 		if Phone.tall_:
 			var stack := Kit.col(6); remove_child(h); add_child(stack); stack.add_child(h); h = Kit.row(8); stack.add_child(h)
 		var full := tab.guild.state().members.size() >= tab.guild.state().room()
@@ -122,7 +122,7 @@ static func _tag(to: Control, m: Dictionary) -> void: var s := Wardrobe.tag(m.lo
 class Row extends Button:
 	var tab: GuildMembers; var id := ""; var cells: Array[Label] = []; var last: Label
 	func _init(of: GuildMembers, x: String, m: Dictionary) -> void:
-		tab = of; id = x; var you := x == of.me; custom_minimum_size.y = GuildMembers.TALL; mouse_default_cursor_shape = CURSOR_POINTING_HAND; Kit.card(self, you if Phone.tall_ else of.opened == x); if you and of.opened != x: var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("2b3a68"); s.frame = Pal.GOLD_D; add_theme_stylebox_override("normal", s)
+		tab = of; id = x; var you := x == of.me; custom_minimum_size.y = GuildMembers.TALL; mouse_default_cursor_shape = CURSOR_POINTING_HAND; Kit.card(self, you if Phone.tall_ else of.opened == x); if you and of.opened != x: var s := Kit.Plate.new(); s.shade = 0; s.radius = 8; s.bg = Color("362e30"); s.frame = Pal.GOLD_D; add_theme_stylebox_override("normal", s)
 		var h := Kit.row(0); PageBits.fill(self, h, 12, 4); h.add_child(GuildBits.face_of(of.guild, x, 44.0)); h.add_child(Kit.gap(10)); var t := Kit.col(-1); h.add_child(GuildBits.middle(GuildBits.wide(t))); var a := Kit.row(8); t.add_child(a); var n := RaidBits.short(Kit.text(m.name if not you else "%s (%s)" % [m.name, of.u.you], 16, Wardrobe.paint(m.look), "bold")); n.size_flags_horizontal = SIZE_EXPAND_FILL
 		if Phone.tall_: custom_minimum_size.y = 68
 		var g := GuildBits.tag(m.rank); if g and not Phone.tall_: n.size_flags_horizontal = SIZE_FILL; n.custom_minimum_size.x = minf(Kit.sans(true).get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 2.0, maxf(80.0, of.left.custom_minimum_size.x - 440.0))

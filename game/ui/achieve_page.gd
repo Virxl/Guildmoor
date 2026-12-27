@@ -41,7 +41,7 @@ class Card extends Control:
 		var now_ := of.progress(a); var got := of.has(a); if now_ == says and got == has: return
 		new_ = new_ or of.fresh.has(a.id); says = now_; has = got; meter.visible = not got; medal.tint(PageBits.GOLD if got else Pal.FAINT); meter.put(of.share(a)); _fit()
 	func _draw() -> void:
-		var w := size.x - LEFT - 12.0; var l := HORIZONTAL_ALIGNMENT_LEFT; draw_style_box(PageBits.board(0, 0, PageBits.BOARD if has else Color("151e37"), Pal.GOLD_D if has else Pal.LINE), Rect2(Vector2.ZERO, size))
+		var w := size.x - LEFT - 12.0; var l := HORIZONTAL_ALIGNMENT_LEFT; draw_style_box(PageBits.board(0, 0, PageBits.BOARD if has else Color("191516"), Pal.GOLD_D if has else Pal.LINE), Rect2(Vector2.ZERO, size))
 		draw_string(Kit.sans(true), Vector2(LEFT, 28), a.name, l, w, 16, Pal.CREAM); draw_string(Kit.sans(), Vector2(LEFT, 50), a.says, l, w, 14, Pal.MUTED)
 		if has: draw_string(Kit.sans(), Vector2(LEFT, 76), says, l, w, 14, Pal.GOOD)
 		else: draw_string(Kit.sans(), Vector2(0, 79), says, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14.0, 14, Pal.MUTED)

@@ -55,7 +55,7 @@ func press(by_key := false) -> void:
 	game.touch(); if ev.now.is_empty(): return
 	if not ev.asks(): _take(0); return
 	main._close_page()
-	main.sound.say("tick"); var p := visitor.who; var m := {name = ev.title(), trade = "", cloak = p.cloak, flame = Pal.EMBER, i = 40 + ev.serial % 40}
+	main.sound.say("tick"); var p := visitor.who; var m := {name = ev.title(), trade = "", cloak = p.cloak, flame = Pal.FIRE, i = 40 + ev.serial % 40}
 	offer.ask(m, ev)
 	if by_key: offer.both[0].grab_focus.call_deferred()        # then the arrows and Space or Enter do the rest
 

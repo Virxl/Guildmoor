@@ -73,7 +73,7 @@ func _choices() -> Container:
 func _fields(v: VBoxContainer, all: VBoxContainer, g: GuildState, tight: bool, gap: int) -> void:
 	var set_ := g != null and g.banner_set; var may: bool = g != null and GuildCrest.Gift.at(of)[0] == "give"; var z := 54.0 if Phone.tall_ else 46.0 if tight or set_ or may else 60.0; if (set_ or may) and not Phone.tall_: gap = mini(gap, 8)        # it has to fit without scrolling
 	_title(v, u.make_name); field = LineEdit.new(); field.text = name_; field.max_length = int(GuildState.num.name_length); field.custom_minimum_size.y = Phone.tall(42.0) if tight else 48; field.add_theme_font_override("font", Kit.serif()); field.add_theme_font_size_override("font_size", 22); field.add_theme_color_override("font_color", Pal.CREAM); field.add_theme_color_override("caret_color", Pal.EMBER)
-	field.add_theme_stylebox_override("normal", Kit.flat(Pal.DEEP, 7, Color("6f7fa8"), 14, 4)); var ring := Kit.flat(Color(0, 0, 0, 0), 7, Pal.EMBER, 14, 4); ring.draw_center = false; field.add_theme_stylebox_override("focus", ring); field.text_changed.connect(func(_s: String) -> void: _show()); field.text_submitted.connect(func(_s: String) -> void: if not go.disabled: _save()); v.add_child(field)
+	field.add_theme_stylebox_override("normal", Kit.flat(Pal.DEEP, 7, Color("5a4e52"), 14, 4)); var ring := Kit.flat(Color(0, 0, 0, 0), 7, Pal.EMBER, 14, 4); ring.draw_center = false; field.add_theme_stylebox_override("focus", ring); field.text_changed.connect(func(_s: String) -> void: _show()); field.text_submitted.connect(func(_s: String) -> void: if not go.disabled: _save()); v.add_child(field)
 	v.add_child(Kit.gap(0, gap)); _title(v, u.make_colour); var row := _choices(); v.add_child(row); var cols := GuildCrest.COLOURS.duplicate(); if colour not in cols: cols.append(colour)
 	for c: int in cols: var b := Swatch.new(c, Phone.tall(40.0) if tight else 46.0); b.pressed.connect(func() -> void: colour = c; _show()); row.add_child(b); spots.append(b)
 	v.add_child(Kit.gap(0, gap)); _title(v, u.make_crest); row = _choices(); v.add_child(row)
@@ -129,15 +129,15 @@ func _show() -> void:
 class Wall extends Control:
 	func _init(z: Vector2) -> void: custom_minimum_size = z; clip_contents = true; mouse_filter = MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		draw_style_box(Kit.flat(Color("1b2442"), 10), Rect2(Vector2.ZERO, size)); var h := 38.0; var row := 0; var y := 0.0
+		draw_style_box(Kit.flat(Color("1f1a1b"), 10), Rect2(Vector2.ZERO, size)); var h := 38.0; var row := 0; var y := 0.0
 		while y < size.y:
 			var x := -70.0 * Pal.hash1(row * 3.7); var i := 0
 			while x < size.x:
 				var w := 62.0 + 46.0 * Pal.hash1(row * 7.1 + i * 2.3); var r := Rect2(x + 1.5, y + 1.5, w - 3.0, h - 3.0).intersection(Rect2(2, 2, size.x - 4, size.y - 4))
-				if r.size.x > 3.0 and r.size.y > 3.0: draw_style_box(Kit.flat(Color("26325a").lerp(Color("303e6c"), Pal.hash1(row * 1.9 + i * 5.3)), 4), r)
+				if r.size.x > 3.0 and r.size.y > 3.0: draw_style_box(Kit.flat(Color("2d2728").lerp(Color("393133"), Pal.hash1(row * 1.9 + i * 5.3)), 4), r)
 				x += w; i += 1
 			y += h; row += 1
-		draw_texture_rect(Pal.glow_tex(), Rect2(Vector2(size.x * 0.5 - size.y * 0.55, -size.y * 0.10), Vector2.ONE * size.y * 1.1), false, Color(1.0, 0.80, 0.50, 0.20)); var a := Color(0.03, 0.05, 0.12, 0.0); var b := Color(0.03, 0.05, 0.12, 0.92); var m := size.y - 130.0; draw_polygon(PackedVector2Array([Vector2(0, m), Vector2(size.x, m), Vector2(size.x, size.y - 50), Vector2(0, size.y - 50)]), PackedColorArray([a, a, b, b])); draw_rect(Rect2(0, size.y - 50, size.x, 50), b)
+		draw_texture_rect(Pal.glow_tex(), Rect2(Vector2(size.x * 0.5 - size.y * 0.55, -size.y * 0.10), Vector2.ONE * size.y * 1.1), false, Color(1.0, 0.80, 0.50, 0.20)); var a := Color(0.028, 0.012, 0.013, 0.0); var b := Color(0.028, 0.012, 0.013, 0.92); var m := size.y - 130.0; draw_polygon(PackedVector2Array([Vector2(0, m), Vector2(size.x, m), Vector2(size.x, size.y - 50), Vector2(0, size.y - 50)]), PackedColorArray([a, a, b, b])); draw_rect(Rect2(0, size.y - 50, size.x, 50), b)
 		var e := Kit.flat(Color(0, 0, 0, 0), 10, Pal.GOLD_D); e.draw_center = false; draw_style_box(e, Rect2(Vector2.ZERO, size))
 
 

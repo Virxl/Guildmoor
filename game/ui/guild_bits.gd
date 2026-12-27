@@ -2,8 +2,8 @@ class_name GuildBits
 ## Small pieces the tabs of the Clan page share: faces, times, the bar in two tones, the clan coin, a field to write in, and a button that asks twice.
 
 const YOU := Color("f3dda8")          # your part
-const THEY := Color("6f9cf0")         # and everybody else's
-const COIN := Color("a9c8ff")         # clan coins
+const THEY := Color("8c4247")         # and everybody else's
+const COIN := Color("efe4e2")         # clan coins
 const BAD := Color("ff9d8c")
 
 
@@ -25,12 +25,12 @@ static func seen(m: Dictionary, me: bool, now: float) -> String: return words().
 ## A field for one line of text.
 static func field(most: int, hint := "", z := 16, tall := 40.0) -> LineEdit:
 	var f := LineEdit.new(); f.max_length = most; f.placeholder_text = hint; f.custom_minimum_size.y = Phone.tall(tall); f.context_menu_enabled = false; f.add_theme_font_override("font", Kit.sans()); f.add_theme_font_size_override("font_size", z); f.add_theme_color_override("font_color", Pal.CREAM); f.add_theme_color_override("font_placeholder_color", Pal.FAINT); f.add_theme_color_override("caret_color", Pal.EMBER)
-	f.add_theme_stylebox_override("normal", Kit.flat(Pal.DEEP, 7, Color("6f7fa8"), 12, 4)); var ring := Kit.flat(Color(0, 0, 0, 0), 7, Pal.EMBER, 12, 4); ring.draw_center = false; f.add_theme_stylebox_override("focus", ring); return wide(f)
+	f.add_theme_stylebox_override("normal", Kit.flat(Pal.DEEP, 7, Color("5a4e52"), 12, 4)); var ring := Kit.flat(Color(0, 0, 0, 0), 7, Pal.EMBER, 12, 4); ring.draw_center = false; f.add_theme_stylebox_override("focus", ring); return wide(f)
 
 
 ## The clan coin: blue and silver, with a banner on it, so that nobody takes it for gold.
 static func coin(on: CanvasItem, m: Vector2, r: float, a := 1.0) -> void:
-	on.draw_circle(m + Vector2(0, r * 0.10), r, Color(0.10, 0.14, 0.30, a), true, -1, true); on.draw_circle(m, r * 0.94, Color(0.80, 0.87, 0.98, a), true, -1, true); on.draw_circle(m, r * 0.74, Color(0.30, 0.44, 0.80, a), true, -1, true)
+	on.draw_circle(m + Vector2(0, r * 0.10), r, Color(0.10, 0.14, 0.30, a), true, -1, true); on.draw_circle(m, r * 0.94, Color(1.0, 0.84, 0.84, a), true, -1, true); on.draw_circle(m, r * 0.74, Color(0.30, 0.44, 0.80, a), true, -1, true)
 	var k := r * 0.42; on.draw_colored_polygon(PackedVector2Array([m + Vector2(-k, -k * 1.1), m + Vector2(k, -k * 1.1), m + Vector2(k, k * 1.2), m + Vector2(0, k * 0.55), m + Vector2(-k, k * 1.2)]), Color(0.95, 0.97, 1.0, a)); on.draw_arc(m, r * 0.84, PI * 1.05, PI * 1.60, 12, Color(1, 1, 1, a * 0.9), maxf(1.0, r * 0.13), true)
 class Token extends Control:
 	func _init(z := 18.0) -> void: custom_minimum_size = Vector2(z, z); mouse_filter = MOUSE_FILTER_IGNORE; size_flags_vertical = SIZE_SHRINK_CENTER
@@ -82,11 +82,11 @@ class Shares extends Control:
 		var r := int(size.y / 2.0); draw_style_box(Kit.flat(Pal.DEEP, r, Pal.LINE), Rect2(Vector2.ZERO, size)); var w := size.x - 4.0; var h := size.y - 4.0; var both := minf(1.0, a + b)
 		if both > 0.0: draw_style_box(Kit.flat(GuildBits.THEY, r - 2), Rect2(2, 2, maxf(h, w * both), h))
 		if a > 0.0:
-			var s := Kit.flat(GuildBits.YOU.lerp(Color.WHITE, flash), r - 2); if b > 0.0 and w * a < w * both - h: s.corner_radius_top_right = 0; s.corner_radius_bottom_right = 0
+			var s := Kit.flat(Color("b9862e").lerp(Color.WHITE, flash), r - 2); if b > 0.0 and w * a < w * both - h: s.corner_radius_top_right = 0; s.corner_radius_bottom_right = 0
 			draw_style_box(s, Rect2(2, 2, maxf(h if b <= 0.0 else 6.0, w * a), h))
-		var f := Kit.sans(true); var y := size.y / 2.0 + 5.0; var half := f.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x / 2.0 + 3.0; var on_you := w * minf(a, 1.0) > size.x / 2.0 + half        # dark words where your part lies under all of them
-		if not on_you: draw_string_outline(f, Vector2(0, y), says, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, 6, Pal.DEEP)
-		draw_string(f, Vector2(0, y), says, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Pal.ON if on_you else Pal.CREAM)
+		var f := Kit.sans(true); var y := size.y / 2.0 + 5.0
+		draw_string_outline(f, Vector2(0, y), says, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, 6, Pal.DEEP)
+		draw_string(f, Vector2(0, y), says, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Pal.CREAM)
 
 
 ## One of the words that lead to the tabs. A dot says that something waits there.
@@ -100,7 +100,7 @@ class Tab extends Button:
 	func _draw() -> void:
 		if on: draw_rect(Rect2(0, size.y - (2 if not Phone.on else 5), size.x, 2), Pal.GOLD)
 		elif has_focus(true): draw_rect(Rect2(0, size.y - 2, size.x, 2), Pal.CREAM)
-		if mark: draw_circle(Vector2(size.x + 8, 10), 4, Pal.EMBER, true, -1, true)
+		if mark: draw_circle(Vector2(size.x + 8, 10), 4, Color("e8383f"), true, -1, true)
 
 
 ## On a phone an action in the member sheet is easy to brush by mistake.

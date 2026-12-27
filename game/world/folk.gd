@@ -28,7 +28,7 @@ class Part extends Art:
 	const GOLD := Color("e6b84f"); const EDGE := Color("1a1c2c"); const LEATHER := Color("6d472c")
 	var kind := "": set = _kind
 	func _kind(k: String) -> void: if k != kind: kind = k; queue_redraw()
-	var c := Color.WHITE; var look := {}; var clasp := Pal.EMBER; var masked := false; var fine := false        # fine is for pictures; in the town a face is a few pixels wide
+	var c := Color.WHITE; var look := {}; var clasp := Pal.FIRE; var masked := false; var fine := false        # fine is for pictures; in the town a face is a few pixels wide
 	var pull := 0.0: set = _pull        # how far the bow is drawn, or how bright the staff is, 0 to 1
 	func _pull(x: float) -> void: if absf(x - pull) > 0.01 or (x == 0.0 and pull != 0.0): pull = x; queue_redraw()
 	var gaze := 0.0: set = _gaze        # where the eyes look: -1 back over the shoulder, 1 far ahead

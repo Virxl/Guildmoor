@@ -159,5 +159,5 @@ class Poster extends Button:
 	func live() -> void: if cash: RaidBits.say(cash, Kit.num(RaidBits.gold(raid, n)))
 	func choose(yes: bool) -> void: on = yes; rim.queue_redraw()
 	func _rim() -> void:
-		var over := is_hovered(); var s := Kit.flat(Color(0, 0, 0, 0), 8, Pal.CREAM if has_focus(true) or on else Pal.EMBER if best else Color("97a2c0") if over else Pal.LINE if open else Color("2a3558")); s.draw_center = false; s.set_border_width_all(2 if on or best or over or has_focus(true) else 1); rim.draw_style_box(s, Rect2(Vector2.ZERO, rim.size))
+		var over := is_hovered(); var s := Kit.flat(Color(0, 0, 0, 0), 8, Pal.CREAM if has_focus(true) or on else Pal.EMBER if best else Color("c0b6b7") if over else Pal.LINE if open else Color("2c2627")); s.draw_center = false; s.set_border_width_all(2 if on or best or over or has_focus(true) else 1); rim.draw_style_box(s, Rect2(Vector2.ZERO, rim.size))
 		if over: rim.draw_rect(Rect2(Vector2(2, 2), rim.size - Vector2(4, 4)), Color(1.0, 0.85, 0.6, 0.06))

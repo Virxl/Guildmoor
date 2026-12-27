@@ -138,7 +138,7 @@ func refresh() -> void:
 	if pic and resting != down:
 		down = resting; pic.set_process(not down)
 		person.pose("kneel" if down else "stand", 0)
-		person.head.shut = down; person.modulate = Color("afb6d0") if down else Color.WHITE
+		person.head.shut = down; person.modulate = Color("d0c8c9") if down else Color.WHITE
 		pic.live.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var over := not fight.on() or resting
 	var line: String = {venom = u.poison, shield = u.raise}.get(p.what, u.get(p.what, ""))
@@ -189,7 +189,7 @@ class Meter extends Control:
 		draw_string(font, Vector2(0, 17), heading, align, w, z, Pal.CREAM)
 		var c := Color("38916e") if own else Color("be4851")
 		if own and hp < 0.35 * most: c = Color("bc642f")
-		draw_style_box(Kit.flat(Color("0b1125"), 6, RaidBits.EDGE), Rect2(0, 24, w, 25))
+		draw_style_box(Kit.flat(Color("0f0d0e"), 6, RaidBits.EDGE), Rect2(0, 24, w, 25))
 		var x := (w - 4) * clampf(hp / most, 0, 1)
 		if x > 0:
 			draw_style_box(Kit.flat(c, 4), Rect2(2, 26, x, 21))

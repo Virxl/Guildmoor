@@ -68,7 +68,7 @@ func masonry(cx: float, foot: float, w_bottom: float, w_top: float, h: float, se
 		if unit < 0.8:        # seen large, a wall needs a lit side and a dark side
 			box(cx - w / 2, y, w * 0.10, hh, Color(0.86, 0.90, 1.0, 0.10)); box(cx - w / 2 + w * 0.10, y, w * 0.12, hh, Color(0.86, 0.90, 1.0, 0.05)); box(cx + w * 0.22, y, w * 0.14, hh, Color(0.14, 0.145, 0.23, 0.16)); box(cx + w * 0.36, y, w * 0.14, hh, Color(0.14, 0.145, 0.23, 0.34))
 
-func window(x: float, y: float, w: float, h: float, c := Pal.EMBER) -> void:
+func window(x: float, y: float, w: float, h: float, c := Pal.FIRE) -> void:
 	box(x - 1, y - 1, w + 2, h + 2, Color("171a28"))
 	box(x, y, w, h, c); box(x, y + h * 0.55, w, h * 0.45, c.darkened(0.22))
 	line(x + w / 2, y, x + w / 2, y + h, Color("171a28"), 1.0)
@@ -100,8 +100,8 @@ func shopfront(w: float, h: float, col: Color, sign_: String, lit_ := true, porc
 	box(a, -h, w * 0.2, h, Color(1, 0.86, 0.66, 0.07)); box(b - w * 0.24, -h, w * 0.24, h, Color(0.12, 0.03, 0.05, 0.16))
 	box(a - 2, -h - 2.6, w + 4, 3.4, trim); box(a - 1, -h + 0.8, w + 2, 1.0, dark); poly([a + w * 0.2, -h - 2.4, a + w * 0.3, -h - 7.4, b - w * 0.3, -h - 7.4, b - w * 0.2, -h - 2.4], col.lightened(0.07)); line(a + w * 0.29, -h - 7.8, b - w * 0.29, -h - 7.8, trim, 1.6)
 	var sy := -h + 5.0; box(a + w * 0.10, sy, w * 0.80, 9.4, Color("2d1a14")); box(a + w * 0.10 + 0.8, sy + 0.8, w * 0.80 - 1.6, 7.8, Color("ead3a2")); sign_text(sign_, 0, sy + 7.6, w * 0.80 - 4)
-	if h > 58: for x: float in [-0.26, 0.26]: window(x * w - 3.4, -h * 0.60, 6.8, 9.4, Pal.EMBER if lit_ else Color("3a2620"))
-	for x: float in [-0.32, 0.32]: window(x * w - 4.4, -15.5, 8.8, 9.0, Pal.EMBER if lit_ else Color("3a2620"))
+	if h > 58: for x: float in [-0.26, 0.26]: window(x * w - 3.4, -h * 0.60, 6.8, 9.4, Pal.FIRE if lit_ else Color("3a2620"))
+	for x: float in [-0.32, 0.32]: window(x * w - 4.4, -15.5, 8.8, 9.0, Pal.FIRE if lit_ else Color("3a2620"))
 	box(-5, -17, 10, 17, Color("20120e")); poly([-5, -12.5, -0.5, -13.5, -0.5, -4, -5, -3], Color("8a5a38")); poly([0.5, -13.5, 5, -12.5, 5, -3, 0.5, -4], Color("754a2e"))
 	if porch:
 		poly([a - 4, -19.6, a, -24.4, b, -24.4, b + 4, -19.6], Color("7a4634")); poly([a - 4, -19.6, a, -24.4, a + w * 0.3, -24.4, a + w * 0.28, -19.6], Color("935843")); box(a - 4, -19.8, w + 8, 1.6, trim)

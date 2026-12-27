@@ -15,7 +15,7 @@ static func build(game: Game, p: Panels, a: Dictionary) -> void:
 	else: var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", Kit.flat(Pal.DEEP, 2, Pal.LINE, 1, 1)); frame.add_child(PageBits.Homecoming.new(game, Vector2(wide - 2.0, 132))); body.add_child(Kit.pad(frame, 0, 0, 0, 12))
 	# how long, and the gold
 	var h := Kit.row(14); var v := Kit.col(-1); v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; v.add_child(Kit.text(game.content.ui.away_title, 28 if not Phone.on else 24, Pal.CREAM, "serif")); v.add_child(Kit.text(Hud.words.away.sub % Perks.about(a.hours * 3600.0), 15, Pal.MUTED)); h.add_child(v); h.add_child(Kit.push()); body.add_child(h)
-	v = Kit.col(-3); v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(v); var sum := Kit.text("+" + Kit.cash(a.supplies), 30 if not Phone.on else 26, Pal.EMBER, "bold"); sum.name = "Sum"; var from := Kit.text(w.gold, 14, Pal.MUTED); v.add_child(sum); v.add_child(from); for l: Label in [sum, from]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v = Kit.col(-3); v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(v); var sum := Kit.text("+" + Kit.cash(a.supplies), 30 if not Phone.on else 26, Pal.COIN, "bold"); sum.name = "Sum"; var from := Kit.text(w.gold, 14, Pal.MUTED); v.add_child(sum); v.add_child(from); for l: Label in [sum, from]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if a.hours > game.rules.full_hours + 0.1: body.add_child(Kit.text(w.slow % Perks.about(game.rules.full_hours * 3600.0), 14, Pal.FAINT))
 	var parts := Parts.new(game, p, wide); body.add_child(parts); body.add_child(Kit.gap(0, 12 if not low else 8))
 	var b := Kit.button(Hud.words.away.next, "go", 17); b.name = "Return"; b.custom_minimum_size.y = 46; b.pressed.connect(func() -> void: p.shut(); p.wants.emit("return", "")); body.add_child(b); p.live.append(parts.refresh)
@@ -30,7 +30,7 @@ static func _build_tall(game: Game, p: Panels, a: Dictionary, wide: float, win_y
 		var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", Kit.flat(Pal.DEEP, 6, Pal.LINE, 1, 1)); frame.add_child(PageBits.Homecoming.new(game, Vector2(wide - 2.0, 110))); body.add_child(frame)
 	var top := Kit.col(0); top.add_child(Kit.text(game.content.ui.away_title, 24, Pal.CREAM, "serif")); top.add_child(Kit.text(Hud.words.away.sub % Perks.about(a.hours * 3600.0), 14, Pal.MUTED)); body.add_child(top)
 	var gold_row := Kit.row(8); var from := Kit.text(w.gold, 14, Pal.MUTED); from.size_flags_vertical = Control.SIZE_SHRINK_CENTER; gold_row.add_child(from); gold_row.add_child(Kit.push())
-	var sum := Kit.text("+" + Kit.cash(a.supplies), 24, Pal.EMBER, "bold"); sum.name = "Sum"; gold_row.add_child(sum)
+	var sum := Kit.text("+" + Kit.cash(a.supplies), 24, Pal.COIN, "bold"); sum.name = "Sum"; gold_row.add_child(sum)
 	body.add_child(PageBits.box(gold_row, 14, 10))
 	if a.hours > game.rules.full_hours + 0.1: body.add_child(Kit.wrap(w.slow % Perks.about(game.rules.full_hours * 3600.0), 14, Pal.FAINT))
 	var parts := Parts.new(game, p, wide); body.add_child(parts)
@@ -79,7 +79,7 @@ class Parts extends VBoxContainer:
 		var v := Kit.col(5); var top := Kit.row(8); v.add_child(top); top.add_child(Kit.text(title, 17, Pal.CREAM, "serif"))
 		if line != "" and not Phone.tall_: var l := Kit.text(line, 14, Pal.FAINT); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; top.add_child(GuildBits.wide(RaidBits.short(l)))
 		for q: Array in rows:
-			var h := Kit.row(9); h.add_child(PageBits.Medal.new(q[0], 26.0)); var l := RaidBits.short(Kit.text(q[1], 15)); l.tooltip_text = q[1]; l.mouse_filter = MOUSE_FILTER_PASS; h.add_child(GuildBits.wide(GuildBits.middle(l))); if q[2] != "": h.add_child(GuildBits.middle(Kit.text(q[2], 15, Pal.EMBER, "bold")))
+			var h := Kit.row(9); h.add_child(PageBits.Medal.new(q[0], 26.0)); var l := RaidBits.short(Kit.text(q[1], 15)); l.tooltip_text = q[1]; l.mouse_filter = MOUSE_FILTER_PASS; h.add_child(GuildBits.wide(GuildBits.middle(l))); if q[2] != "": h.add_child(GuildBits.middle(Kit.text(q[2], 15, Pal.COIN, "bold")))
 			v.add_child(h)
 		if line != "" and Phone.tall_: v.add_child(Kit.wrap(line, 14, Pal.FAINT))
 		var b := PageBits.box(v, 14, 9 if not Phone.on else 7); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.size_flags_stretch_ratio = 1.0; b.custom_minimum_size.x = 0.0 if Phone.tall_ else floorf((wide - 12.0) / 2.0); return b

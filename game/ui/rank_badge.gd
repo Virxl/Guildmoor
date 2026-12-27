@@ -5,7 +5,7 @@ class_name RankBadge extends Control
 const INK := Color("0b1022")
 ## Metal lit, metal, metal in shadow, field lit, field in shadow, sign.
 const LOOKS := [
-	["8b98ba", "6a789c", "4d5a7d", "232d4a", "1c2540", "46557d"],
+	["a89ea1", "82777b", "5f5559", "2f282b", "231d20", "5a4e52"],
 	["ffc08c", "d0834c", "8a4a26", "8f4f2b", "6b3519", "ffd3a6"],
 	["ffffff", "c3cde0", "7a87a6", "6d7da2", "4f5d82", "ffffff"],
 	["fff3b0", "f6c044", "b0741c", "b4701c", "875012", "fff0a8"],

@@ -224,7 +224,7 @@ class Head extends PanelContainer:
 ## Lies over the header for a moment when the guild has a new level.
 class Up extends PanelContainer:
 	var a: Label; var b: Label; var way: Tween
-	func _init() -> void: visible = false; mouse_filter = MOUSE_FILTER_IGNORE; var s := Kit.Plate.new(); s.shade = 0; s.radius = 7; s.bg = Color("2a427f"); s.frame = GuildBits.YOU; s.up = Color(1.0, 0.92, 0.7, 0.22); s.pad(14, 4); add_theme_stylebox_override("panel", s); a = PageBits.centred(Kit.text("", 28, GuildBits.YOU, "serif")); b = PageBits.centred(RaidBits.short(Kit.text("", 16, Pal.CREAM, "bold"))); var v := Kit.col(-2); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(a); v.add_child(b); v.mouse_filter = MOUSE_FILTER_IGNORE; add_child(v)
+	func _init() -> void: visible = false; mouse_filter = MOUSE_FILTER_IGNORE; var s := Kit.Plate.new(); s.shade = 0; s.radius = 7; s.bg = Color("473c3e"); s.frame = GuildBits.YOU; s.up = Color(1.0, 0.92, 0.7, 0.22); s.pad(14, 4); add_theme_stylebox_override("panel", s); a = PageBits.centred(Kit.text("", 28, GuildBits.YOU, "serif")); b = PageBits.centred(RaidBits.short(Kit.text("", 16, Pal.CREAM, "bold"))); var v := Kit.col(-2); v.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(a); v.add_child(b); v.mouse_filter = MOUSE_FILTER_IGNORE; add_child(v)
 	func say(s: String, line: String, motion: bool) -> void:
 		a.text = s; b.text = line; visible = true; modulate.a = 1.0; if way: way.kill()
 		way = create_tween(); if motion: modulate.a = 0.0; way.tween_property(self, "modulate:a", 1.0, 0.15)

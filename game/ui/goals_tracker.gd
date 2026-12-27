@@ -51,7 +51,7 @@ func tick() -> void:
 	on = next; many = done.size() if done.size() >= int(goals.num.together) else 0
 	if on.done and not lit: glow = 0.0
 	if on.done and not lit and t - _rang > 20.0: _rang = t; main.sound.say("goal")
-	lit = on.done; share = on.share
+	lit = on.done; share = on.share; if Phone.on: visible = lit        # on a phone only what can be collected
 	a = says(on) if many == 0 else goals.ui.done_many % many; if Phone.on: a = Kit.cut(a, WIDE - 24.0)
 	var pay: String = goals.reward_text(goals.reward(on.t) if many == 0 else goals.all_pay(done)); b = goals.progress(on) if not lit else goals.ui.collect_what % pay
 	if many > 0: b = goals.ui.collect_all
@@ -81,4 +81,4 @@ func _draw() -> void:
 		draw_string(Kit.sans(), Vector2(x, 23), a, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Pal.CREAM, e)); draw_string(Kit.sans(true), Vector2(x, 43), b, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("ffd67a", e)); return
 	draw_style_box(Kit.over_town(over), r)
 	draw_string(Kit.sans(), Vector2(x, 23), a, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Pal.CREAM, e)); var w := _wide(b, false, 14); draw_string(Kit.sans(), Vector2(size.x - 13 - w, 43), b, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Pal.MUTED, e))
-	var long := size.x - 26.0 - w - 12.0; PageBits.bar(self, Rect2(13, 35, long, 7), share * e, Color("6f9be0"))
+	var long := size.x - 26.0 - w - 12.0; PageBits.bar(self, Rect2(13, 35, long, 7), share * e, Color("bf3840"))

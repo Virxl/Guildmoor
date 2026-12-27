@@ -34,7 +34,7 @@ func come(k: String, i: int, from: float, fresh: bool, moving: bool, load_ := 1)
 	if k == "grinder": wheel = Station.Wheel.new().make(9.5, 0, Color("bfb4ae")); wheel.position = Vector2(2, -23); add_child(wheel)
 	if k == "soup": add_child(Pal.plume(Vector2(-8, -22), 30, 40))
 	if k not in ["planks"]:
-		who = Person.new().setup("", Pal.CLOAKS[(i * 5 + 2) % 12], Pal.EMBER, i, _look(k, i)); who.scale = Vector2.ONE * 1.5 / scale.x; who.position = Vector2({cart = 5, wheel = -33, grinder = -21, soup = 20, trader = 26, loan = 31}[k], -13 if k == "cart" else 1); if k == "grinder": who.speed = 0.0
+		who = Person.new().setup("", Pal.CLOAKS[(i * 5 + 2) % 12], Pal.FIRE, i, _look(k, i)); who.scale = Vector2.ONE * 1.5 / scale.x; who.position = Vector2({cart = 5, wheel = -33, grinder = -21, soup = 20, trader = 26, loan = 31}[k], -13 if k == "cart" else 1); if k == "grinder": who.speed = 0.0
 		add_child(who); if k in ["cart", "wheel"]: move_child(who, 1)        # the driver sits in the wagon, or pushes it from behind
 	if fresh and moving and k in ["cart", "wheel", "grinder", "trader", "loan"]: 
 		state = "in"; position.x = from - 60.0; _walk()

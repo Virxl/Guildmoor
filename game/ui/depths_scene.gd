@@ -40,7 +40,7 @@ func fight(guardian: bool) -> void:
 func _draw() -> void:
 	var w := size.x; var h := size.y; var g := h * 0.86; var r := Rect2(Vector2.ZERO, size); draw_rect(r, wall)
 	if kind == "dark":
-		draw_rect(r, Color("12162a")); draw_string(Kit.serif(), Vector2(0, h * 0.62), "?", HORIZONTAL_ALIGNMENT_CENTER, w, int(h * 0.42), Color("404760")); return
+		draw_rect(r, Color("151214")); draw_string(Kit.serif(), Vector2(0, h * 0.62), "?", HORIZONTAL_ALIGNMENT_CENTER, w, int(h * 0.42), Color("5a5054")); return
 	_wall(w, g); draw_rect(Rect2(0, g, w, h - g), stone.darkened(0.25)); draw_line(Vector2(0, g), Vector2(w, g), stone, 2.0); _place(w, h, g)
 	var m := Vector2(w / 2.0, g); var k := h / 100.0
 	match kind:

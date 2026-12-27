@@ -25,7 +25,6 @@ func setup(p: GuildPage, z: Vector2) -> void:
 
 func _upright(p: GuildPage, z: Vector2) -> void:
 	var v := Kit.col(9); add_child(GuildBits.scroll(p.panels, v)); p.head.reparent(v, false)
-	raid = RaidBlock.new(p, Vector2(z.x - 20, 208)); v.add_child(raid)
 	patrol = Patrol.new(p, true); v.add_child(patrol)
 	var h := Kit.row(8); h.tooltip_text = u.goal_tip; v.add_child(h); h.add_child(Kit.text(u.tasks, Kit.HEAD, Pal.CREAM, "serif")); h.add_child(Kit.push()); p.coins(h)
 	more = Kit.button("", "pay", 15); more.custom_minimum_size.y = 52; more.pressed.connect(collect); v.add_child(more)
@@ -39,7 +38,8 @@ func collect() -> void:
 	page.panels.wants.emit("guild_collect", null); page.refresh()
 	if Phone.tall_: Phone.buzz("good")
 func refresh(first := false) -> void:
-	raid.refresh(first); notice.refresh(); chest.refresh(first); log_.refresh(first); var shown := 0
+	if raid: raid.refresh(first)        # on a phone the raid is only on its own tab
+	notice.refresh(); chest.refresh(first); log_.refresh(first); var shown := 0
 	patrol.refresh(first); help.refresh(first); if patrol.pays.visible: shown += page.guild.waiting.filter(func(m: Dictionary) -> bool: return m.kind == "patrol").size()
 	for c in cards: c.refresh(first); shown += int(c.pays.visible)
 	var n := page.guild.waiting.size() - shown; more.visible = n > 0
@@ -77,7 +77,7 @@ class RaidBlock extends Control:
 		var rim := Control.new(); rim.set_anchors_preset(PRESET_FULL_RECT); rim.mouse_filter = MOUSE_FILTER_IGNORE; add_child(rim); rim.draw.connect(_rim.bind(rim)); move_child(rim, 1)
 	## Dark towards the edges, so that the light falls on the boss.
 	func _rim(rim: Control) -> void:
-		var z := rim.size; var e := Color(0.02, 0.03, 0.09, 0.62); var n := Color(e, 0.0)
+		var z := rim.size; var e := Color(0.022, 0.008, 0.009, 0.62); var n := Color(e, 0.0)
 		for q: Array in [[Vector2(0, z.y), z, z - Vector2(0, 74), Vector2(0, z.y - 74)], [Vector2(z.x, 0), z, z - Vector2(110, 0), Vector2(z.x - 110, 0)], [Vector2.ZERO, Vector2(z.x, 0), Vector2(z.x, 44), Vector2(0, 44)]]: rim.draw_polygon(PackedVector2Array(q), PackedColorArray([e, e, n, n]))
 		var s := Kit.flat(Color(0, 0, 0, 0), 8, Pal.GOLD); s.draw_center = false; rim.draw_style_box(s, Rect2(Vector2.ZERO, z))
 	func refresh(first := false) -> void:
@@ -258,7 +258,7 @@ class Box extends Control:
 	func _init() -> void: custom_minimum_size = Vector2(88, 0); mouse_filter = MOUSE_FILTER_IGNORE; clip_contents = true; resized.connect(queue_redraw)
 	func put(d: bool, e: bool) -> void: if d != due or e != empty: due = d; empty = e; queue_redraw()
 	func _draw() -> void:
-		draw_style_box(Kit.level("inset"), Rect2(Vector2.ZERO, size)); var m := size / 2 + Vector2(0, 4); var c := Color.WHITE if due else Color(0.80, 0.84, 0.96)
+		draw_style_box(Kit.level("inset"), Rect2(Vector2.ZERO, size)); var m := size / 2 + Vector2(0, 4); var c := Color.WHITE if due else Color(1.0, 0.84, 0.84)
 		if due: PrestigePage.rays(self, m, minf(size.x, size.y) * 0.62, 0.12, 0.26)
 		draw_texture_rect(Pal.glow_tex(), Rect2(m + Vector2(-40, 14), Vector2(80, 20)), false, Color(0, 0, 0.03, 0.9)); var wood := Color("9c5f2e") * c; var dark := Color("5c3318") * c; var gold := Color("f0bf55") * c; var k := m + Vector2(-30, -26)
 		draw_style_box(Kit.flat(wood.darkened(0.12), 3, dark), Rect2(k + Vector2(0, 20), Vector2(60, 28)))
@@ -286,6 +286,6 @@ class Road extends Control:
 	func _draw() -> void:
 		var last := float(GuildState.num.chest[-1].need); var y := 11.0; PageBits.bar(self, Rect2(0, y - 4, size.x, 8), (minf(n, last) / last) * (size.x - 10.0) / size.x if n < last else 1.0, GuildBits.YOU)
 		for k in GuildState.num.chest.size():
-			var m := Vector2(_at(k), y); var full: bool = k < got; var wait: bool = full and k >= got - due; var c := Pal.EMBER if wait else Pal.GOOD if full else Color("7f8cb4"); draw_circle(m, 9.0, Pal.INK, true, -1, true); draw_circle(m, 7.5, c if full else Pal.CARD, true, -1, true); draw_arc(m, 7.5, 0, TAU, 28, c, 1.6, true)
+			var m := Vector2(_at(k), y); var full: bool = k < got; var wait: bool = full and k >= got - due; var c := Pal.EMBER if wait else Pal.GOOD if full else Color("b4a7a8"); draw_circle(m, 9.0, Pal.INK, true, -1, true); draw_circle(m, 7.5, c if full else Pal.CARD, true, -1, true); draw_arc(m, 7.5, 0, TAU, 28, c, 1.6, true)
 			if full: draw_polyline(PackedVector2Array([m + Vector2(-3.4, 0.2), m + Vector2(-0.8, 2.8), m + Vector2(3.8, -2.8)]), Pal.INK, 1.8, true)
 			var t := str(int(GuildState.num.chest[k].need)); draw_string(Kit.sans(true), Vector2(m.x - 20, 34), t, HORIZONTAL_ALIGNMENT_CENTER, 40, 14, c if full else Pal.MUTED)

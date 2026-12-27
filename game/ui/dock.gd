@@ -35,8 +35,8 @@ func any() -> bool: return items.values().any(func(b: Item) -> bool: return b.vi
 
 
 func _draw() -> void:
-	if Phone.tall_: draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([Color("1d284c"), Color("1d284c"), Color("0c1224"), Color("0c1224")])); draw_rect(Rect2(0, 0, size.x, 1), Color(Pal.GOLD, 0.65)); return
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([Color("1b2546"), Color("1b2546"), Color("0e1529"), Color("0e1529")])); draw_rect(Rect2(size.x - 1, 0, 1, size.y), Color(Pal.GOLD, 0.65))
+	if Phone.tall_: draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([Color("241f20"), Color("241f20"), Color("0f0d0d"), Color("0f0d0d")])); draw_rect(Rect2(0, 0, size.x, 1), Color(Pal.GOLD, 0.65)); return
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([Color("211c1d"), Color("211c1d"), Color("110f0f"), Color("110f0f")])); draw_rect(Rect2(size.x - 1, 0, 1, size.y), Color(Pal.GOLD, 0.65))
 
 
 ## One page: its picture, its name, and how things stand there: a few letters, or a dot when something can be done.
@@ -57,20 +57,20 @@ class Item extends Button:
 		if Phone.tall_: _low(); return
 		var over := is_hovered(); icon_.main = on or over or fresh > 0.0; icon_.hue = Pal.area(kind).lerp(Pal.CREAM, 0.30) if on else Color("ffe2a0") if fresh > 0.0 else Color(0, 0, 0, 0); icon_.queue_redraw(); var r := Rect2(6, 3, size.x - 12, size.y - 6)
 		if fresh > 0.0 and not on:        # new: a gold frame with light inside, which comes and goes slowly
-			var u := 0.5 + 0.5 * sin(fresh * 4.0) if dock.motion else 1.0; var s := Kit.level("raised"); s.radius = 9; s.shade = 0; s.thick = 2; s.bg = Pal.HOVER; s.frame = Pal.GOLD.lerp(Color("ffe6a4"), u); s.up = Color(1.0, 0.84, 0.45, 0.20 + 0.20 * u); draw_style_box(s, r)
+			var u := 0.5 + 0.5 * sin(fresh * 4.0) if dock.motion else 1.0; var s := Kit.level("raised"); s.radius = 9; s.shade = 0; s.thick = 2; s.bg = Pal.HOVER; s.frame = Pal.GOLD.lerp(Color("ffe6a4"), u); s.up = Color(1.0, 0.36, 0.36, 0.20 + 0.20 * u); draw_style_box(s, r)
 		if on: var s := Kit.level("raised"); s.radius = 9; s.shade = 0; s.frame = Color(Pal.GOLD, 0.65); s.bg = Pal.HOVER.lerp(Pal.area(kind), 0.10); draw_style_box(s, r)
 		elif over: draw_style_box(Kit.flat(Color(Pal.HOVER, 0.55), 9), r)
-		if on: draw_style_box(Kit.flat(Pal.EMBER, 1), Rect2(1, 14, 3, size.y - 28))
+		if on: draw_style_box(Kit.flat(Color("e8383f"), 1), Rect2(1, 14, 3, size.y - 28))
 		draw_string(Kit.sans(true), Vector2(0, size.y - 11), word, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Pal.CREAM if on or over or fresh > 0.0 else Pal.MUTED)
 		if status != "":
-			var tw := Kit.sans(true).get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; var b := Rect2(size.x - tw - 15, 1, tw + 12, 19); draw_style_box(Kit.flat(Pal.EMBER if lit else Pal.DEEP, 9, Pal.ON_2 if lit else Pal.LINE), b); draw_string(Kit.sans(true), Vector2(b.position.x + 6, 16), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.ON if lit else Pal.CREAM)
-		elif mark: draw_circle(Vector2(size.x - 14, 12), 6.5, Pal.INK, true, -1, true); draw_circle(Vector2(size.x - 14, 12), 5.0, Pal.EMBER, true, -1, true)
+			var tw := Kit.sans(true).get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; var b := Rect2(size.x - tw - 15, 1, tw + 12, 19); draw_style_box(Kit.flat(Pal.RED if lit else Pal.DEEP, 9, Pal.ON_2 if lit else Pal.LINE), b); draw_string(Kit.sans(true), Vector2(b.position.x + 6, 16), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.ON if lit else Pal.CREAM)
+		elif mark: draw_circle(Vector2(size.x - 14, 12), 6.5, Pal.INK, true, -1, true); draw_circle(Vector2(size.x - 14, 12), 5.0, Color("e8383f"), true, -1, true)
 	## A tab at the foot of a phone: the picture, the name under it, and what waits at its shoulder.
 	func _low() -> void:
 		var hot := on or fresh > 0.0 or button_pressed; icon_.main = hot; icon_.hue = Pal.area(kind).lerp(Pal.CREAM, 0.30) if on else Color("ffe2a0") if fresh > 0.0 else Color(0, 0, 0, 0); icon_.queue_redraw(); var m := size.x / 2
-		if on: draw_style_box(Kit.flat(Color(Pal.area(kind), 0.22), 15), Rect2(m - 29, 5, 58, 32)); draw_style_box(Kit.flat(Pal.EMBER, 1), Rect2(m - 18, 0, 36, 3))
-		elif fresh > 0.0: var u := 0.5 + 0.5 * sin(fresh * 4.0) if dock.motion else 1.0; draw_style_box(Kit.flat(Color(1.0, 0.84, 0.45, 0.10 + 0.14 * u), 15, Pal.GOLD.lerp(Color("ffe6a4"), u)), Rect2(m - 29, 5, 58, 32))
+		if on: draw_style_box(Kit.flat(Color(Pal.area(kind), 0.22), 15), Rect2(m - 29, 5, 58, 32)); draw_style_box(Kit.flat(Color("e8383f"), 1), Rect2(m - 18, 0, 36, 3))
+		elif fresh > 0.0: var u := 0.5 + 0.5 * sin(fresh * 4.0) if dock.motion else 1.0; draw_style_box(Kit.flat(Color(1.0, 0.36, 0.36, 0.10 + 0.14 * u), 15, Pal.GOLD.lerp(Color("ffe6a4"), u)), Rect2(m - 29, 5, 58, 32))
 		draw_string(Kit.sans(true), Vector2(0, size.y - 8), Hud.words.phone.tabs.get(kind, word), HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, Pal.CREAM if hot else Pal.MUTED)
 		if status != "":
-			var tw := Kit.sans(true).get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; var b := Rect2(minf(m + 9.0, size.x - tw - 12.0), 2, maxf(19.0, tw + 11.0), 19); draw_style_box(Kit.flat(Pal.EMBER if lit else Pal.DEEP, 9, Pal.ON_2 if lit else Pal.LINE), b); draw_string(Kit.sans(true), Vector2(b.position.x, 17), status, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 14, Pal.ON if lit else Pal.CREAM)
-		elif mark: draw_circle(Vector2(m + 20, 9), 6.5, Pal.INK, true, -1, true); draw_circle(Vector2(m + 20, 9), 5.0, Pal.EMBER, true, -1, true)
+			var tw := Kit.sans(true).get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; var b := Rect2(minf(m + 9.0, size.x - tw - 12.0), 2, maxf(19.0, tw + 11.0), 19); draw_style_box(Kit.flat(Pal.RED if lit else Pal.DEEP, 9, Pal.ON_2 if lit else Pal.LINE), b); draw_string(Kit.sans(true), Vector2(b.position.x, 17), status, HORIZONTAL_ALIGNMENT_CENTER, b.size.x, 14, Pal.ON if lit else Pal.CREAM)
+		elif mark: draw_circle(Vector2(m + 20, 9), 6.5, Pal.INK, true, -1, true); draw_circle(Vector2(m + 20, 9), 5.0, Color("e8383f"), true, -1, true)

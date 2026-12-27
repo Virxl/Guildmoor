@@ -88,14 +88,14 @@ class Steps extends Control:
 		return x
 	func _draw() -> void:
 		for i in 3:
-			var x := _wide(i); var m := Vector2(x + 12, 14); var now := i == at; var done := i < at; var c := Pal.GOOD if done else Pal.EMBER if now else Color("66739f"); draw_circle(m, 11.0, c if now else Pal.DEEP, true, -1, true); draw_arc(m, 11.0, 0, TAU, 36, c, 1.6, true)
+			var x := _wide(i); var m := Vector2(x + 12, 14); var now := i == at; var done := i < at; var c := Pal.GOOD if done else Pal.EMBER if now else Color("7a6e72"); draw_circle(m, 11.0, c if now else Pal.DEEP, true, -1, true); draw_arc(m, 11.0, 0, TAU, 36, c, 1.6, true)
 			if done: draw_polyline(PackedVector2Array([m + Vector2(-5, 0), m + Vector2(-1.2, 4), m + Vector2(5.4, -4)]), c, 2.2, true)
 			elif i == 2: Kit.coin(self, m, 6.5, 1.0 if now else 0.7)
 			else: draw_string(Kit.sans(true), Vector2(m.x - 11, 19.5), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 22, 15, Pal.ON if now else Pal.MUTED)
 			if Phone.tall_:
 				if i < 2: draw_line(m + Vector2(11, 0), m + Vector2(23, 0), c, 1.6)
 				continue
-			draw_string(Kit.sans(true), Vector2(x + 30, 19.5), _word(i), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Pal.CREAM if now else Pal.GOOD if done else Pal.MUTED); if i < 2: var e := _wide(i + 1); draw_line(Vector2(e - 29, 14), Vector2(e - 8, 14), Color(Pal.GOOD if done else Color("66739f"), 0.8), 1.6, true)
+			draw_string(Kit.sans(true), Vector2(x + 30, 19.5), _word(i), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Pal.CREAM if now else Pal.GOOD if done else Pal.MUTED); if i < 2: var e := _wide(i + 1); draw_line(Vector2(e - 29, 14), Vector2(e - 8, 14), Color(Pal.GOOD if done else Color("bf3840"), 0.8), 1.6, true)
 
 
 ## Ends the raid, but only when you say so twice.

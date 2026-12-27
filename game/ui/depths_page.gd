@@ -5,7 +5,7 @@ const Depths = preload("res://play/depths.gd")
 const Scene = preload("res://ui/depths_scene.gd")
 const ROSE := Color("ff8289")
 const WATER := Color("81e9e0")
-const STONE := Color("404760")
+const STONE := Color("312d2e")
 const WEAK: Array[Color] = [Color("ffae8c"), Color("c8adff"), Color("8fdafa")]
 const TABS: Array[String] = ["climb", "challenges", "upgrades", "journal"]
 const DRAWN := {rest = "spring", trader = "trader", vault = "vault", shaft = "shaft", supply = "supply"}
@@ -284,12 +284,12 @@ class Relic extends BaseButton:
 	var kind := ""; var known := true
 	func _init(id_: String, on: bool) -> void: kind = id_; known = on; focus_mode = FOCUS_NONE; mouse_filter = MOUSE_FILTER_IGNORE; size_flags_vertical = SIZE_SHRINK_CENTER; Kit.give(self)
 	func _draw() -> void:
-		var m := size / 2.0; var r := minf(size.x, size.y) / 2.0; var k := r / 24.0; draw_circle(m, r, Color("0f1428"), true, -1, true); draw_arc(m, r - 1.0, 0, TAU, 40, Pal.GOLD if known else STONE, 1.6, true)
+		var m := size / 2.0; var r := minf(size.x, size.y) / 2.0; var k := r / 24.0; draw_circle(m, r, Color("110e0f"), true, -1, true); draw_arc(m, r - 1.0, 0, TAU, 40, Pal.GOLD if known else STONE, 1.6, true)
 		if not known: draw_string(Kit.sans(true), m + Vector2(-r, 6), "?", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 18, STONE); return
 		var p := func(a: Array) -> PackedVector2Array:
 			var v := PackedVector2Array(); for i in range(0, a.size(), 2): v.append(m + Vector2(a[i], a[i + 1]) * k)
 			return v
-		var gold := Pal.GOLD_L; var iron := Color("b9c2d6"); var dark := Color("59637a"); var wood := Color("a9764a")
+		var gold := Pal.GOLD_L; var iron := Color("d6cfd0"); var dark := Color("433f40"); var wood := Color("a9764a")
 		match kind:
 			"sun":
 				for i in 8:
@@ -323,4 +323,4 @@ class Relic extends BaseButton:
 					var v := PackedVector2Array(); for i in 32: var t := i * TAU / 32; v.append(m + (q[0] + Vector2(16 * pow(sin(t), 3), -13 * cos(t) + 5 * cos(2 * t) + 2 * cos(3 * t) + cos(4 * t)) * 0.62) * k)
 					draw_colored_polygon(v, q[1])
 			"map": draw_colored_polygon(p.call([-13, -9, -4, -12, 5, -9, 13, -12, 13, 9, 5, 12, -4, 9, -13, 12]), Color("e6d3a5")); draw_line(m + Vector2(-4, -12) * k, m + Vector2(-4, 9) * k, Color("b39a66"), 1.4 * k); draw_line(m + Vector2(5, -9) * k, m + Vector2(5, 12) * k, Color("b39a66"), 1.4 * k); draw_polyline(p.call([-10, 5, -6, 0, 0, 3, 4, -3, 9, -5]), Color("a8452f"), 2 * k, true)
-			"crown": draw_colored_polygon(p.call([-13, 9, -14, -7, -7, 0, -2, -11, 1, -3, 4, 1, 6, -4, 10, 1, 13, -6, 12, 9]), gold); draw_line(m + Vector2(3, 9) * k, m + Vector2(6, 0) * k, Color("0f1428"), 1.6 * k, true)
+			"crown": draw_colored_polygon(p.call([-13, 9, -14, -7, -7, 0, -2, -11, 1, -3, 4, 1, 6, -4, 10, 1, 13, -6, 12, 9]), gold); draw_line(m + Vector2(3, 9) * k, m + Vector2(6, 0) * k, Color("110e0f"), 1.6 * k, true)

@@ -50,7 +50,7 @@ class Tap extends Button:
 class Close extends Button:
 	func _init() -> void: Hud._bare(self); focus_mode = FOCUS_NONE; size = Vector2(38, 38); tooltip_text = Hud.words.close
 	func _draw() -> void:
-		var m := size / 2; draw_circle(m, 18.0, Color("33457f") if is_hovered() else Color("1b2546"), true, -1, true); draw_arc(m, 17.0, 0, TAU, 44, Pal.GOLD, 1.6, true); for x: float in [-1.0, 1.0]: draw_line(m + Vector2(-5.5 * x, -5.5), m + Vector2(5.5 * x, 5.5), Pal.CREAM, 2.6, true)
+		var m := size / 2; draw_circle(m, 18.0, Color("473c3f") if is_hovered() else Color("211c1d"), true, -1, true); draw_arc(m, 17.0, 0, TAU, 44, Pal.GOLD, 1.6, true); for x: float in [-1.0, 1.0]: draw_line(m + Vector2(-5.5 * x, -5.5), m + Vector2(5.5 * x, 5.5), Pal.CREAM, 2.6, true)
 
 
 ## A pointing hand, as the mouse pointer shows it. About 16 high.
@@ -70,12 +70,12 @@ class Height extends Control:
 	func _process(d: float) -> void:
 		t += minf(d, 0.05); queue_redraw(); if t >= LONG: queue_free()
 	func _draw() -> void:
-		var u := clampf(t / 0.35, 0.0, 1.0); var on := u * clampf((LONG - t) / 0.6, 0.0, 1.0); var m := Vector2(size.x / 2, 74); draw_texture_rect(Pal.glow_tex(), Rect2(m - Vector2(size.x * 0.62, 150), Vector2(size.x * 1.24, 300)), false, Color(0.02, 0.03, 0.10, 0.95 * on)); draw_texture_rect(Pal.glow_tex(), Rect2(m - Vector2(size.x * 0.5, 105), Vector2(size.x, 210)), false, Color(0.02, 0.03, 0.10, 0.85 * on))
+		var u := clampf(t / 0.35, 0.0, 1.0); var on := u * clampf((LONG - t) / 0.6, 0.0, 1.0); var m := Vector2(size.x / 2, 74); draw_texture_rect(Pal.glow_tex(), Rect2(m - Vector2(size.x * 0.62, 150), Vector2(size.x * 1.24, 300)), false, Color(0.022, 0.008, 0.009, 0.95 * on)); draw_texture_rect(Pal.glow_tex(), Rect2(m - Vector2(size.x * 0.5, 105), Vector2(size.x, 210)), false, Color(0.022, 0.008, 0.009, 0.85 * on))
 		PrestigePage.rays(self, m, minf(size.x * 0.46, 230.0) * (0.5 + 0.5 * u), t * 0.25 if motion else 0.1, 0.26 * on)
 		var fs := 44; while fs > 24 and Kit.serif().get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 28.0: fs -= 1
 		var k := 0.6 + 0.4 * u + 0.16 * sin(u * PI) if motion else 1.0; draw_set_transform(m, 0.0, Vector2.ONE * k); var c := Color(Pal.GOLD_L, on)
-		draw_string_outline(Kit.serif(), Vector2(-size.x / 2, 12), a, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, 8, Color(0.03, 0.03, 0.08, 0.8 * on)); draw_string(Kit.serif(), Vector2(-size.x / 2, 12), a, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, c); draw_set_transform(Vector2.ZERO)
-		var v := on * clampf((t - 0.35) / 0.3, 0.0, 1.0); draw_string_outline(Kit.sans(true), Vector2(0, 118), b, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, 6, Color(0.03, 0.03, 0.08, 0.8 * v)); draw_string(Kit.sans(true), Vector2(0, 118), b, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(Pal.CREAM, v))
+		draw_string_outline(Kit.serif(), Vector2(-size.x / 2, 12), a, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, 8, Color(0.028, 0.012, 0.013, 0.8 * on)); draw_string(Kit.serif(), Vector2(-size.x / 2, 12), a, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, c); draw_set_transform(Vector2.ZERO)
+		var v := on * clampf((t - 0.35) / 0.3, 0.0, 1.0); draw_string_outline(Kit.sans(true), Vector2(0, 118), b, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, 6, Color(0.028, 0.012, 0.013, 0.8 * v)); draw_string(Kit.sans(true), Vector2(0, 118), b, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(Pal.CREAM, v))
 
 
 class Coins extends Control:
@@ -99,7 +99,7 @@ class Bar extends Control:
 	static var TALL := 48.0 if Phone.on else 56.0
 	const LOW := 56.0        # on a phone held upright: the gold with what comes in under it, and the picture without the name
 	var stack: Control; var upright := false
-	var game: Game; var cash := Kit.text("0", 36, Color("fff0c8"), "serif"); var rate := Kit.text("", 18, Pal.EMBER, "bold"); var purse := Kit.row(9); var who := Button.new(); var badge := PrestigePage.Mine.new(); var settings: Kit.Icon; var was := ""; var shut := false        # shut: the x of a page stands in the corner
+	var game: Game; var cash := Kit.text("0", 36, Color("fff0c8"), "serif"); var rate := Kit.text("", 18, Pal.COIN, "bold"); var purse := Kit.row(9); var who := Button.new(); var badge := PrestigePage.Mine.new(); var settings: Kit.Icon; var was := ""; var shut := false        # shut: the x of a page stands in the corner
 	signal go(k: String)        # the shop or the pass, one tap away from everywhere
 	var quick: Array[Market.Quick] = []
 	func setup(g: Game) -> void:
@@ -127,7 +127,7 @@ class Bar extends Control:
 		var room := left() - purse.position.x - 58.0; var s := Kit.cash(x); var f := Kit.sans(true); for w: String in ["+%s a second" % s, "+%s a second" % s.trim_suffix(" gold"), "+%s/s" % s.trim_suffix(" gold")]: rate.text = w; if f.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x <= room: break
 		var now := also != "" and int(Time.get_ticks_msec() / 3000) % 2 == 1; if now: rate.text = also        # what an event brings takes turns with it
 		if now and f.get_string_size(also, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > room: rate.text = also.get_slice(" ", also.get_slice_count(" ") - 2) + " " + also.get_slice(" ", also.get_slice_count(" ") - 1) if also.count(" ") > 2 else also
-		var c := Pal.GOOD if now else Pal.EMBER; if rate.get_theme_color("font_color") != c: rate.add_theme_color_override("font_color", c)
+		var c := Pal.GOOD if now else Pal.COIN; if rate.get_theme_color("font_color") != c: rate.add_theme_color_override("font_color", c)
 		var fs := 28; while fs > 18 and Kit.serif().get_string_size(cash.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room: fs -= 1
 		if fs != cash.get_theme_font_size("font_size"): cash.add_theme_font_size_override("font_size", fs)
 	## Where the free part ends upright: left of the buttons.
@@ -148,4 +148,4 @@ class Bar extends Control:
 		for l: Node in who.get_children().slice(1): (l as Label).clip_text = true; (l as Label).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; (l as Label).size = Vector2(minf(wide, 170.0) + 2.0, 22)
 		who.size = Vector2(66.0 + minf(wide, 170.0), 48); who.queue_redraw(); _fit()
 	func _draw() -> void:
-		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([Color("24315a"), Color("24315a"), Color("18213e"), Color("18213e")])); draw_rect(Rect2(0, size.y - 1, size.x, 1), Color(Pal.GOLD, 0.75))
+		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([Color("2d2628"), Color("2d2628"), Color("1c1819"), Color("1c1819")])); draw_rect(Rect2(0, size.y - 1, size.x, 1), Color(Pal.GOLD, 0.75))

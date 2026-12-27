@@ -88,5 +88,5 @@ class Piece extends Button:
 		var r := Rect2(Vector2.ZERO, size); var has: bool = key[1]; GearIcon.tile(self, r, item.id, not has, 2 if key[2] else 1, key[5]); if key[2] or is_hovered() or has_focus(true): var s := Kit.flat(Color(0, 0, 0, 0), 8, Pal.GOLD_L if key[2] else Pal.CREAM); s.draw_center = false; s.set_border_width_all(2); draw_style_box(s, r)
 		if key[5] > 0: GearPage.badge(self, "+%d" % key[5], Vector2(size.x - 2.0, size.y - 2.0), 14)
 		if not key[4]:        # a small lock
-			var m := Vector2(size.x - 12.0, size.y - 11.0); draw_circle(m, 10.0, Color("0d1427"), true, -1, true); draw_arc(m + Vector2(0, -2.0), 3.4, PI, TAU, 12, Pal.MUTED, 1.8, true); draw_rect(Rect2(m.x - 5.0, m.y - 2.0, 10.0, 7.0), Pal.MUTED)
-		if key[3]: draw_circle(Vector2(size.x - 4, 4), 6.5, Pal.INK, true, -1, true); draw_circle(Vector2(size.x - 4, 4), 5, Pal.EMBER, true, -1, true)
+			var m := Vector2(size.x - 12.0, size.y - 11.0); draw_circle(m, 10.0, Color("100e0e"), true, -1, true); draw_arc(m + Vector2(0, -2.0), 3.4, PI, TAU, 12, Pal.MUTED, 1.8, true); draw_rect(Rect2(m.x - 5.0, m.y - 2.0, 10.0, 7.0), Pal.MUTED)
+		if key[3]: draw_circle(Vector2(size.x - 4, 4), 6.5, Pal.INK, true, -1, true); draw_circle(Vector2(size.x - 4, 4), 5, Color("e8383f"), true, -1, true)

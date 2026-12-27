@@ -91,7 +91,7 @@ class Card extends PanelContainer:
 		w.add_child(PageBits.down()); bar = GuildBits.Shares.new(20.0 if not low else 18.0); w.add_child(bar)
 		share = Kit.row(6); share.custom_minimum_size.y = 24; w.add_child(share); you = GuildBits.told(share, GuildBits.YOU); share.add_child(Kit.gap(6)); they = Kit.row(6); share.add_child(they); others = GuildBits.told(they, GuildBits.THEY); w.add_child(Kit.gap(0, 5))
 		var tall := 48.0 if Phone.tall_ else 42.0 if Phone.on else 38.0 if big else 34.0 if not low else 32.0; give = Give.new(tall, u.donate); give.gave.connect(_give); w.add_child(give); full = PageBits.mark(u.full, true); full.custom_minimum_size.y = tall; w.add_child(full); PageBits.through(v); plate = Up.new(self, z); add_child(plate)
-	func _look() -> void: var s := PageBits.lit(1, 1, Pal.CARD.lerp(Color("4a5f9c"), glow * 0.6), Pal.LINE.lerp(Color("ffe2a0"), glow)); add_theme_stylebox_override("panel", s)
+	func _look() -> void: var s := PageBits.lit(1, 1, Pal.CARD.lerp(Color("5e5255"), glow * 0.6), Pal.LINE.lerp(Color("ffe2a0"), glow)); add_theme_stylebox_override("panel", s)
 	func _give() -> void: if not tab.donate(k): give.held = -1.0
 	func refresh(first := false) -> void:
 		var g := hall.state(); var top := hall.full(k)
@@ -127,5 +127,5 @@ class Up extends Control:
 		way.tween_callback(hide)
 	func _process(d: float) -> void: if visible and card.motion(): turn += d * 0.25; queue_redraw()
 	func _draw() -> void:
-		var z := Vector2(size.x, size.y - foot - top); draw_set_transform(Vector2(0, top)); draw_style_box(Kit.flat(Color("223a78"), 6, GuildBits.YOU), Rect2(Vector2.ZERO, z)); var m := z * Vector2(0.5, 0.42); var far := z.length()
+		var z := Vector2(size.x, size.y - foot - top); draw_set_transform(Vector2(0, top)); draw_style_box(Kit.flat(Color("423739"), 6, GuildBits.YOU), Rect2(Vector2.ZERO, z)); var m := z * Vector2(0.5, 0.42); var far := z.length()
 		for i in 12: var q := turn + i * TAU / 12.0; var p := Geometry2D.intersect_polygons(PackedVector2Array([m, m + Vector2.from_angle(q) * far, m + Vector2.from_angle(q + 0.24) * far]), PackedVector2Array([Vector2(2, 2), Vector2(z.x - 2, 2), z - Vector2(2, 2), Vector2(2, z.y - 2)])); if not p.is_empty(): draw_colored_polygon(p[0], Color(1.0, 0.9, 0.6, 0.07))

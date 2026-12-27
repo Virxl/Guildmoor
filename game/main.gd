@@ -424,13 +424,13 @@ func _region() -> void:
 	if get_window().mouse_passthrough_polygon != p: get_window().mouse_passthrough_polygon = p
 
 
-func _shadowed(l: Label, a := 0.6, r := 5) -> Label: l.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.06, a)); l.add_theme_constant_override("shadow_offset_x", 0); l.add_theme_constant_override("shadow_offset_y", 1); l.add_theme_constant_override("shadow_outline_size", r); return l
+func _shadowed(l: Label, a := 0.6, r := 5) -> Label: l.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, a)); l.add_theme_constant_override("shadow_offset_x", 0); l.add_theme_constant_override("shadow_offset_y", 1); l.add_theme_constant_override("shadow_outline_size", r); return l
 
 
 ## A soft darkness behind words that lie on the picture. Drawn under the letters.
 func _veil(on: Control, where: Callable) -> void:
 	var v := Control.new(); v.show_behind_parent = true; v.top_level = false; v.mouse_filter = MOUSE_FILTER_IGNORE; on.add_child(v, false, Node.INTERNAL_MODE_BACK); on.draw.connect(v.queue_redraw)
-	v.draw.connect(func() -> void: v.draw_texture_rect(Pal.glow_tex(), where.call(), false, Color(0.03, 0.05, 0.12, 0.80)))
+	v.draw.connect(func() -> void: v.draw_texture_rect(Pal.glow_tex(), where.call(), false, Color(0.028, 0.012, 0.013, 0.80)))
 
 
 ## A dark board behind a line of words that lies on a bright sky, as wide as the words.
@@ -457,13 +457,13 @@ func _build_window() -> void:
 		else: game.put_off("guild")
 		_goals()); act.add_child(plaque); shifts = Hud.Job.new(); shifts.pressed.connect(func() -> void: _do("shifts", null)); act.add_child(shifts); tracker = GoalsTracker.new(); tracker.setup(self)
 	fest = FestivalSign.new(); fest.setup(self)
-	side = Panels.new(); side.slim = true; hud.add_child(side); side.setup(game); side.wants.connect(_do); dim = ColorRect.new(); dim.color = Color(0.02, 0.03, 0.08, 0.55); dim.visible = false; dim.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _close_page()); hud.add_child(dim)
+	side = Panels.new(); side.slim = true; hud.add_child(side); side.setup(game); side.wants.connect(_do); dim = ColorRect.new(); dim.color = Color(0.022, 0.008, 0.009, 0.55); dim.visible = false; dim.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _close_page()); hud.add_child(dim)
 	panels = Panels.new(); hud.add_child(panels); panels.setup(game); panels.wants.connect(_do); opener = "yard"; closer = Hud.Close.new(); closer.visible = false; closer.pressed.connect(_close_page); hud.add_child(closer)
 	dock = Dock.new(); dock.visible = false; hud.add_child(dock); dock.setup(game.settings.motion); dock.chosen.connect(_toggle); icons = dock.items.duplicate()
 	top = Hud.Bar.new(); hud.add_child(top); top.setup(game); purse = top.purse; supplies = top.cash; rate = top.rate; icons.settings = top.settings; top.settings.pressed.connect(func() -> void: _toggle("settings")); top.who.pressed.connect(func() -> void: panels.open("class")); top.go.connect(func(k: String) -> void: Phone.buzz("tap"); sound.say("page"); panels.open(k)); top.badge.pressed.connect(func() -> void: panels.open("rebuild"));
 	toasts = Toasts.new(); toasts.chosen.connect(_go); hud.add_child(toasts);
 	tag = PanelContainer.new(); tag.add_theme_stylebox_override("panel", Kit.flat(Color(Pal.PANEL, 0.95), 3, Pal.GOLD_D, 10, 4)); tag_text = Kit.text("", 14); tag.add_child(tag_text); tag.visible = false; tag.mouse_filter = MOUSE_FILTER_IGNORE; add_child(tag)
-	visits = Visits.new(); add_child(visits); visits.setup(self); shade = ColorRect.new(); shade.color = Color(0.02, 0.03, 0.08, 0.66); shade.visible = false; shade.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and pop.kind != "lit": pop.shut()); add_child(shade)
+	visits = Visits.new(); add_child(visits); visits.setup(self); shade = ColorRect.new(); shade.color = Color(0.022, 0.008, 0.009, 0.66); shade.visible = false; shade.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and pop.kind != "lit": pop.shut()); add_child(shade)
 	pop = Panels.new(); add_child(pop); pop.setup(game); pop.wants.connect(_do); pop.back = panels; Fingers.begin(self); panels.pop = pop; side.pop = pop; coins = Hud.Coins.new(); add_child(coins); flock = Big.Flock.new(); add_child(flock); more = Big.Next.new(); more.pressed.connect(func() -> void: _do("click_up", [more.id_, more.many])); act.add_child(more); struck.connect(_recoil)
 
 
@@ -476,7 +476,7 @@ func _unlock() -> void:
 	if dock.visible != dock.any() or side.visible != (_side_on() and opener == "yard"): dock.visible = dock.any(); _layout(true)
 	if next_action != "" or (game.goal_now().is_empty() and done_step.is_empty()): plaque.visible = next_action != ""
 	elif not (Phone.on and not (game.feature("goals") as Goals).hints): plaque.visible = true
-	if arrived and not shifts.visible and dock.settled and game.shifts_worked == 0 and "quest" in game.met: note("jobs", Hud.words.toast.new % Hud.words.jobs.get_slice(" ", 0), Hud.words.toast.about.quests, "", 9.0)
+	if arrived and not quests_told and not shifts.visible and dock.settled and game.shifts_worked == 0 and "quest" in game.met: note("jobs", Hud.words.toast.new % Hud.words.jobs.get_slice(" ", 0), Hud.words.toast.about.quests, "", 9.0); quests_told = true
 	shifts.visible = arrived; tap.visible = watching.is_empty() and opener == "yard"; _next_up()
 
 
@@ -486,6 +486,7 @@ func _has(k: String) -> bool: return game.page_open(k)
 
 ## Show where the current step is done.
 var next_action := ""
+var quests_told := false
 func _lead() -> void:
 	if not done_step.is_empty(): return
 	if next_action != "":
@@ -502,7 +503,7 @@ func _lead() -> void:
 		return
 	game.touch(); var id := _wanted(); var step: String = game.goal_now().get("id", "")
 	if step == "stone": _gather()
-	elif step in ["supply", "fight"] and id == "raid": _close_page(); sound.say("tick"); head.motion = game.settings.motion; head.call_out()
+	elif step in ["supply", "fight"] and id == "raid" and not Phone.on: _close_page(); sound.say("tick"); head.motion = game.settings.motion; head.call_out()
 	elif id in ["raid", "company", "gear"]: _go(id)
 	elif id == "rebuild": panels.open("rebuild")
 	elif id == "chest": _close_page(); _gather()
@@ -553,8 +554,7 @@ func _goals() -> void:
 			elif not depth.run.is_empty() and (g.is_empty() or not game.road.is_empty()): _next("depths", "Continue on floor %d" % depth.run.at)
 			elif depth.runs > 0 and (g.is_empty() or not game.road.is_empty()): _next("depths", "Explore The Depths")
 			elif g.is_empty():
-				if game.quests_open() and game.rules.charges >= 1: _next("shift", "Take a quest")
-				elif raid.phase() == "fight" and raid.next_hit() > 0: _next("raid", "Raid attack in " + Game.span(raid.next_hit()))
+				if raid.phase() == "fight" and raid.next_hit() > 0: _next("raid", "Raid attack in " + Game.span(raid.next_hit()))
 				else: _next("gear", "Check your equipment")
 			if next_action != "": return
 	if hushed: plaque.hide(); return
@@ -672,8 +672,15 @@ func _shop(yes: bool) -> void: if bool(game.settings.shop) != yes: game.settings
 
 
 ## What lies on the town: the step you are on, whoever speaks and the notes in the sky at the left, the raid over its boss, the quests and the next goal below the road.
+## On a phone the town is the chest and one line about what comes next. The raid, the event and the guild are told on their own pages, and by the numbers on the tabs.
+func _clear_town() -> void:
+	if not Phone.on: return
+	for c: Control in [head, clan, more]: c.visible = false
+	if Phone.tall_: fest.visible = false        # it stands over the goals there
+	tap.visible = tap.visible and tap.big; shifts.visible = arrived and shifts.n > 0
+
 func _place_act() -> void:
-	var f := free_rect(); var x := f.position.x + 14.0; var y := TOP + 12.0; var there := opener == "yard"; var foot := f.end.y - 70.0
+	_clear_town(); var f := free_rect(); var x := f.position.x + 14.0; var y := TOP + 12.0; var there := opener == "yard"; var foot := f.end.y - 70.0
 	head.wide = BossPlate.SLIM if f.size.x < 700.0 else BossPlate.WIDE
 	if Phone.on: x = f.position.x + 8.0; y = TOP + 8.0; foot = f.end.y - 63.0; clan.slim = _side_on(); shifts.custom_minimum_size.x = clampf(f.size.x * 0.44, 140.0, 176.0)
 	plaque.custom_minimum_size.x = clampf(f.size.x - 28.0, 380.0, 520.0); if Phone.on: plaque.custom_minimum_size = Vector2(clampf(f.size.x - 16.0, 260.0, 460.0), 72.0)
@@ -713,9 +720,9 @@ func _build() -> void:
 	world = World.new(); world.scale = Vector2(2, 2); world.position.y = HEAD * 2; view.add_child(world); world.setup(W); world.scene_line.connect(_caption); world.scene_done.connect(_scene_done); world.cue.connect(_hear)
 	pic = Sprite2D.new(); pic.texture = view.get_texture(); pic.centered = false; pic.scale = Vector2(0.5, 0.5); pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; pic.offset.y = -HEAD * 2; var m := ShaderMaterial.new(); m.shader = load("res://shaders/strip.gdshader"); pic.material = m; add_child(pic)
 	caption = Kit.col(2); caption.alignment = BoxContainer.ALIGNMENT_CENTER; cap_title = Kit.text("", 30, Pal.CREAM, "serif"); cap_line = Kit.text("", 17, Pal.CREAM.darkened(0.08), "serif")
-	for l: Label in [cap_title, cap_line]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.06, 0.75)); l.add_theme_constant_override("shadow_offset_x", 0); l.add_theme_constant_override("shadow_offset_y", 1); l.add_theme_constant_override("shadow_outline_size", 7); caption.add_child(l)
+	for l: Label in [cap_title, cap_line]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.75)); l.add_theme_constant_override("shadow_offset_x", 0); l.add_theme_constant_override("shadow_offset_y", 1); l.add_theme_constant_override("shadow_outline_size", 7); caption.add_child(l)
 	caption.modulate.a = 0; caption.mouse_filter = MOUSE_FILTER_IGNORE; add_child(caption)
-	hint = Kit.text("", 17, Pal.CREAM, "serif"); hint.modulate.a = 0; hint.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.06, 0.8)); hint.add_theme_constant_override("shadow_offset_x", 0); hint.add_theme_constant_override("shadow_offset_y", 1); hint.add_theme_constant_override("shadow_outline_size", 1); add_child(hint); _plate(hint, 17)
+	hint = Kit.text("", 17, Pal.CREAM, "serif"); hint.modulate.a = 0; hint.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.8)); hint.add_theme_constant_override("shadow_offset_x", 0); hint.add_theme_constant_override("shadow_offset_y", 1); hint.add_theme_constant_override("shadow_outline_size", 1); add_child(hint); _plate(hint, 17)
 	tag = PanelContainer.new(); tag.add_theme_stylebox_override("panel", Kit.flat(Color(Pal.PANEL, 0.95), 3, Pal.GOLD_D, 9, 3)); tag_text = Kit.text("", 14); tag.add_child(tag_text); tag.visible = false; tag.mouse_filter = MOUSE_FILTER_IGNORE; add_child(tag)
 	bar = Control.new(); add_child(bar); bar.draw.connect(_draw_bar); var h := Kit.row(0); h.set_anchors_preset(PRESET_FULL_RECT); var pad := Kit.pad(h, 22, 2, 12, 0); pad.set_anchors_preset(PRESET_FULL_RECT); bar.add_child(pad); bar_row = pad
 	h.add_child(Kit.Bundle.new(0.62)); h.add_child(Kit.gap(9)); supplies = Kit.text("0", 21, Pal.CREAM, "serif"); supplies.custom_minimum_size.x = 98; h.add_child(supplies); rate = Kit.text("", 14, Pal.MUTED); rate.custom_minimum_size.x = 172; h.add_child(rate)
@@ -841,7 +848,7 @@ func _marks(raid: Raid) -> void:
 	var gl: Guild = game.feature("guild"); var arm: Armory = game.feature("armory")        # how much waits there, or a dot when it is nothing to count
 	var deep: int = game.feature("depths").call("waiting") if game.feature("depths") and game.feature("depths").has_method("waiting") else 0; dock.items.depths.say(str(deep) if deep > 0 else "", true); dock.items.depths.dot(deep == 0 and on.call("depths"))
 	for k: String in ["company", "gear"]: var yes: bool = on.call(k); var many := 0 if not yes else arm.places.filter(arm.upgrade_in).size() if k == "gear" else gl.waits_for_you(); dock.items[k].say(str(many) if many > 0 else "", true); dock.items[k].dot(yes and many == 0)
-	var n: int = tracker.ready_ + (game.feature("collection") as Collection).waiting().size() if game.feature("goals").open() else 0; dock.items.goals.say("9+" if n > 9 else str(n) if n > 0 else "", true); dock.items.goals.dot(n == 0 and on.call("goals"))
+	var n: int = tracker.ready_ + ((game.feature("festival") as Festival).waiting() if Phone.on else 0) + (game.feature("collection") as Collection).waiting().size() if game.feature("goals").open() else 0; dock.items.goals.say("9+" if n > 9 else str(n) if n > 0 else "", true); dock.items.goals.dot(n == 0 and on.call("goals"))
 
 
 func _hints() -> void:

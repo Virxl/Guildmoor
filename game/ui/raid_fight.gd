@@ -233,7 +233,7 @@ class Bring extends RaidBits.Buy:
 	func _draw() -> void:
 		var c := Pal.ON if can else Pal.MUTED; var f := Kit.sans(true); var y := size.y / 2; draw_string(f, Vector2(0, y - 3), a, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, c)
 		var w := f.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; Kit.priced(self, Vector2((size.x + w) / 2 + 8, y + 13), b, 14, c, 1.0 if can else 0.6)
-		if not can: draw_rect(Rect2(8, size.y - 4, size.x - 16, 2), Color("0b1020")); draw_rect(Rect2(8, size.y - 4, (size.x - 16) * near, 2), RaidBits.MINE)
+		if not can: draw_rect(Rect2(8, size.y - 4, size.x - 16, 2), Color("0d0b0b")); draw_rect(Rect2(8, size.y - 4, (size.x - 16) * near, 2), RaidBits.MINE)
 
 
 ## The fight begins: your side runs in, the boss roars, and its health fills up.
@@ -241,7 +241,7 @@ func _begin() -> void:
 	if not raid.game.settings.motion: return
 	hero.ready.connect(func() -> void:
 		await get_tree().process_frame; if not is_inside_tree(): return
-		hero.pic.arrive(); health.fill(); panels.wants.emit("sound", "roar"); var dark := ColorRect.new(); dark.color = Color(0.03, 0.04, 0.10, 0.55); dark.mouse_filter = MOUSE_FILTER_IGNORE; dark.set_anchors_preset(PRESET_FULL_RECT); hero.add_child(dark)
+		hero.pic.arrive(); health.fill(); panels.wants.emit("sound", "roar"); var dark := ColorRect.new(); dark.color = Color(0.028, 0.012, 0.013, 0.55); dark.mouse_filter = MOUSE_FILTER_IGNORE; dark.set_anchors_preset(PRESET_FULL_RECT); hero.add_child(dark)
 		var l := RaidBits.shade(Kit.text(u.begins, 60 if not small else 44, Pal.EMBER, "serif")); hero.add_child(l); l.reset_size(); l.pivot_offset = l.size / 2; l.position = Vector2((hero.size.x - l.size.x) / 2, hero.size.y * 0.30 - l.size.y / 2); l.scale = Vector2.ONE * 1.7; l.modulate.a = 0.0
 		var t := l.create_tween(); t.tween_property(l, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); t.parallel().tween_property(l, "modulate:a", 1.0, 0.2); t.tween_callback(func() -> void: panels.wants.emit("sound", "goal")); t.tween_interval(1.1); t.tween_property(l, "modulate:a", 0.0, 0.35); t.parallel().tween_property(dark, "modulate:a", 0.0, 0.5); t.tween_callback(func() -> void: l.queue_free(); dark.queue_free())
 		hit.scale = Vector2.ONE * 0.8; hit.create_tween().tween_property(hit, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT), CONNECT_ONE_SHOT)

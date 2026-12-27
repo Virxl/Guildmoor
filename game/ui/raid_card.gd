@@ -12,10 +12,10 @@ func _init(e: Dictionary, panels: Panels) -> void:
 	elif Phone.on: panels.custom_minimum_size.x = 640.0        # wide and low, without the picture
 	_mid(u.won, 32 if not Phone.on else 26, Pal.CREAM, "serif"); _mid(w.tower, 16, Pal.MUTED); add_child(Kit.gap(0, 10)); var pic: RaidPic = null; var steps: Array[Control] = []
 	if Phone.tall_:
-		var art := PanelContainer.new(); art.add_theme_stylebox_override("panel", Kit.flat(Color("111829"), 5, Pal.LINE, 1, 1))
+		var art := PanelContainer.new(); art.add_theme_stylebox_override("panel", Kit.flat(Color("110f0f"), 5, Pal.LINE, 1, 1))
 		pic = RaidPic.new(w, e.n, Vector2(panels.page.x - 18, 120), true); art.add_child(pic); add_child(art); add_child(Kit.gap(0, 8))
-	elif not game.settings.strip and not Phone.on: var rim := PanelContainer.new(); rim.add_theme_stylebox_override("panel", Kit.flat(Color("111829"), 2, Color("8c7641"), 1, 1)); pic = RaidPic.new(w, e.n, Vector2(WIDE - 2, 122), true); rim.add_child(pic); add_child(rim); add_child(Kit.gap(0, 12))
-	var bags: float = e.cash * int(e.bags) * Raid.BAG; var h := Kit.row(12); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(Kit.Bundle.new()); var cash := Kit.text("+" + Kit.cash(e.cash + bags), 38 if not Phone.on else 32, Pal.EMBER, "serif"); h.add_child(cash); add_child(h)
+	elif not game.settings.strip and not Phone.on: var rim := PanelContainer.new(); rim.add_theme_stylebox_override("panel", Kit.flat(Color("110f0f"), 2, Color("8c7641"), 1, 1)); pic = RaidPic.new(w, e.n, Vector2(WIDE - 2, 122), true); rim.add_child(pic); add_child(rim); add_child(Kit.gap(0, 12))
+	var bags: float = e.cash * int(e.bags) * Raid.BAG; var h := Kit.row(12); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(Kit.Bundle.new()); var cash := Kit.text("+" + Kit.cash(e.cash + bags), 38 if not Phone.on else 32, Pal.COIN, "serif"); h.add_child(cash); add_child(h)
 	var extra: Label = null; if int(e.bags) > 0: extra = _mid(u.bag % Kit.cash(bags) if int(e.bags) == 1 else u.bags % [int(e.bags), Kit.cash(bags)], 14, Pal.MUTED)
 	add_child(Kit.gap(0, 10))
 	if e.get("first", false): steps.append(_line(RaidBits.Cup.new(26.0), u.trophy_won % roundi(Rules.TOOL_BONUS * 100.0), RaidBits.GOLD, 18))

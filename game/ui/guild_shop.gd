@@ -88,5 +88,5 @@ class Pic extends Control:
 		match kind:
 			"pattern": GuildCrest.paint(self, Rect2(m.x - r * 0.68, 0, r * 1.36, size.y), cloth[0], cloth[1], 0.0, id)
 			"attacks": draw_circle(m, r * 0.9, Pal.DEEP, true, -1, true); draw_arc(m, r * 0.9, 0, TAU, 48, Pal.GOLD, 2.0, true); for s: float in [-1.0, 1.0]: draw_set_transform(m, 0.0, Vector2(s, 1)); Kit.emblem(self, "sword", Vector2.ZERO, r / 24.0, Pal.GOLD_L)
-			"title": var n := ["t_guard", "t_bearer", "t_champion"].find(id); var c: Color = [Color("c08a5a"), Color("c6d2e6"), Color("f2c65c")][maxi(0, n)]; draw_circle(m, r * 0.86, c.darkened(0.55), true, -1, true); draw_arc(m, r * 0.86, 0, TAU, 48, c, maxf(2.0, r * 0.09), true); Kit.emblem(self, ["shield", "bow", "sword"][maxi(0, n)] if n != 1 else "shield", m, r / 25.0, c)
+			"title": var n := ["t_guard", "t_bearer", "t_champion"].find(id); var c: Color = [Color("c08a5a"), Color("e6dedf"), Color("f2c65c")][maxi(0, n)]; draw_circle(m, r * 0.86, c.darkened(0.55), true, -1, true); draw_arc(m, r * 0.86, 0, TAU, 48, c, maxf(2.0, r * 0.09), true); Kit.emblem(self, ["shield", "bow", "sword"][maxi(0, n)] if n != 1 else "shield", m, r / 25.0, c)
 		draw_set_transform(Vector2.ZERO)

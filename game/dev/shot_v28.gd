@@ -1,8 +1,8 @@
 extends "res://dev/shot_menus.gd"
-## Pictures of what is new in 0.28: res://dev/shot_v28.tscn -- --offscreen --save=user://v28.json --phone --window=1080x2400 --dpi=420. Writes user://v28_*.png
+## Pictures of what is new in 0.28: res://dev/shot_v28.tscn -- --offscreen --save=user://shot_v28.json --phone --window=1080x2400 --dpi=420. Writes user://v28_*.png
 func snap(n: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("user://v28_%s.png" % n)
 func _ready() -> void:
-	var g := Game.new(Phone.read("res://content.json")); g.path = "user://v28.json"; g.reset(); _stand(g, "late", {}); g.feature("events").next = 1e9; g.rules.rank = 3; g.save()
+	var g := Game.new(Phone.read("res://content.json")); g.path = "user://shot_v28.json"; g.reset(); _stand(g, "late", {}); g.feature("events").next = 1e9; g.rules.rank = 3; g.save()
 	(load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); add_child(main); await wait(2.0)
 	var a: Armory = main.game.feature("armory"); main.toasts.visible = false
 	main._go("gear"); await wait(0.6); await snap("suggest")

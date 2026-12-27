@@ -133,13 +133,13 @@ class Group extends Button:
 	var id := ""; var on := false; var mark := false
 	func _init(k: String, s: String) -> void: id = k; text = s; custom_minimum_size = Vector2(0, Phone.tall(34.0, 40.0)); size_flags_horizontal = SIZE_EXPAND_FILL; mouse_default_cursor_shape = CURSOR_POINTING_HAND; add_theme_font_override("font", Kit.sans(true)); add_theme_font_size_override("font_size", 14); _look()
 	func _look() -> void:
-		for n in ["normal", "hover", "pressed"]: add_theme_stylebox_override(n, Kit.flat(Pal.HOVER if on else Color(0.75, 0.84, 1.0, 0.12 if n == "hover" else 0.05), 7, Pal.GOLD if on else Pal.LINE, 4, 4))
+		for n in ["normal", "hover", "pressed"]: add_theme_stylebox_override(n, Kit.flat(Pal.HOVER if on else Color(1.0, 0.84, 0.84, 0.12 if n == "hover" else 0.05), 7, Pal.GOLD if on else Pal.LINE, 4, 4))
 		for n in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]: add_theme_color_override(n, Pal.CREAM if on or n == "font_hover_color" else Pal.MUTED)
 		var ring := Kit.flat(Color(0, 0, 0, 0), 7, Pal.CREAM); ring.draw_center = false; add_theme_stylebox_override("focus", ring)
 	func put(active: bool, m: bool) -> void:
 		if active != on: on = active; _look()
 		if m != mark: mark = m; queue_redraw()
-	func _draw() -> void: if mark: draw_circle(Vector2(size.x - 8, 8), 3.5, Pal.EMBER, true, -1, true)
+	func _draw() -> void: if mark: draw_circle(Vector2(size.x - 8, 8), 3.5, Color("e8383f"), true, -1, true)
 
 
 ## One page in the list: its name and how much of it you have. A tick when it is complete.
@@ -153,11 +153,11 @@ class Row extends Button:
 		on = x[0]; n = x[1]; waits = x[2]; news = x[3]; queue_redraw()
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size); var most: int = s.entries.size(); var done := n >= most; var y := size.y / 2 + 5.0
-		draw_style_box(Kit.flat(Pal.HOVER if on else Color("22305a") if is_hovered() else Color(Pal.CARD, 0.65), 6, Pal.GOLD if on else Color.TRANSPARENT), r)
+		draw_style_box(Kit.flat(Pal.HOVER if on else Color("2d2628") if is_hovered() else Color(Pal.CARD, 0.65), 6, Pal.GOLD if on else Color.TRANSPARENT), r)
 		draw_string(Kit.sans(on), Vector2(12, y), s.name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 66.0, 14, Pal.GOOD if done else Pal.CREAM if on or n > 0 else Pal.MUTED); var x := size.x - 12.0
 		if done: draw_polyline(PackedVector2Array([Vector2(x - 12, y - 5), Vector2(x - 8, y - 1), Vector2(x, y - 10)]), Pal.GOOD, 2.0, true); x -= 22.0
 		else: var w := "%d/%d" % [n, most]; var z := Kit.sans().get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; draw_string(Kit.sans(), Vector2(x - z, y), w, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.CREAM if on else Pal.FAINT); x -= z + 10.0
-		if waits or news: draw_circle(Vector2(x, size.y / 2), 3.5, Pal.EMBER if waits else Pal.BEST, true, -1, true)
+		if waits or news: draw_circle(Vector2(x, size.y / 2), 3.5, Color("e8383f") if waits else Pal.BEST, true, -1, true)
 
 
 ## One thing: its picture, its name, and below that how to get it or how often you have. A dark shape while it is missing.
@@ -195,11 +195,11 @@ class Tile extends Control:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size); var s := Kit.level("card" if has else "off"); if over: s.frame = Pal.GOLD
 		draw_style_box(s, r)
-		if has: draw_texture_rect(Pal.glow_tex(), Rect2(size.x / 2 - 62, pic.position.y + pic.size.y / 2 - 44, 124, 88).intersection(r), false, Color(0.55, 0.70, 1.0, 0.28))
+		if has: draw_texture_rect(Pal.glow_tex(), Rect2(size.x / 2 - 62, pic.position.y + pic.size.y / 2 - 44, 124, 88).intersection(r), false, Color(1.0, 0.84, 0.84, 0.28))
 		for i in lines.size(): _line(lines[i], size.y - 25.0 - 17.0 * (lines.size() - 1 - i), true, Pal.CREAM if has else Pal.MUTED)
 		_line(says, size.y - 8.0, false, Pal.GOOD if has else Pal.FAINT)
 		if fresh: var w := Kit.sans(true).get_string_size(Collection.ui.new, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; draw_style_box(Kit.flat(Pal.BEST, 5), Rect2(6, 6, w + 12, 20)); draw_string(Kit.sans(true), Vector2(12, 21), Collection.ui.new, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.INK)
-		if shine > 0.0: draw_style_box(Kit.flat(Color(0.6, 0.8, 1.0, 0.45 * shine), 7), r)
+		if shine > 0.0: draw_style_box(Kit.flat(Color(1.0, 0.84, 0.84, 0.45 * shine), 7), r)
 
 
 ## The foot of a page: what you get for all of it.

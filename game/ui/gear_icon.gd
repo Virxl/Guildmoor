@@ -31,7 +31,7 @@ static func make(what: String, z := 56.0) -> Control: return GearIcon.new(what, 
 ## An item in the frame of its tier. Without an id it is an empty place.
 static func tile(on: CanvasItem, r: Rect2, id_: String, dark := false, thick := 2, plus := 0) -> void:
 	var c := Pal.LINE if id_ == "" else Armory.tier_color(Armory.by_id[id_].tier); if dark: c = c.lerp(Pal.LINE, 0.62)
-	var s := Kit.flat(Color("0d1427") if id_ == "" else Color("121a31").lerp(c, 0.05 if dark else 0.17), 7, c); s.set_border_width_all(1 if id_ == "" else thick); on.draw_style_box(s, r); if id_ == "": return
+	var s := Kit.flat(Color("100e10") if id_ == "" else Color("1a1719").lerp(c, 0.05 if dark else 0.17), 7, c); s.set_border_width_all(1 if id_ == "" else thick); on.draw_style_box(s, r); if id_ == "": return
 	if not dark: on.draw_texture_rect(Pal.glow_tex(), r.grow(-3.0), false, Color(c, 0.55))
 	paint(on, id_, r.get_center(), minf(r.size.x, r.size.y) - 8.0, dark, plus)
 

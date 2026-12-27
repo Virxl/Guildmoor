@@ -1,30 +1,33 @@
 class_name Pal
-## Every colour and shared look in the game. Deep navy panels with thin gold edges and cream words.
-## EMBER, the one bright gold, only marks what you can do now. Finished is GOOD (green), the best buy is BEST (blue), locked is grey.
+## Every colour and shared look in the game. Near-black panels with thin red edges and cream words.
+## RED and its lighter EMBER mark what you can do now. Gold is only for money and the best buy. Finished is GOOD (green), locked is grey.
 
-const INK := Color("0b1020")         # the darkest: behind everything
-const DEEP := Color("0a0f1e")        # the groove of a bar, a field to write in
-const INSET := Color("0b1122")       # what is cut into a card: a price, a count, a list
-const PAGE := Color("0f152a")        # behind a page
-const PANEL := Color("161f39")       # a panel
-const CARD := Color("1f2a4d")        # a card on it
-const RAISED := Color("2c3b6e")      # a card that comes first, or that you have chosen
-const HOVER := Color("2a3862")       # and under the mouse
-const LINE := Color("3f4d7a")        # a thin edge
-const SOFT := Color("33406a")        # and a quieter one, around the many cards of a page
-const GOLD := Color("c9a662")        # the thin gold edge of what matters
-const GOLD_D := Color("7f7050")      # the same, quieter
-const GOLD_L := Color("f3dda8")      # gold words
-const CREAM := Color("f7efdc")
-const MUTED := Color("c6cde0")
-const FAINT := Color("97a2c0")
-const EMBER := Color("ffc24a")
-const ON := Color("2b1b04")          # words on bright gold
-const ON_2 := Color("553a0c")        # and the smaller ones
+const INK := Color("0a090a")         # the darkest: behind everything
+const DEEP := Color("0b0a0b")        # the groove of a bar, a field to write in
+const INSET := Color("100e10")       # what is cut into a card: a price, a count, a list
+const PAGE := Color("121012")        # behind a page
+const PANEL := Color("1a1719")       # a panel
+const CARD := Color("221e20")        # a card on it
+const RAISED := Color("3b1a1f")      # a card that comes first, or that you have chosen
+const HOVER := Color("33292c")       # and under the mouse
+const LINE := Color("4b4144")        # a thin edge
+const SOFT := Color("362f32")        # and a quieter one, around the many cards of a page
+const GOLD := Color("b63b42")        # the thin red edge of what matters (gold until 0.27)
+const GOLD_D := Color("5f2d32")      # the same, quieter
+const GOLD_L := Color("f4cdbd")      # warm words
+const CREAM := Color("f8f1ea")
+const MUTED := Color("cbc3c3")
+const FAINT := Color("a1979a")
+const EMBER := Color("ff6b62")
+const RED := Color("c9252e")          # a button to press, a badge, the page you are on
+const COIN := Color("ffc24a")         # amounts of gold, and nothing else
+const FIRE := Color("ffc24a")         # flames and lamps in the town
+const ON := Color("fff6f2")          # words on red
+const ON_2 := Color("ffd6cf")        # and the smaller ones
 const GOOD := Color("9fdc8a")
-const BEST := Color("7fc6ff")
+const BEST := Color("f2bd5c")
 ## Each page has a colour of its own: a little light at its top, and its picture in the menu.
-const AREAS := {yard = Color("e2a548"), company = Color("5fb98a"), raid = Color("e0685a"), depths = Color("5cc3c9"), gear = Color("62a0ee"), goals = Color("a98af0"), settings = Color("8fa0c8")}
+const AREAS := {yard = Color("e0474c"), company = Color("e0474c"), raid = Color("e0474c"), depths = Color("e0474c"), gear = Color("e0474c"), goals = Color("e0474c"), settings = Color("a1979a")}
 
 const WOOD := Color("6b4a33")
 const WOOD_D := Color("432e24")

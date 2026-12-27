@@ -94,7 +94,7 @@ class View extends TextureRect:
 
 
 static func word(on: CanvasItem, at: Vector2, s: String, z: int, c: Color, bold := false, w := -1.0, right := false) -> void:
-	on.draw_string_outline(Kit.sans(bold), at, s, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, w, z, 4, Color(0.03, 0.05, 0.11, 0.85)); on.draw_string(Kit.sans(bold), at, s, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, w, z, c)
+	on.draw_string_outline(Kit.sans(bold), at, s, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, w, z, 4, Color(0.028, 0.012, 0.013, 0.85)); on.draw_string(Kit.sans(bold), at, s, HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT, w, z, c)
 static func wide(s: String, z: int, bold := false) -> float: return Kit.sans(bold).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x
 
 
@@ -154,10 +154,10 @@ class Place extends Button:
 		top.queue_redraw()
 	func show_() -> void:
 		var f := page.f; need = f.place_needs(p); open = f.place_open(p); pay = Trips.some(p.mat, f.many(p, f.time, f.team(p))); clock = f.clock(f.time); var x := [open, need, pay, clock, f.maps.has(p.id), pics.map(func(c: Pet.Portrait) -> bool: return f.pets().has(c.kind))]; if x == was: return
-		was = x; disabled = not open; mouse_default_cursor_shape = CURSOR_POINTING_HAND if open else CURSOR_ARROW; view.modulate = Color.WHITE if open else Color("3a4160"); mat_.visible = open; for c in pics: c.visible = open; c.missing(not f.pets().has(c.kind))
+		was = x; disabled = not open; mouse_default_cursor_shape = CURSOR_POINTING_HAND if open else CURSOR_ARROW; view.modulate = Color.WHITE if open else Color("312c2d"); mat_.visible = open; for c in pics: c.visible = open; c.missing(not f.pets().has(c.kind))
 		tooltip_text = "" if not open else "%s\n%s" % [page.note(p), Trips.ui.has_map % int(Trips.data.map) if f.maps.has(p.id) else ""]; tooltip_text = tooltip_text.strip_edges(); top.queue_redraw()
 	func _over() -> void:
-		var r := Rect2(Vector2.ZERO, size); var c := Color(0.045, 0.065, 0.13); var y := size.y - 58.0; var hot := open and (is_hovered() or has_focus(true))
+		var r := Rect2(Vector2.ZERO, size); var c := Color(0.034, 0.016, 0.018); var y := size.y - 58.0; var hot := open and (is_hovered() or has_focus(true))
 		top.draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(size.x, y), Vector2(size.x, size.y - 34.0), Vector2(0, size.y - 34.0)]), PackedColorArray([Color(c, 0.0), Color(c, 0.0), Color(c, 0.88), Color(c, 0.88)])); top.draw_rect(Rect2(0, size.y - 34.0, size.x, 34.0), Color(c, 0.88))
 		TripsPage.word(top, Vector2(10, 24), p.name, 17, Pal.CREAM if open else Pal.MUTED, true)
 		if open: TripsPage.word(top, Vector2(0, 24), clock, 14, Pal.CREAM, false, size.x - 10.0, true); TripsPage.word(top, Vector2(40, size.y - 13.0), pay, 15, PageBits.GOLD, true)

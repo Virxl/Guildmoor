@@ -141,7 +141,7 @@
 		{
 			"id": "supply",
 			"title": "Gather supplies",
-			"help": "Click Bring above the boss."
+			"help": "Open Raid and click Bring."
 		},
 		{
 			"id": "train",
@@ -151,7 +151,7 @@
 		{
 			"id": "fight",
 			"title": "Beat the {boss}",
-			"help": "Click Attack above the boss."
+			"help": "Open Raid and click Attack."
 		},
 		{
 			"id": "gear",

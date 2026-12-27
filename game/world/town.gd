@@ -21,7 +21,7 @@ func set_lit(count: int) -> void:
 	lit = maxi(count, warm)
 	for c in lamps.get_children(): c.queue_free()
 	for i in mini(lit, wins.size()):
-		if i % 2 == 0: lamps.add_child(Pal.glow(wins[i].get_center(), 26, Pal.EMBER, 0.34))
+		if i % 2 == 0: lamps.add_child(Pal.glow(wins[i].get_center(), 26, Pal.FIRE, 0.34))
 	queue_redraw()
 
 
@@ -43,5 +43,5 @@ func _paint() -> void:
 	wins = found
 	for j in wins.size():
 		var q := wins[(j * 7) % wins.size()] if wins.size() % 7 != 0 else wins[j]
-		box(q.position.x - 1.2, q.position.y - 1.2, q.size.x + 2.4, q.size.y + 2.4, BEAM.darkened(0.2)); box(q.position.x, q.position.y, q.size.x, q.size.y, Pal.EMBER.lightened(0.12 * Pal.hash1(j * 2.0)) if j < lit else Color("6f8bab"))
+		box(q.position.x - 1.2, q.position.y - 1.2, q.size.x + 2.4, q.size.y + 2.4, BEAM.darkened(0.2)); box(q.position.x, q.position.y, q.size.x, q.size.y, Pal.FIRE.lightened(0.12 * Pal.hash1(j * 2.0)) if j < lit else Color("6f8bab"))
 	if lit > 0 and lamps.get_child_count() == 0: set_lit.call_deferred(lit)

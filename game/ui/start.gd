@@ -35,7 +35,7 @@ func _exit_tree() -> void:
 	for g: Game in cast: if g: g.let_go()
 func setup(g: Game, all: Array) -> void:
 	game = g; cast = all; words = g.first; set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP
-	veil.set_anchors_preset(PRESET_FULL_RECT); veil.mouse_filter = MOUSE_FILTER_IGNORE; veil.color = Color(0.025, 0.045, 0.11, 0.0); add_child(veil); stage.size = Vector2(1280, 720); stage.mouse_filter = MOUSE_FILTER_PASS; add_child(stage); resized.connect(_fit)
+	veil.set_anchors_preset(PRESET_FULL_RECT); veil.mouse_filter = MOUSE_FILTER_IGNORE; veil.color = Color(0.028, 0.012, 0.013, 0.0); add_child(veil); stage.size = Vector2(1280, 720); stage.mouse_filter = MOUSE_FILTER_PASS; add_child(stage); resized.connect(_fit)
 
 
 func _fit() -> void:
@@ -77,7 +77,7 @@ func _title() -> void:
 	if Phone.tall_: _title_tall(); return
 	var mid := stage.size.x / 2; var big := 76 if not low else 40
 	var back := Shade.new(); back.mouse_filter = MOUSE_FILTER_IGNORE; _at(back, -700, -20, 2680, 210 if not low else 130)
-	var t := Kit.text(Game.display_name, big, Color("fff3d6"), "serif"); var wide := Kit.serif().get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x; var x := mid - wide / 2; t.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.12, 0.75)); t.add_theme_constant_override("shadow_outline_size", 3); t.add_theme_constant_override("shadow_offset_y", 3); t.add_theme_constant_override("shadow_offset_x", 0); _at(t, x, 14 if not low else 5)
+	var t := Kit.text(Game.display_name, big, Color("fff3d6"), "serif"); var wide := Kit.serif().get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x; var x := mid - wide / 2; t.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.75)); t.add_theme_constant_override("shadow_outline_size", 3); t.add_theme_constant_override("shadow_offset_y", 3); t.add_theme_constant_override("shadow_offset_x", 0); _at(t, x, 14 if not low else 5)
 	_at(Rule.new(), mid - 200, 114 if not low else 52, 400, 16)
 	var here := range(cast.size()).filter(func(i: int) -> bool: return cast[i] != null); here.sort_custom(func(a: int, b: int) -> bool: return cast[a].last_seen > cast[b].last_seen)        # played last comes first
 	var sub := Kit.text("%s  ·  %s" % [words.title.choose, words.title.count % [here.size(), cast.size()]] if not here.is_empty() else words.title.none, 19 if not low else 16, Pal.CREAM); if _broken(): sub.text = words.title.broken; sub.add_theme_color_override("font_color", Pal.EMBER)
@@ -92,11 +92,11 @@ func _title() -> void:
 
 ## The same on a phone held upright: the name in the sky, the town in the middle, and your characters below each other where the thumb is. Android has its own way out, so there is no button for it.
 func _title_tall() -> void:
-	var z := stage.size; var back := Shade.new(); back.mouse_filter = MOUSE_FILTER_IGNORE; _at(back, -700, -20, 2680, 250); var big := 58; var t := Kit.text(Game.display_name, big, Color("fff3d6"), "serif"); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.12, 0.75)); t.add_theme_constant_override("shadow_outline_size", 3); t.add_theme_constant_override("shadow_offset_y", 3); t.add_theme_constant_override("shadow_offset_x", 0); _at(t, 0, 58, z.x, 74); _at(Rule.new(), z.x / 2 - 170, 138, 340, 16)
+	var z := stage.size; var back := Shade.new(); back.mouse_filter = MOUSE_FILTER_IGNORE; _at(back, -700, -20, 2680, 250); var big := 58; var t := Kit.text(Game.display_name, big, Color("fff3d6"), "serif"); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.75)); t.add_theme_constant_override("shadow_outline_size", 3); t.add_theme_constant_override("shadow_offset_y", 3); t.add_theme_constant_override("shadow_offset_x", 0); _at(t, 0, 58, z.x, 74); _at(Rule.new(), z.x / 2 - 170, 138, 340, 16)
 	var here := range(cast.size()).filter(func(i: int) -> bool: return cast[i] != null); here.sort_custom(func(a: int, b: int) -> bool: return cast[a].last_seen > cast[b].last_seen)
 	var sub := Kit.text(words.title.choose if not here.is_empty() else words.title.none, 17, Pal.CREAM); if _broken(): sub.text = words.title.broken; sub.add_theme_color_override("font_color", Pal.EMBER)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _at(sub, 0, 158, z.x, 28)
-	var ver := Kit.text((Hud.words.update.done if Updater.just_done() else Hud.words.update.here) % Updater.now_(), 14, Pal.GOOD if Updater.just_done() else Pal.CREAM); ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ver.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.12, 0.8)); ver.add_theme_constant_override("shadow_outline_size", 4); _at(ver, 0, z.y - 24, z.x, 22)
+	var ver := Kit.text((Hud.words.update.done if Updater.just_done() else Hud.words.update.here) % Updater.now_(), 14, Pal.GOOD if Updater.just_done() else Pal.CREAM); ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ver.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.8)); ver.add_theme_constant_override("shadow_outline_size", 4); _at(ver, 0, z.y - 24, z.x, 22)
 	var y := z.y - 36.0; var first_: Button
 	if here.size() < cast.size(): y -= 58.0; first_ = Kit.button(words.title["new"], "go" if here.is_empty() else "soft", 18); first_.pressed.connect(_new); _at(first_, 0, y, z.x, 58); y -= 12.0
 	here.reverse(); for i: int in here: y -= 132.0; var b := _row(i, y); y -= 12.0; if i == here[-1]: first_ = b
@@ -125,12 +125,12 @@ func _frame(x: float, act: Callable) -> PanelContainer:
 
 ## Deep navy in a thin gold edge.
 static func board(over := false, a := 0.95) -> StyleBoxFlat:
-	var s := Kit.flat(Color(Color("222c50") if over else Color("182040"), a), 10, GOLD if over else Color("a5854a")); s.set_border_width_all(2 if over else 1); s.shadow_color = Color(0.0, 0.01, 0.05, 0.45); s.shadow_size = 16; s.shadow_offset = Vector2(0, 5); return s
+	var s := Kit.flat(Color(Color("272122") if over else Color("1d191a"), a), 10, GOLD if over else Color("a5854a")); s.set_border_width_all(2 if over else 1); s.shadow_color = Color(0.01, 0.0, 0.0, 0.45); s.shadow_size = 16; s.shadow_offset = Vector2(0, 5); return s
 
 
 ## The sky behind the title, a little darker, so that the letters stand out.
 class Shade extends Control:
-	func _draw() -> void: var c := Color(0.03, 0.06, 0.16, 0.62); draw_rect(Rect2(0, -900, size.x, 900), c); var o := Color(c, 0.0); draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([c, c, o, o]))
+	func _draw() -> void: var c := Color(0.028, 0.012, 0.013, 0.62); draw_rect(Rect2(0, -900, size.x, 900), c); var o := Color(c, 0.0); draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([c, c, o, o]))
 
 
 ## A thin gold line with a diamond in the middle.
@@ -209,7 +209,7 @@ func _base() -> String: return (get_parent() as Node).get("base")
 
 ## Asks before a character is deleted. Nothing else can be pressed meanwhile.
 func _sure(i: int) -> void:
-	var over := ColorRect.new(); over.color = Color(0.025, 0.045, 0.11, 0.62); var wide := minf(440.0, stage.size.x); var at := (stage.size - Vector2(wide, 160)) / 2; over.position = -stage.position; over.size = size; stage.add_child(over)
+	var over := ColorRect.new(); over.color = Color(0.028, 0.012, 0.013, 0.62); var wide := minf(440.0, stage.size.x); var at := (stage.size - Vector2(wide, 160)) / 2; over.position = -stage.position; over.size = size; stage.add_child(over)
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Kit.panel()); var v := Kit.col(10); p.add_child(Kit.pad(v, 26, 22, 26, 22)); p.add_child(Kit.Trim.new()); v.add_child(Kit.text(words.title.sure % (cast[i].me.name if cast[i].made else words.title.this), 22, Pal.CREAM, "serif")); v.add_child(Kit.wrap(w_().lost if Account.owns(cast[i].path) else words.title.lost, 15, Pal.CREAM)); v.add_child(Kit.gap(0, 4)); var h := Kit.row(10); v.add_child(h); h.add_child(Kit.push())
 	var no := Kit.button(words.title.no, "soft", 15); no.pressed.connect(func() -> void: p.queue_free(); over.queue_free(); no_ = null); no_ = no; h.add_child(no)
 	var yes := Kit.button(words.title.delete, "go", 15); yes.pressed.connect(func() -> void:
@@ -238,7 +238,7 @@ class Little extends Button:
 		custom_minimum_size = Z; mouse_default_cursor_shape = CURSOR_POINTING_HAND; clip_contents = true
 		for n in ["normal", "hover", "pressed", "focus"]: add_theme_stylebox_override(n, StyleBoxEmpty.new())
 		var land := Vale.new(0.16, true); land.size = Z; add_child(land); pic = Person.Portrait.new(Z, 3.9, Vector2(48, 144)); pic.size = Z; add_child(pic); rim.size = Z; rim.mouse_filter = MOUSE_FILTER_IGNORE; add_child(rim)
-		rim.draw.connect(func() -> void: var w := 3.0 if on else 2.0 if is_hovered() or has_focus() else 1.0; rim.draw_rect(Rect2(Vector2.ONE * w / 2, Z - Vector2.ONE * w), Pal.EMBER if on else Pal.CREAM if w > 1.0 else Color("6f7fa8"), false, w); if on and has_focus(): rim.draw_rect(Rect2(Vector2.ONE * 4, Z - Vector2.ONE * 8), Pal.CREAM, false, 1.0))
+		rim.draw.connect(func() -> void: var w := 3.0 if on else 2.0 if is_hovered() or has_focus() else 1.0; rim.draw_rect(Rect2(Vector2.ONE * w / 2, Z - Vector2.ONE * w), Pal.EMBER if on else Pal.CREAM if w > 1.0 else Color("5a4e52"), false, w); if on and has_focus(): rim.draw_rect(Rect2(Vector2.ONE * 4, Z - Vector2.ONE * 8), Pal.CREAM, false, 1.0))
 		for sig: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]: sig.connect(rim.queue_redraw)
 	func put(yes: bool) -> void: on = yes; pic.modulate = Color.WHITE if yes else Color(0.90, 0.92, 0.96); rim.queue_redraw()
 
@@ -258,7 +258,7 @@ class Role extends Button:
 	func narrow() -> void: mark_.position = Vector2(z.x / 2 - 12, 6); mark_.scale = Vector2(0.8, 0.8); label.position.y = 28; label.add_theme_font_size_override("font_size", 19); var l: Label = get_child(2); l.position = Vector2(4, 58); l.size = Vector2(z.x - 8, z.y - 60); l.add_theme_constant_override("line_spacing", 0)
 	func put(yes: bool) -> void: on = yes; label.add_theme_color_override("font_color", Pal.EMBER if yes else Pal.CREAM); mark_.c = Pal.EMBER if yes else Pal.MUTED; mark_.queue_redraw(); queue_redraw()
 	func _draw() -> void:
-		var near := is_hovered() or has_focus(); var s := Kit.flat(Color("2c3a68") if on else Color("263258") if near else Color("1f2849"), 8, Pal.EMBER if on else Pal.CREAM if near else Color("55659a")); if on: s.set_border_width_all(2)
+		var near := is_hovered() or has_focus(); var s := Kit.flat(Color("362f30") if on else Color("2c2627") if near else Color("231e1f"), 8, Pal.EMBER if on else Pal.CREAM if near else Color("5d5254")); if on: s.set_border_width_all(2)
 		draw_style_box(s, Rect2(Vector2.ZERO, size))
 
 
@@ -272,7 +272,7 @@ func _maker() -> void:
 	# on the left, whoever is chosen, and the name
 	var z := Vector2(300, 372); var stand := Control.new(); stand.clip_contents = true; stand.mouse_filter = MOUSE_FILTER_IGNORE; _at(stand, 156, 130, z.x, z.y); var land := Vale.new(0.18); land.size = z; stand.add_child(land); var sh := Pal.shadow(Vector2(146, 346), 170, 34, 0.5); sh.show_behind_parent = false; stand.add_child(sh); view_ = Person.Portrait.new(z, 7.6, Vector2(142, 344)); view_.size = z; stand.add_child(view_); stand.add_child(edge_(z, Color("a5854a")))
 	_at(Kit.text(m.name, 15, Pal.MUTED, "bold"), 156, 516); var e := LineEdit.new(); name_edit = e; e.text = who.name; e.max_length = 16; e.add_theme_font_override("font", Kit.serif()); e.add_theme_font_size_override("font_size", 23); e.add_theme_color_override("font_color", Pal.CREAM); e.add_theme_color_override("caret_color", Pal.EMBER)
-	e.add_theme_stylebox_override("normal", Kit.flat(Color("0f1530"), 6, Color("6f7fa8"), 14, 4)); e.add_theme_stylebox_override("focus", Kit.flat(Color(0, 0, 0, 0), 6, Pal.EMBER, 14, 4)); e.text_changed.connect(func(s: String) -> void: who.name = s; _ready_()); e.text_submitted.connect(func(_s: String) -> void: if not go.disabled: _set_out()); _at(e, 156, 546, 300, 54)
+	e.add_theme_stylebox_override("normal", Kit.flat(Color("151212"), 6, Color("5a4e52"), 14, 4)); e.add_theme_stylebox_override("focus", Kit.flat(Color(0, 0, 0, 0), 6, Pal.EMBER, 14, 4)); e.text_changed.connect(func(s: String) -> void: who.name = s; _ready_()); e.text_submitted.connect(func(_s: String) -> void: if not go.disabled: _set_out()); _at(e, 156, 546, 300, 54)
 	# on the right, the six and the three classes
 	_at(Kit.text(m.get("look", "Look"), 18, Pal.CREAM, "bold"), 486, 136); var again := Kit.button(mine.shuffle, "soft", 14); again.pressed.connect(func() -> void: shuffle(); _dress(true)); _at(again, 984, 128, 140, 36)
 	people.clear(); for i in 6: var b := Little.new(); b.pressed.connect(func() -> void: picked = i; _dress()); _at(b, 486 + i * 108, 174, Little.Z.x, Little.Z.y); people.append(b)
@@ -330,7 +330,7 @@ func _set_out() -> void:
 # ---- why you came
 
 func _opening() -> void:
-	line_n = -1; told = Kit.wrap("", 27, Color("fff3d6"), "serif"); told.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; told.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.06, 0.8)); told.add_theme_constant_override("shadow_outline_size", 8); told.modulate.a = 0; var s := stage.size; _at(told, 120 if not low else 30, 250 if not low else s.y / 2 - 80.0, s.x - (240 if not low else 60), 120)
+	line_n = -1; told = Kit.wrap("", 27, Color("fff3d6"), "serif"); told.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; told.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.8)); told.add_theme_constant_override("shadow_outline_size", 8); told.modulate.a = 0; var s := stage.size; _at(told, 120 if not low else 30, 250 if not low else s.y / 2 - 80.0, s.x - (240 if not low else 60), 120)
 	var next := Kit.text(words.ui.next, 14, Pal.MUTED); next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _at(next, s.x / 2 - 200, 640 if not low else s.y - 34, 400, 22); var skip := Kit.button(words.ui.skip, "quiet", 14); skip.pressed.connect(_leave); _at(skip, 1130 if not low else s.x - 110.0, 632 if not low else s.y - 52.0, 0.0 if not low else 100.0, 44.0); _say_next()
 
 
@@ -421,7 +421,7 @@ static func short_of(r: Dictionary, content: Dictionary) -> String:
 
 ## A question over everything else. ways: what stands on each button, and what it does.
 static func ask_over(title: String, line: String, ways: Array) -> Control:
-	var o := ColorRect.new(); o.color = Color(0.025, 0.045, 0.11, 0.72); o.set_anchors_preset(PRESET_FULL_RECT); o.z_index = 50; o.mouse_filter = MOUSE_FILTER_STOP; var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); o.add_child(c)
+	var o := ColorRect.new(); o.color = Color(0.028, 0.012, 0.013, 0.72); o.set_anchors_preset(PRESET_FULL_RECT); o.z_index = 50; o.mouse_filter = MOUSE_FILTER_STOP; var c := CenterContainer.new(); c.set_anchors_preset(PRESET_FULL_RECT); o.add_child(c)
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", Kit.panel()); p.custom_minimum_size.x = 460 if not Phone.tall_ else _glass() - 24.0; c.add_child(p); var v := Kit.col(12); p.add_child(Kit.pad(v, 26, 22, 26, 22)); p.add_child(Kit.Trim.new())
 	var t := Kit.wrap(title, 23, Pal.CREAM, "serif"); v.add_child(t); if line != "": v.add_child(Kit.wrap(line, 15, Pal.MUTED))
 	for i in ways.size(): var b := Kit.button(ways[i][0], "go" if i == 0 and ways.size() == 1 else "soft", 15); b.custom_minimum_size.y = Phone.tall(42.0); b.pressed.connect(ways[i][1]); v.add_child(b); if i == 0: _take.call_deferred(b)

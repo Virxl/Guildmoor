@@ -58,7 +58,7 @@ func _side(last: Dictionary) -> void:
 ## Place, banner, name, level and members, points.
 func _row(c: Dictionary, yours: bool) -> PanelContainer:
 	var box := PanelContainer.new(); var plate := Kit.level("card", 14, 6); box.mouse_filter = MOUSE_FILTER_PASS
-	if yours: plate = Kit.Plate.new(); plate.shade = 0; plate.radius = 8; plate.bg = Color("2b3a68"); plate.frame = Pal.GOLD_D; plate.set_content_margin_all(6); plate.content_margin_left = 14; plate.content_margin_right = 14
+	if yours: plate = Kit.Plate.new(); plate.shade = 0; plate.radius = 8; plate.bg = Color("362e30"); plate.frame = Pal.GOLD_D; plate.set_content_margin_all(6); plate.content_margin_left = 14; plate.content_margin_right = 14
 	box.add_theme_stylebox_override("panel", plate); var h := Kit.row(14); h.mouse_filter = MOUSE_FILTER_IGNORE; box.add_child(h); var n := int(GuildState._n(c.get("place"))); var many := int(GuildState._n(c.get("points")))
 	if Phone.tall_: h.add_theme_constant_override("separation", 8); box.custom_minimum_size.y = 64
 	var at := Kit.text(str(n), 20 if n <= 3 else 17, Pal.GOLD_L if n == 1 else Pal.CREAM if n <= 3 else Pal.MUTED, "bold"); at.custom_minimum_size.x = 34; at.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; h.add_child(GuildBits.middle(at))

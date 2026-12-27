@@ -3,7 +3,7 @@ class_name LogIcon extends Control
 ## what: "s0" to "s19" and "h_yard" and so on as in Thumb, "boss:3", "gear:" and the id of an item or a material, "find:key", "level", "wins".
 
 const SHARP := 4
-const SHADE := Color("33426d")
+const SHADE := Color("3a3234")
 static var shelf := {}
 static var _plain: CanvasItemMaterial
 static var _shape: ShaderMaterial

@@ -103,7 +103,7 @@ func _way_back(l: Label) -> void:
 ## The box the badges stand in: light falls from behind the new one.
 class Stage extends PanelContainer:
 	var lit := false
-	func _init(_r: int, ready_: bool) -> void: lit = ready_; custom_minimum_size.y = 214 if not Phone.on else 168; mouse_filter = MOUSE_FILTER_IGNORE; add_theme_stylebox_override("panel", PageBits.lit(0, 12, Color("18234a"), Pal.GOLD if lit else Pal.GOLD_D)); clip_contents = true
+	func _init(_r: int, ready_: bool) -> void: lit = ready_; custom_minimum_size.y = 214 if not Phone.on else 168; mouse_filter = MOUSE_FILTER_IGNORE; add_theme_stylebox_override("panel", PageBits.lit(0, 12, Color("231e1f"), Pal.GOLD if lit else Pal.GOLD_D)); clip_contents = true
 
 
 ## An arrow from now to next.
@@ -138,7 +138,7 @@ class Mine extends Button:
 	func put(g: Game) -> void:
 		var w: Dictionary = Hud.words.prestige; visible = g.prestige_shown(); badge.put(g.rules.rank); var need := g.prestige_need(); var s: String = w.go if g.can_prestige() else w.last if need < 0 else PrestigePage.more(g)
 		tooltip_text = "%s\n%s" % [PrestigePage.rank_name(g, g.rules.rank), s]
-	func _draw() -> void: if is_hovered(): draw_style_box(Kit.flat(Color(0.75, 0.84, 1.0, 0.12), 8), Rect2(Vector2.ZERO, size))
+	func _draw() -> void: if is_hovered(): draw_style_box(Kit.flat(Color(1.0, 0.84, 0.84, 0.12), 8), Rect2(Vector2.ZERO, size))
 
 
 ## A new rank: light, the badge, its name and what it gives. A click goes on.
@@ -159,7 +159,7 @@ class Moment extends Control:
 	func _go() -> void: done.emit(); queue_free()
 	func _gui_input(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed: accept_event(); if t > 0.8: finish()
 	func _draw() -> void:
-		var m := size / 2 - Vector2(0, 100); draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.09, 0.965 * clampf(t / 0.3, 0.0, 1.0))); var u := clampf((t - 0.45) / 0.6, 0.0, 1.0)
+		var m := size / 2 - Vector2(0, 100); draw_rect(Rect2(Vector2.ZERO, size), Color(0.022, 0.008, 0.009, 0.965 * clampf(t / 0.3, 0.0, 1.0))); var u := clampf((t - 0.45) / 0.6, 0.0, 1.0)
 		if u > 0.0: PrestigePage.rays(self, m, lerpf(120.0, maxf(420.0, size.y * 0.62), 1.0 - pow(1.0 - u, 3.0)), t * 0.12 if motion else 0.1, 0.20 * u + 0.35 * maxf(0.0, 1.0 - absf(t - 0.7) / 0.4))
 		if motion and t > 0.55:
 			for e in bits: var k: float = (t - 0.55) / e.life; if k < 1.0: draw_circle(m + e.v * (1.0 - pow(1.0 - k, 2.0)) + Vector2(0, 90.0 * k * k), e.r * (1.0 - 0.6 * k), Color(e.c, 1.0 - k * k), true, -1, true)

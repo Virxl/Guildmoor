@@ -71,7 +71,7 @@ func setup(_width: float) -> void:
 	foot = Pal.shadow(Vector2(tower_x, base + 2), 330, 24, 0.75); add_child(foot); tower = Tower.new(); tower.position = Vector2(tower_x, base); tower.scale = Vector2.ONE * ts; tower.unit = 0.56; add_child(tower)
 	folk = Node2D.new(); add_child(folk); fx = Node2D.new(); add_child(fx)
 	flies = _motes(16, 7.0, Vector2(560, 60), Vector2(3, 10), 0.9, 1.7, [Color(1.0, 1.0, 0.85, 0), Color(1.0, 1.0, 0.85, 0.7), Color(1.0, 1.0, 0.85, 0)]); flies.position = Vector2(420, 560); flies.spread = 180; flies.gravity = Vector2(0, -0.6); fx.add_child(flies)
-	beckon = Pal.glow(slot(0) + Vector2(0, -14), 58, Pal.EMBER, 0.0); fx.add_child(beckon)
+	beckon = Pal.glow(slot(0) + Vector2(0, -14), 58, Pal.FIRE, 0.0); fx.add_child(beckon)
 	plot = Plot.new(); plot.visible = false; var sites := Node2D.new(); add_child(sites); move_child(sites, tower.get_index()); sites.add_child(plot); lot = Lot.new(); banner = Banner.new(); banner.position = Vector2(618, ground - 1); banner.visible = false; var signs := Node2D.new(); add_child(signs); move_child(signs, folk.get_index()); signs.add_child(banner); nudge = Nudge.new(); nudge.visible = false; fx.add_child(nudge);
 	near = Near.new(); add_child(near); square = Node2D.new(); spill = Node2D.new(); add_child(square)
 	if Phone.on: square.z_index = 4; var stand := Big.Stand.new(); stand.position = middle_of_chest(); square.add_child(stand)
@@ -283,8 +283,8 @@ func set_people(list: Array) -> void:
 ## So that you find yourself: a gold ring on the ground and a small sign over your head.
 class Mark extends Art:
 	func _paint() -> void:
-		for q: Array in [[9.0, 2.7, Color("3a2410", 0.40), 1.8], [9.0, 2.7, Color(Pal.EMBER, 0.92), 0.8]]: var v := PackedVector2Array(); for i in 25: v.append(Vector2(cos(i * TAU / 24.0) * q[0], sin(i * TAU / 24.0) * q[1] + 0.4)); band_(v, q[2], q[3])
-		poly([-4.2, -41.6, 4.2, -41.6, 0, -36.4], Color("2b1b04")); poly([-3.0, -41.0, 3.0, -41.0, 0, -37.4], Pal.EMBER)
+		for q: Array in [[9.0, 2.7, Color("3a2410", 0.40), 1.8], [9.0, 2.7, Color(Pal.FIRE, 0.92), 0.8]]: var v := PackedVector2Array(); for i in 25: v.append(Vector2(cos(i * TAU / 24.0) * q[0], sin(i * TAU / 24.0) * q[1] + 0.4)); band_(v, q[2], q[3])
+		poly([-4.2, -41.6, 4.2, -41.6, 0, -36.4], Color("2b1b04")); poly([-3.0, -41.0, 3.0, -41.0, 0, -37.4], Pal.FIRE)
 
 
 
@@ -313,7 +313,7 @@ func _scenery(land: int, n: int) -> void:
 	town.warm = 3 if n >= 12 else 0; town.setup(400, n, land); town2.setup(470, n + 50, land); _hills(land, n); _yard_trees(land, n)
 	for c in glowlight.get_children(): c.queue_free()
 	var g := Pal.glow(Vector2(tower_x, ground), 560, Color("ffb45e"), 0.0); g.scale.y *= 0.42; g.set_meta("fire", true); glowlight.add_child(g)
-	for x: float in Hill.LAMPS: var bulb := Pal.glow(Vector2(x + 9, ground - 49), 52, Pal.EMBER, 0.30); bulb.set_meta("lamp", 0.30); glowlight.add_child(bulb); var pool := Pal.glow(Vector2(x + 9, ground + 8), 70, Pal.EMBER, 0.10); pool.scale.y *= 0.24; pool.set_meta("lamp", 0.12); glowlight.add_child(pool)
+	for x: float in Hill.LAMPS: var bulb := Pal.glow(Vector2(x + 9, ground - 49), 52, Pal.FIRE, 0.30); bulb.set_meta("lamp", 0.30); glowlight.add_child(bulb); var pool := Pal.glow(Vector2(x + 9, ground + 8), 70, Pal.FIRE, 0.10); pool.scale.y *= 0.24; pool.set_meta("lamp", 0.12); glowlight.add_child(pool)
 	slow[0].render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
@@ -655,7 +655,7 @@ class Nudge extends Node2D:
 	func _process(d: float) -> void: if visible: t += d; offset = 3.0 * sin(t * 3.0); queue_redraw()
 	var offset := 0.0
 	func _draw() -> void:
-		var m := Vector2(0, offset); draw_circle(m, 11.5, Color("141b30", 0.90), true, -1, true); draw_arc(m, 11.5, 0, TAU, 28, Pal.EMBER, 1.6, true); draw_polyline(PackedVector2Array([m + Vector2(-4.6, 0.6), m + Vector2(0, -4.6), m + Vector2(4.6, 0.6)]), Pal.EMBER, 2.4, true); draw_line(m + Vector2(0, -3.6), m + Vector2(0, 5.4), Pal.EMBER, 2.4, true)
+		var m := Vector2(0, offset); draw_circle(m, 11.5, Color("141b30", 0.90), true, -1, true); draw_arc(m, 11.5, 0, TAU, 28, Pal.FIRE, 1.6, true); draw_polyline(PackedVector2Array([m + Vector2(-4.6, 0.6), m + Vector2(0, -4.6), m + Vector2(4.6, 0.6)]), Pal.FIRE, 2.4, true); draw_line(m + Vector2(0, -3.6), m + Vector2(0, 5.4), Pal.FIRE, 2.4, true)
 
 
 ## The banner of your clan: its colour, its sign and a gold edge. Not there before you have one.
