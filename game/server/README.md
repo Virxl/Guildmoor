@@ -11,7 +11,7 @@ On your own PC, from the game's folder:
     godot --path . -- --clan-server=ws://127.0.0.1:8420
 
 For a real server, `server/pack.sh <folder>` collects the few files it needs. Run `godot --headless --path <folder> --import` there once, then start it with `deploy/guildhold-clans.service`. It listens on 127.0.0.1 only. A web server such as Caddy stands in front of it and does the encryption: `reverse_proxy 127.0.0.1:8420`.
-Since 1.0 there are two on our machine. Games from 1.0 on use `world.playeterna.org/v1`, which is `deploy/eterna-clans.service` with port 8421 and its own data in `/var/lib/guildhold/eterna`. Older games stay on the first one until nobody uses it any more. For `admin.sh` on the new one: `DATA=/var/lib/guildhold/eterna`.
+On our machine games use `world.playeterna.org/v1`: `deploy/eterna-clans.service` with port 8421 and its data in `/var/lib/guildhold/eterna`. The one from before 1.0 (`guildhold-clans`, port 8420) was switched off on 27 December 2026. Its data is still in `/var/lib/guildhold/clans`, with a last copy in `/var/backups/guildhold/old-server-final-*`. Older games end up on the new one, which tells them to update.
 The game connects to the address in `guild/guild.json`, `"server"`. If that is empty, guilds stay on the PC, as before.
 
 ## What it keeps

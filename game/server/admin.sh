@@ -1,7 +1,7 @@
 #!/bin/bash
 # For the owner of the guild server, while it runs: server/admin.sh <what> ...   Without anything it lists what there is. See server/README.md.
-# It writes an order into the data folder and shows the answer. DATA=<folder> if the data is not in /var/lib/guildhold/clans.
-DATA=${DATA:-/var/lib/guildhold/clans}
+# It writes an order into the data folder and shows the answer. DATA=<folder> if the data is not in /var/lib/guildhold/eterna.
+DATA=${DATA:-/var/lib/guildhold/eterna}
 if [ $# = 0 ] || [ "$1" = help ] || [ "$1" = --help ]; then cat <<'H'
 admin.sh reports                   the open reports (reports all: the closed ones too)
 admin.sh report 12                 report 12 with the last messages of that chat
