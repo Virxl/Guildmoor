@@ -18,13 +18,13 @@
 		],
 		[
 			[{"id": "ready", "name": "Fast draw", "text": "Your raid skill is ready after 3 attacks, not 5."}, {"id": "strong", "name": "Heavy arrow", "text": "Your raid skill deals 2.5× damage, not 2×."}],
-			[{"id": "ready", "name": "Fast casting", "text": "Your raid skill is ready after 3 attacks, not 5."}, {"id": "strong", "name": "Deep focus", "text": "Your raid skill deals more damage."}],
-			[{"id": "ready", "name": "First in line", "text": "Your raid skill is ready after 3 attacks, not 5."}, {"id": "strong", "name": "War cry", "text": "Your raid skill gives the guild +30% damage, not +20%."}]
+			[{"id": "ready", "name": "Fast casting", "text": "Your raid skill is ready after 3 attacks, not 5."}, {"id": "strong", "name": "Deep focus", "text": "Your raid skill deals 25% more damage."}],
+			[{"id": "ready", "name": "First in line", "text": "Raid skill ready after 3 attacks, not 5. It helps the next 4 attacks by 25%."}, {"id": "strong", "name": "War cry", "text": "Your raid skill gives the next 5 attacks +30%, not +20%."}]
 		],
 		[
-			[{"id": "spot", "name": "Sharp eye", "text": "Find weak spots twice as often in raids."}, {"id": "crit", "name": "Steady aim", "text": "18% critical chance in raids, not 12%."}],
-			[{"id": "spot", "name": "Sharp eye", "text": "Find weak spots twice as often in raids."}, {"id": "crit", "name": "Steady aim", "text": "18% critical chance in raids, not 12%."}],
-			[{"id": "spot", "name": "Sharp eye", "text": "Find weak spots twice as often in raids."}, {"id": "crit", "name": "Steady aim", "text": "18% critical chance in raids, not 12%."}]
+			[{"id": "spot", "name": "Sharp eye", "text": "Find weak spots twice as often in raids."}, {"id": "crit", "name": "Steady aim", "text": "17% critical chance in raids, not 12%."}],
+			[{"id": "spot", "name": "Sharp eye", "text": "Find weak spots twice as often in raids."}, {"id": "crit", "name": "Steady aim", "text": "17% critical chance in raids, not 12%."}],
+			[{"id": "spot", "name": "Sharp eye", "text": "Find weak spots twice as often in raids."}, {"id": "crit", "name": "Steady aim", "text": "17% critical chance in raids, not 12%."}]
 		],
 		[
 			[{"id": "brace", "name": "Light feet", "text": "Heavy blows in the Depths hurt 15% less."}, {"id": "mend", "name": "Second wind", "text": "Heal 6% more after each guardian in the Depths."}],

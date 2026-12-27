@@ -77,6 +77,7 @@ func _fill_sheet(col: VBoxContainer, sheet: Panels) -> void:
 	board = col; tiles.clear(); var wide := sheet.page.x; var tall := maxf(240.0, sheet.page.y - 160.0)
 	if on.boss >= 0:
 		var high := 128.0; var pic := RaidPic.new(log_.game.content.weeks[on.boss], on.boss, Vector2(wide, high), false, not log_.has(on.entries[0]), 0.0); col.add_child(pic); tall -= high + 10.0
+		var raid: Raid = log_.game.feature("raid"); if raid.beaten(on.boss): col.add_child(Kit.wrap(" ".join(raid.story.bosses[on.boss].after), 14, Pal.MUTED)); tall -= 44.0        # the story can be read again
 	var cols := 3 if wide >= 600.0 else 2; var each := floorf((wide - 8.0 * (cols - 1) - 6.0) / cols); var high_t := 126.0
 	var two: bool = on.entries.any(func(e: Dictionary) -> bool: return Tile.wide(e.name) > each - 10.0)
 	var grid := GridContainer.new(); grid.columns = cols; grid.add_theme_constant_override("h_separation", 8); grid.add_theme_constant_override("v_separation", 8)

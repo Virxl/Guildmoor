@@ -22,6 +22,7 @@ var line_n := 0
 var told: Label
 var busy := false
 var telling: Tween
+var tells: Array = []                # the lines being told, one after the other: the opening, or the ending after the last boss
 var no_: Button                      # the way out of the question whether to delete
 var back_: Button; var again_: Button
 var low := false                     # the screen of a phone, sideways: everything stands closer, and the stage is as wide as the glass
@@ -39,14 +40,14 @@ func _fit() -> void:
 	low = Phone.on and size.y < 700.0; var z := Vector2(1280, 720); var e := Phone.edge; if low: z = Vector2(size.x - maxf(16.0, e.x) - maxf(16.0, e.z), size.y - e.y - e.w)
 	if Phone.tall_: low = true; z = Vector2(minf(size.x - 32.0, 560.0), size.y - e.y - e.w - 20.0)
 	var other := z != stage.size; stage.size = z; card = Vector2(300, 420); high = 196.0; if low: card = Vector2(minf(300.0, floorf((z.x - 32.0) / 3.0)), z.y - 168.0); high = z.y - 372.0
-	stage.position = (((size - z) / 2) if not low else Vector2(maxf(16.0, e.x), e.y) if not Phone.tall_ else Vector2((size.x - z.x) / 2, e.y + 10.0)).round(); stage.queue_redraw(); if other and not busy and page in ["title", "maker", "opening", "account", "form", "spare", "bring"]: _build()
+	stage.position = (((size - z) / 2) if not low else Vector2(maxf(16.0, e.x), e.y) if not Phone.tall_ else Vector2((size.x - z.x) / 2, e.y + 10.0)).round(); stage.queue_redraw(); if other and not busy and page in ["title", "maker", "opening", "ending", "account", "form", "spare", "bring"]: _build()
 
 
 func open(p: String) -> void:
 	page = p; busy = true
 	if stage.get_child_count() > 0: var t := create_tween(); t.tween_property(stage, "modulate:a", 0.0, 0.22); await t.finished
 	page = ""; _fit(); page = p; busy = false; _build()
-	create_tween().tween_property(veil, "color:a", {title = 0.30, maker = 0.50, opening = 0.62}.get(p, 0.55), 0.5); create_tween().tween_property(stage, "modulate:a", 1.0, 0.35)
+	create_tween().tween_property(veil, "color:a", {title = 0.30, maker = 0.50, opening = 0.62, ending = 0.96}.get(p, 0.55), 0.5); create_tween().tween_property(stage, "modulate:a", 1.0, 0.35)
 
 
 func _build() -> void:
@@ -60,7 +61,8 @@ func _build() -> void:
 		"spare": _spare()
 		"bring": _bring()
 		"maker": _maker()
-		"opening": _opening()
+		"opening": tells = words.opening; _opening()
+		"ending": _opening()
 
 
 func _at(c: Control, x: float, y: float, w := 0.0, h := 0.0) -> Control:
@@ -388,19 +390,19 @@ func _opening() -> void:
 func _say_next() -> void:
 	if busy: if telling and telling.is_valid(): telling.kill(); told.modulate.a = 1.0; busy = false        # a click while a line fades in goes on at once
 	line_n += 1
-	if line_n >= words.opening.size(): _leave(); return
-	if line_n == 1: darkness.emit()
+	if line_n >= tells.size(): _leave(); return
+	if line_n == 1 and page == "opening": darkness.emit()
 	busy = true; var t := create_tween(); telling = t; if told.modulate.a > 0.0: t.tween_property(told, "modulate:a", 0.0, 0.25)
-	t.tween_callback(func() -> void: told.text = str(words.opening[line_n]).replace("{name}", who.name)); t.tween_property(told, "modulate:a", 1.0, 0.6); t.tween_callback(func() -> void: busy = false)
+	t.tween_callback(func() -> void: told.text = str(tells[line_n]).replace("{name}", who.name)); t.tween_property(told, "modulate:a", 1.0, 0.6); t.tween_callback(func() -> void: busy = false)
 
 
 func _leave() -> void:
 	if page == "gone": return
-	page = "gone"; chosen.emit("new", who)
+	var what := "ended" if page == "ending" else "new"; page = "gone"; chosen.emit(what, who)
 
 
 func _gui_input(e: InputEvent) -> void:
-	if page == "opening" and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _say_next(); accept_event()
+	if page in ["opening", "ending"] and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _say_next(); accept_event()
 
 
 ## Enter goes on, whatever was clicked last: only Back and Shuffle keep it for themselves. Space picks a look or a class.
@@ -409,7 +411,7 @@ func _input(e: InputEvent) -> void:
 	_next(); get_viewport().set_input_as_handled()
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.is_pressed() or e.is_echo(): return
-	if page == "opening":
+	if page in ["opening", "ending"]:
 		if e.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]: _say_next(); get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_ESCAPE: _leave(); get_viewport().set_input_as_handled()
 	elif page == "title" and e.keycode == KEY_ESCAPE and is_instance_valid(no_): no_.pressed.emit(); get_viewport().set_input_as_handled()

@@ -5,7 +5,8 @@ class_name Deck
 
 const LANTERNS := 1; const GARLANDS := 2; const FLAGS := 4; const ROOFS := 8; const FLOWERS := 16; const LAMPS := 32; const BANNERS := 64; const FIREFLIES := 128; const FOUNTAIN := 256; const SKY := 512; const MARKET := 1024; const STATUE := 2048
 const ALL := 4095
-const ALONE := FOUNTAIN | SKY | MARKET | STATUE        # these are not on a house
+const TROPHY := 4096        # the skull of the Black Dragon. Nobody can buy it: it is there once the ending has been told
+const ALONE := FOUNTAIN | SKY | MARKET | STATUE | TROPHY        # these are not on a house
 const PAPER: Array[Color] = [Color("e8502f"), Color("f6a72c"), Color("d8437a"), Color("f0d24a")]
 const LEAF := Color("3f8a3e")
 
@@ -151,18 +152,19 @@ static func keep(m: Node, was: int) -> int:
 	w.check()
 	var now := (w.serial + 1) * 1000003 + v.stations.size() * 7919 + Build.guild.to_rgba32() + v.get_instance_id(); if not v.stations.is_empty(): now += v.stations[-1].get_instance_id()
 	if not v.people.is_empty() and is_instance_valid(v.people[0]): now += v.people[0].get_instance_id()
-	if now == was: return was
-	v.wear(w.worn("town"), w.worn("chest"), w.worn("coins")); Yard.keep(v, w.worn("town")); if not v.people.is_empty() and is_instance_valid(v.people[0]): v.people[0].sew(w.worn("cloak"))
+	var told: bool = (m.game.feature("raid") as Raid).ended; now += int(told) * 7; if now == was: return was
+	v.wear(w.worn("town"), w.worn("chest"), w.worn("coins")); Yard.keep(v, w.worn("town") | (TROPHY if told else 0)); if not v.people.is_empty() and is_instance_valid(v.people[0]): v.people[0].sew(w.worn("cloak"))
 	return now
 
 
 # ---- what stands or flies by itself
 
 ## On the grass in front of the road, so that the banner and the chest stay free. People walk past in front of it. On a phone the large chest hides the middle of the road, so they stand to the left and right of it.
+## The trophy stands lower, on the free grass beside the chest.
 const FOOT := 638.0
-static var SPOTS := {FOUNTAIN: [103.0], MARKET: [601.0, -52.0], STATUE: [20.0]} if Phone.on else {FOUNTAIN: [357.0], MARKET: [235.0, 601.0], STATUE: [479.0]}
+static var SPOTS := {FOUNTAIN: [103.0], MARKET: [601.0, -52.0], STATUE: [20.0], TROPHY: [72.0]} if Phone.on else {FOUNTAIN: [357.0], MARKET: [235.0, 601.0], STATUE: [479.0], TROPHY: [418.0]}
 static var SKY_FROM := -50.0 if Phone.on else 150.0        # and the lanterns fly over all of the land that is seen
-const BIG := {FOUNTAIN: 1.28, MARKET: 1.46, STATUE: 1.42}
+const BIG := {FOUNTAIN: 1.28, MARKET: 1.46, STATUE: 1.42, TROPHY: 1.6}
 const LANTERNS_UP := 9
 class Yard extends Node2D:
 	var bits := 0; var v: Vista
@@ -173,7 +175,7 @@ class Yard extends Node2D:
 		if now != y.bits: y._put(now)
 	func _put(now: int) -> void:
 		bits = now; for c in get_children(): remove_child(c); c.queue_free()
-		for what: int in Deck.SPOTS: if bits & what: for i in Deck.SPOTS[what].size(): var p := Place.new().make(what, i); p.position = Vector2(Deck.SPOTS[what][i], FOOT); p.scale = Vector2.ONE * float(BIG[what]); add_child(p); _light(p)
+		for what: int in Deck.SPOTS: if bits & what: for i in Deck.SPOTS[what].size(): var p := Place.new().make(what, i); p.position = Vector2(Deck.SPOTS[what][i], FOOT if what != TROPHY else FOOT + 88.0); p.scale = Vector2.ONE * float(BIG[what]); p.z_index = 3 if what == TROPHY else 0; add_child(p); _light(p)
 		if bits & SKY: for i in LANTERNS_UP: var p := Place.new().make(SKY, i); add_child(p); _light(p); p.drift(0.0)
 	func _light(p: Place) -> void: if p.light: v.day.lights.append(p.light); p.light.put(v.day.lamp)
 	func _process(d: float) -> void:
@@ -205,6 +207,7 @@ class Place extends Build:
 			SKY: _sky(PAPER[i % 4])
 			MARKET: _stall()
 			STATUE: _statue()
+			TROPHY: _trophy()
 	func _ground(w: float) -> void: oval(2.0, 0.4, w, w * 0.11, Color(0.1, 0.12, 0.2, 0.24))
 	func _fountain() -> void:
 		var o := Color("4b4a5e"); var c := Color("cfc8bb"); var hi := Color("f2ede2"); var low := Color("9a94a0"); _ground(28.0)
@@ -242,6 +245,19 @@ class Place extends Build:
 		line(3.0, -36.0, 9.4, -43.6, o, 4.2); line(3.0, -36.0, 9.4, -43.6, c, 2.7); line(-3.4, -35.6, -6.4, -28.0, o, 3.8); line(-3.4, -35.6, -6.2, -28.2, c, 2.3)        # one arm up, one down
 		oval(0.0, -44.6, 5.0, 5.2, o); oval(0.0, -44.6, 4.1, 4.3, c); oval(-1.3, -45.6, 1.9, 2.2, l); poly([-3.6, -40.2, -5.8, -44.6, -8.6, -52.2, -1.0, -50.8, 3.8, -48.6, 5.6, -44.0, 4.0, -40.4, 2.6, -46.0, -1.6, -46.4], o); poly([-3.6, -41.6, -4.9, -44.8, -7.2, -51.0, -1.0, -49.8, 3.2, -47.8, 4.6, -44.0, 4.0, -42.6, 2.8, -46.8, -2.0, -47.2], d); poly([-4.9, -44.8, -7.2, -51.0, -1.0, -49.8, -2.0, -47.2], c)
 		line(9.4, -43.6, 9.4, -48.0, o, 1.2); poly([6.2, -48.0, 12.6, -48.0, 12.0, -56.0, 9.4, -58.8, 6.8, -56.0], o); poly([7.3, -49.0, 11.5, -49.0, 11.0, -55.2, 7.8, -55.2], Color("ffd45e")); poly([7.3, -49.0, 9.0, -49.0, 9.0, -55.2, 7.8, -55.2], Color("fff2b8"))
+	## The horned skull of a dragon on a low stone, with a red cloth under it.
+	func _trophy() -> void:
+		var o := Color("2b2f38"); var st := Color("a9a4a6"); var hi := Color("d9d4cf"); var low := Color("77737f"); _ground(17.0)
+		poly([-15.4, 1.4, -13.6, -13.4, 13.6, -13.4, 15.4, 1.4], o); poly([-14.2, 0.4, -12.6, -12.6, 12.6, -12.6, 14.2, 0.4], st); poly([5.0, 0.4, 5.0, -12.6, 12.6, -12.6, 14.2, 0.4], low); box(-15.0, -16.0, 30.0, 3.8, o); box(-14.0, -15.2, 28.0, 2.2, hi)
+		poly([-10.6, -16.4, 10.6, -16.4, 11.4, -10.4, 7.0, -8.0, 3.4, -10.2, 0.0, -6.4, -3.4, -10.2, -7.0, -8.0, -11.4, -10.4], Color("4a0f16")); poly([-9.6, -15.6, 9.6, -15.6, 10.2, -10.8, 7.0, -9.2, 3.4, -11.4, 0.0, -7.8, -3.4, -11.4, -7.0, -9.2, -10.2, -10.8], Color("b3262f"))
+		var b := Color("e9dfc8"); var d := Color("b7a98c"); var h := Color("4c4048"); var k := Color("2a1d1f")
+		for s: float in [-1.0, 1.0]:        # two long horns and a short one below, on either side
+			poly([s * 6.0, -33.0, s * 11.4, -36.4, s * 16.6, -43.0, s * 17.6, -52.6, s * 21.0, -42.4, s * 18.4, -34.4, s * 12.0, -28.6, s * 7.0, -27.6], k); poly([s * 6.8, -32.2, s * 12.0, -35.4, s * 17.0, -42.0, s * 18.0, -48.0, s * 19.8, -42.4, s * 17.4, -35.0, s * 11.6, -29.8, s * 7.4, -28.8], h); line(s * 11.6, -34.4, s * 13.8, -31.2, k, 0.8); line(s * 15.2, -39.0, s * 18.0, -36.6, k, 0.8)
+			poly([s * 8.0, -26.0, s * 16.0, -26.6, s * 9.0, -21.6], k); poly([s * 8.4, -25.2, s * 13.6, -25.7, s * 9.0, -22.8], h)
+		poly([-5.0, -36.0, 5.0, -36.0, 10.4, -30.0, 9.8, -23.6, 6.6, -20.4, 5.4, -15.4, 0.0, -13.8, -5.4, -15.4, -6.6, -20.4, -9.8, -23.6, -10.4, -30.0], k)
+		poly([-4.5, -35.0, 4.5, -35.0, 9.4, -29.6, 8.8, -24.2, 5.7, -21.0, 4.6, -16.3, 0.0, -14.9, -4.6, -16.3, -5.7, -21.0, -8.8, -24.2, -9.4, -29.6], b); poly([2.0, -35.0, 4.5, -35.0, 9.4, -29.6, 8.8, -24.2, 5.7, -21.0, 4.6, -16.3, 1.4, -15.3, 3.4, -24.0], d)
+		for s: float in [-1.0, 1.0]: poly([s * 2.0, -25.0, s * 7.8, -29.4, s * 7.2, -25.0, s * 3.8, -23.0], k); dot(s * 5.2, -26.0, 0.9, Color("ff5a45")); poly([s * 0.8, -19.4, s * 2.6, -21.0, s * 2.2, -18.2], k); poly([s * 2.0, -15.8, s * 4.2, -16.4, s * 3.2, -12.6], b)
+		line(0.0, -34.0, 0.0, -24.0, d, 0.9)
 ## The water of the fountain, from the upper bowl down. Its place is the foot of the fountain.
 class Water extends Build:
 	func _paint() -> void:

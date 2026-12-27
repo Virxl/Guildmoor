@@ -530,7 +530,7 @@ func _wanted() -> String: return game.goal_card(game.goal_now()) if plaque.visib
 
 
 ## What the boss you fight is weak to.
-func _weak() -> int: var raid: Raid = game.feature("raid"); return int(GuildState.boss(raid.target()).weak)
+func _weak() -> int: var raid: Raid = game.feature("raid"); return raid.weak()
 
 
 func shop_() -> Shop: return side.shop if big else panels.shop
@@ -848,6 +848,7 @@ func _process(d: float) -> void:
 		if watching.is_empty(): _week()
 		if big: _unlock(); _goals(); _point(); _height()
 		if watching.is_empty() and game.unseen >= 0: _returned({})
+		_ending()
 	if saved > 20.0: saved = 0; _save()
 	_place(); _region(); _hover()
 	if big: _place_act(); _fit_page(); _hold(d); _hold_space(d); visits.tick()
@@ -1297,6 +1298,13 @@ func _recoil(out: Dictionary) -> void:
 
 ## A new rank has the screen to itself for a moment. The strip has no room for that.
 var milestone: Hud.Height
+## All twelve bosses are beaten: the story ends, once, as it began. If the game is closed in the middle it is told again.
+var tale: Start
+func _ending() -> void:
+	var raid: Raid = game.feature("raid"); if tale or not raid.ending_due() or game.unseen >= 0 or not big or not inside or front or away_ or _shuts() or _low(get_window()): return
+	tale = Start.new(); add_child(tale); tale.z_index = 20; tale.size = size; tale.setup(game, []); tale.tells = raid.story.ending; tale.who = {name = game.me.name}; tale.open("ending"); sound.title(true); await tale.chosen
+	raid.ended = true; _save(); sound.title(false); var t := create_tween(); t.tween_property(tale, "modulate:a", 0.0, 0.6); await t.finished; tale.queue_free(); tale = null
+
 var crown: PrestigePage.Moment
 func _crown(give: Dictionary) -> void:
 	if not big or crown: return
@@ -1415,7 +1423,7 @@ func _back() -> void:
 	backed = -9000; if front and front.page == "title" and not is_instance_valid(front.no_): _quit(); return
 	for down: bool in [true, false]: var e := InputEventKey.new(); e.keycode = KEY_ESCAPE; e.pressed = down; Input.parse_input_event(e)
 ## Whether something is open that Esc closes.
-func _shuts() -> bool: return crown != null or not watching.is_empty() or pop.visible or visits.offer.visible or opener != "yard" or get_viewport().gui_get_focus_owner() is LineEdit
+func _shuts() -> bool: return crown != null or tale != null or not watching.is_empty() or pop.visible or visits.offer.visible or opener != "yard" or get_viewport().gui_get_focus_owner() is LineEdit
 
 
 ## Says so if it did not work, once.

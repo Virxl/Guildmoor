@@ -15,6 +15,9 @@ func _init(e: Dictionary, panels: Panels) -> void:
 		var art := PanelContainer.new(); art.add_theme_stylebox_override("panel", Kit.flat(Color("110f0f"), 5, Pal.LINE, 1, 1))
 		pic = RaidPic.new(w, e.n, Vector2(panels.page.x - 18, 120), true); art.add_child(pic); add_child(art); add_child(Kit.gap(0, 8))
 	elif not game.settings.strip and not Phone.on: var rim := PanelContainer.new(); rim.add_theme_stylebox_override("panel", Kit.flat(Color("110f0f"), 2, Color("8c7641"), 1, 1)); pic = RaidPic.new(w, e.n, Vector2(WIDE - 2, 122), true); rim.add_child(pic); add_child(rim); add_child(Kit.gap(0, 12))
+	if e.get("first", false):        # what the win has changed, once for every boss
+		for s: String in (game.feature("raid") as Raid).story.bosses[n].after: var l := Kit.wrap(s, 15, Pal.CREAM); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; add_child(l)
+		add_child(Kit.gap(0, 8))
 	var bags: float = e.cash * int(e.bags) * Raid.BAG; var h := Kit.row(12); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(Kit.Bundle.new()); var cash := Kit.text("+" + Kit.cash(e.cash + bags), 38 if not Phone.on else 32, Pal.COIN, "serif"); h.add_child(cash); add_child(h)
 	var extra: Label = null; if int(e.bags) > 0: extra = _mid(u.bag % Kit.cash(bags) if int(e.bags) == 1 else u.bags % [int(e.bags), Kit.cash(bags)], 14, Pal.MUTED)
 	add_child(Kit.gap(0, 10))

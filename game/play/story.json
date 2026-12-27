@@ -1,0 +1,22 @@
+{
+	"bosses": [
+		{"before": "Goblins are robbing travellers near Millbrook.", "after": ["The road to Millbrook is safe again.", "The chief wore one of our old guild badges."]},
+		{"before": "People go missing in the caves near Larkfield.", "after": ["We found them alive, wrapped in webs.", "Something drove the spiders from their caves."]},
+		{"before": "No boat has reached Wellford for weeks.", "after": ["The boats are running again.", "The serpent had old burns on its back."]},
+		{"before": "A troll is blocking the bridge at Stonebridge.", "after": ["The bridge is open.", "The troll had come from the north to hide."]},
+		{"before": "The dead have left their graves in Oldbarrow.", "after": ["Oldbarrow is quiet again.", "Some of the dead carried our guild's old banner."]},
+		{"before": "A dragon is burning the farms around Redhill.", "after": ["The fires are out.", "This dragon was young. The old one is black."]},
+		{"before": "A goblin army is camped outside Ashby.", "after": ["The army has gone home.", "They were paid with gold from Blackmoor."]},
+		{"before": "Webs cover the gates of Dunmore.", "after": ["The gates are open.", "Behind the webs we found a map of Blackmoor."]},
+		{"before": "Fishing boats from Coldhaven don't come back.", "after": ["The harbour is safe.", "The sailors saw black wings far out at sea."]},
+		{"before": "The Troll King has taken Silverford.", "after": ["People are moving back into Silverford.", "His crown was a gift from the Black Dragon."]},
+		{"before": "The Bone Lord lets nobody through the Highpass.", "after": ["The pass is open.", "Ten years ago, he was the leader of our guild."]},
+		{"before": "Ten years ago it beat us. Now we go back.", "after": ["The Black Dragon is dead.", "People in Blackmoor sleep well again."]}
+	],
+	"ending": [
+		"Ten years ago, the Black Dragon defeated our guild.",
+		"We came back, and now every road is safe.",
+		"Twelve towns know your name, {name}.",
+		"There is still work to do. But first, let's go home."
+	]
+}
