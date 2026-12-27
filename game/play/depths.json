@@ -1,0 +1,30 @@
+{
+	"about": "The Depths. zones: ten floors each, then a guardian; after the last zone they begin again. rule: what is different there, the code is in depths.gd under the same id. kinds: who lives there, guard: who waits on the tenth floor. relics: one is picked at the start and after each guardian, they last for that descent. floor: the guardian that has to fall before it can turn up, 0 is from the start.",
+	"zones": [
+		{"id": "cellar", "name": "Old Cellars", "rule": "Nothing strange here yet.", "guard": "Cellar Chief", "kind": "goblin", "kinds": ["goblin", "spider"], "wall": "3a3550", "stone": "5b5470", "tint": "e0b26a"},
+		{"id": "flood", "name": "Flooded Halls", "rule": "Springs give 1 more heart.", "guard": "Drowned Serpent", "kind": "serpent", "kinds": ["serpent", "goblin"], "wall": "1f4255", "stone": "3f6c7c", "tint": "81e9e0"},
+		{"id": "roots", "name": "Root Maze", "rule": "Shafts cost nothing.", "guard": "Web Mother", "kind": "spider", "kinds": ["spider", "troll"], "wall": "2c4032", "stone": "587050", "tint": "b5d879"},
+		{"id": "bones", "name": "Bone Vaults", "rule": "Doors with materials hold 1 more.", "guard": "Bone Warden", "kind": "skeleton", "kinds": ["skeleton", "spider"], "wall": "413c48", "stone": "79717a", "tint": "eadfc4"},
+		{"id": "forge", "name": "Ember Forge", "rule": "Doors for 3 hearts pay half as much again.", "guard": "Forge Troll", "kind": "troll", "kinds": ["troll", "goblin"], "wall": "4d2a2b", "stone": "7d4a3e", "tint": "ff9a5c"},
+		{"id": "dark", "name": "Starless Deep", "rule": "You cannot see what lies ahead.", "guard": "Blind Dragon", "kind": "dragon", "kinds": ["dragon", "skeleton"], "wall": "1b1a30", "stone": "3b3857", "tint": "b7a2f2"}
+	],
+	"relics": [
+		{"id": "whetstone", "name": "Whetstone", "text": "Doors weak to Attack cost 1 heart less.", "floor": 0},
+		{"id": "prism", "name": "Prism", "text": "Doors weak to Magic cost 1 heart less.", "floor": 0},
+		{"id": "ward", "name": "Iron ward", "text": "Doors weak to Defense cost 1 heart less.", "floor": 0},
+		{"id": "purse", "name": "Deep purse", "text": "Doors with gold pay half as much again.", "floor": 0},
+		{"id": "satchel", "name": "Satchel", "text": "Doors with materials hold 1 more.", "floor": 0},
+		{"id": "flask", "name": "Flask", "text": "Springs give 2 more hearts.", "floor": 10},
+		{"id": "crowbar", "name": "Crowbar", "text": "Vaults cost 2 hearts less.", "floor": 20},
+		{"id": "torch", "name": "Last torch", "text": "Once, when you can pay for no door, you get 3 hearts.", "floor": 30},
+		{"id": "heart", "name": "Second heart", "text": "Room for 2 more hearts, and both are full.", "floor": 40},
+		{"id": "map", "name": "Old map", "text": "Every third floor costs 1 heart less, and you always see what lies ahead.", "floor": 50},
+		{"id": "crown", "name": "Broken crown", "text": "Guardians cost 1 heart less.", "floor": 60}
+	],
+	"words": {
+		"title": "The Depths",
+		"how": ["You have 10 hearts. Every door has a price in hearts, and dearer doors pay more.", "You keep everything you find. The run ends when you can pay for no door.", "A guardian waits on every tenth floor. Beat it once and you start below it from then on."],
+		"kinds": {"spring": "Spring", "vault": "Vault", "trader": "Trader", "shaft": "Shaft", "guardian": "Guardian"},
+		"weak": ["Attack", "Magic", "Defense"]
+	}
+}

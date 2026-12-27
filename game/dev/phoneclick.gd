@@ -253,24 +253,36 @@ func depths() -> void:
 	await press(door); await wait(0.5)
 	var pop: Panels = main.pop
 	await look("Depths camp", pop)
-	await press(pop.find_child("Begin", true, false)); await wait(0.4)
-	await look("Depths doors", pop)
-	var first: Control = pop.find_child("Door0", true, false)
-	ok(first.size.y >= 160 and first.size.x > 120, "door artwork, cost and loot have room")
-	for label: Label in first.find_children("*", "Label", true, false):
-		ok(first.get_global_rect().encloses(label.get_global_rect()), "visible door text: " + label.text)
-	await press(first); await wait(0.25)
-	var enter: Button = pop.find_child("Enter", true, false)
-	ok(not enter.disabled, "select a door")
-	if "--depth-shot" in OS.get_cmdline_user_args(): get_viewport().get_texture().get_image().save_png("user://depths.png")
-	await press(enter); await wait(0.4)
-	var d: Variant = main.game.feature("depths")
-	ok(d.record == 1 and d.run.at == 2, "entered floor one")
-	await press(pop.find_child("Home", true, false)); await wait(0.4)
-	await look("Depths return", pop)
-	ok(d.run.is_empty() and d.last.at == 1, "home with the loot")
-	await press(pop.find_child("Home", true, false)); await wait(0.3)
-	ok(not pop.visible, "back to raids")
+	var d: Variant = main.game.feature("depths"); d.gift(3); d.record = int(arg("record", "0")); main.panels.open("depths"); await wait(0.5); await depth_shot("camp")
+	await press(pop.find_child("Journal", true, false)); await wait(0.4); await look("Depths journal", pop); await depth_shot("journal"); await press(pop.find_child("Home", true, false)); await wait(0.4)
+	await press(pop.find_child("Begin", true, false)); await wait(0.5)
+	await look("Depths relics", pop); await depth_shot("relics"); ok(d.offer().size() == 3 and pop.find_child("Enter", true, false).disabled, "a relic comes first")
+	await press(pop.find_child("Relic1", true, false)); await wait(0.2); await press(pop.find_child("Enter", true, false)); await wait(0.5); ok(d.run.relics.size() == 1, "taken")
+	await look("Depths doors", pop); depth_words(pop)
+	var first: Control = pop.find_child("Door0", true, false); ok(first.size.y >= 160 and first.size.x > 120, "door artwork, cost and loot have room")
+	await press(first); await wait(0.25); var enter: Button = pop.find_child("Enter", true, false); ok(not enter.disabled, "select a door")
+	ok(pop.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.visible and l.text.contains(" left, ")), "what is left is said before entering"); await depth_shot("doors")
+	var from := int(d.run.at); await press(enter); await wait(1.2); ok(d.run.at > from and pop.find_child("Enter", true, false).disabled, "one floor deeper, and the next doors are there")
+	var kinds := {}
+	for f in range(from + 1, from + 9):        # the rooms that are not fights
+		for br in 2:
+			d.run.at = f; d.run.branch = br; d.run.hearts = 7; d.run.due = 0
+			var a: Array = d.doors().filter(func(x: Dictionary) -> bool: return x.kind not in ["fight", "guardian"] and not kinds.has(x.kind)); if a.is_empty(): continue
+			kinds[a[0].kind] = true; main.panels.open("depths"); await wait(0.4); depth_words(pop); await look("Depths " + a[0].kind, pop); await depth_shot(a[0].kind)
+	ok(kinds.size() == 4, "spring, vault, trader and shaft: %s" % [kinds.keys()])
+	d.run.at = int(d.record) / 10 * 10 + 10; d.record = d.run.at - 1; d.run.hearts = 9; d.run.note = ""; main.panels.open("depths"); await wait(0.5); await look("Depths guardian", pop); depth_words(pop)
+	await press(pop.find_child("Door1", true, false)); await wait(0.2); await depth_shot("guardian"); var had := int(d.run.at); await press(pop.find_child("Enter", true, false)); await wait(0.55); await depth_shot("blow"); await wait(2.4); ok(d.run.at == had + 1 and d.run.due == 1 and pop.find_child("Relic0", true, false) != null, "the guardian falls, and a relic is due")
+	await press(pop.find_child("Home", true, false)); await wait(0.4); await look("Depths return", pop); await depth_shot("return"); ok(d.run.is_empty() and d.last.at == had, "home with the loot")
+	await press(pop.find_child("Home", true, false)); await wait(0.3); ok(not pop.visible, "back to raids")
+func arg(k: String, usual: String) -> String:
+	for x in OS.get_cmdline_user_args(): if x.begins_with(k + "="): return x.get_slice("=", 1)
+	return usual
+func depth_words(pop: Panels) -> void:
+	for i in 3:
+		var c: Control = pop.find_child("Door%d" % i, true, false); if c == null: continue
+		for l: Label in c.find_children("*", "Label", true, false): ok(c.get_global_rect().grow(1.0).encloses(l.get_global_rect()) and l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x <= l.size.x + 1.0, "all of it can be read: " + l.text)
+func depth_shot(n_: String) -> void:
+	if "--depth-shot" in OS.get_cmdline_user_args(): await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("user://d_%s.png" % n_)
 
 func _ready() -> void:
 	var a := {}; for x in OS.get_cmdline_user_args(): if x.contains("=") and not x.begins_with("--"): a[x.get_slice("=", 0)] = x.get_slice("=", 1)
