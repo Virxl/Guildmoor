@@ -24,7 +24,10 @@ class P:        # a player, without the rest of the game
 	func take() -> void: mail.append_array(act("take").mail); link.saved()
 	func g() -> GuildState: return link.guild
 var all: Array = []
-func boot() -> void: s = ClanServer.new(); ok(s.start(port, folder), "the server starts")
+func boot() -> void:
+	s = ClanServer.new()
+	if part == "care": s.skew = GuildState.week_left(s.now()) - GuildState.DAY / 2.0        # Sunday noon, so the mute expires on Monday
+	ok(s.start(port, folder), "the server starts")
 func same(what: String) -> void:
 	await turn(1.2); var a: Clan_ = Clan_.new(); for p: P in all: if p.link.remote: a.put(p, s.clans[p.g().id].g)
 	ok(a.bad == "", "%s: every copy is the server's: %s" % [what, a.bad])
@@ -161,7 +164,8 @@ func reports() -> void:
 
 ## The week ends while they play: each has the coins, a letter once, and the page knows how it went.
 func monday_() -> void:
-	var a: P = all[0]; var b: P = all[1]; var g: GuildState = s.clans[a.g().id].g; g.chest.n = 9; for x: String in g.members: g.chest.took[x] = 3
+	var a: P = all[0]; var b: P = all[1]; var g: GuildState = s.clans[a.g().id].g; ok(g.week == GuildState.week_of(s.now()) and g.ranked_for == g.week - 1 and g.medals == [0, 0, 0], "four points earned no medal last week")
+	g.chest.n = 9; for x: String in g.members: g.chest.took[x] = g.chest_steps()
 	g.version += 1; s._touched(s.clans[g.id]); await turn(1.0); a.take(); b.take(); a.mail.clear(); b.mail.clear(); var had := int(g.members[a.link.me].coins); s.skew += 7.0 * 86400.0        # every connection seems silent for a week, and is made anew
 	await until(func() -> bool: return all.slice(0, 4).all(func(p: P) -> bool: return p.link.there and p.g().medals == [1, 0, 0]), "all see the medal", 25.0); ok(int(a.g().members[a.link.me].coins) == had + 40 and int(a.g().chest.n) == 0, "and the coins")
 	for p: P in [a, b]: p.take(); var m := p.mail.filter(func(x: Dictionary) -> bool: return x.what == "rank"); ok(m.size() == 1 and int(m[0].n) == 1 and int(m[0].coins) == 40 and float(m[0].at) >= GuildState.week_start(GuildState.week_of(p.now())), "one letter, from this week: %s" % [m])
@@ -172,8 +176,9 @@ func monday_() -> void:
 func quiet() -> void:
 	var a: P = all[0]; var b: P = all[1]; var c: P = all[2]; a.act("promote", {who = c.link.me}); await turn(); ok(b.act("mute", {who = c.link.me}).why == "rank" and c.act("mute", {who = a.link.me}).why == "rank" and c.act("mute", {who = b.link.me}).ok, "an officer mutes a member, nobody else"); await until(func() -> bool: return b.g().quiet.has(b.link.me), "Ben sees it"); b.told.clear()
 	var left := b.g().quiet_left(b.link.me, b.now()); ok(left > 86000.0 and left <= 86401.0 and b.act("say", {text = "But"}).why == "muted", "for a day: %.0f" % left); b.link._put("say", GuildLink.once({text = "But"})); b.link.flush(0.0); await told_(b, "say", "muted", "and the server means it"); ok(a.g().chat.all(func(x: Dictionary) -> bool: return x.text != "But"), "nobody has seen it")
-	b.act("leave"); await until(func() -> bool: return not b.link.remote, "Ben leaves"); b.link.join(a.g().id, b.who(), 0); await until(func() -> bool: return b.link.has() and b.act("say", {text = "But"}).why == "muted", "coming back does not help"); await same("muted"); ok(a.act("unmute", {who = b.link.me}).ok, "unmuted"); await until(func() -> bool: return b.g().quiet.is_empty(), "he sees that too"); ok(b.act("say", {text = "Thanks"}).ok, "and can write"); await until(func() -> bool: return a.g().chat[-1].text == "Thanks", "again"); a.act("mute", {who = b.link.me}); await turn(); s.skew = 86500.0; var id := a.g().id; await turn(0.3); for p: P in all: p.link.wait = 0.0
-	await until(func() -> bool: return s.clans[id].g.quiet.is_empty(), "it ends by itself", 15.0); s.skew = 0.0; for p: P in all: p.link.wait = 0.0        # to the server everybody was silent for a day
+	b.act("leave"); await until(func() -> bool: return not b.link.remote, "Ben leaves"); b.link.join(a.g().id, b.who(), 0); await until(func() -> bool: return b.link.has() and b.act("say", {text = "But"}).why == "muted", "coming back does not help"); await same("muted"); ok(a.act("unmute", {who = b.link.me}).ok, "unmuted"); await until(func() -> bool: return b.g().quiet.is_empty(), "he sees that too"); ok(b.act("say", {text = "Thanks"}).ok, "and can write"); await until(func() -> bool: return a.g().chat[-1].text == "Thanks", "again"); a.act("mute", {who = b.link.me}); await turn(); s.skew += 86500.0; var id := a.g().id; await turn(0.3); for p: P in all: p.link.wait = 0.0
+	# Keep the elapsed day. The server has already closed the four-point week.
+	await until(func() -> bool: return s.clans[id].g.quiet.is_empty(), "it ends by itself", 15.0); for p: P in all: p.link.wait = 0.0
 	await until(func() -> bool: return all.all(func(p: P) -> bool: return p.link.there), "everybody is back", 12.0)
 
 
