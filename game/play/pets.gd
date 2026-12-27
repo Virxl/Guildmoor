@@ -67,7 +67,7 @@ func _grow(points: float) -> void:
 
 
 ## Everything a pet learns by itself is more with a lasting perk of the Town pass.
-func _fast() -> float: var p := game.feature("pass") as TownPass if game else null; return 1.0 + p.worth("pets") / 100.0 if p else 1.0
+func _fast() -> float: var p := game.feature("pass") as TownPass if game else null; var t := game.feature("talents") as Talents if game else null; return (1.0 + p.worth("pets") / 100.0 if p else 1.0) * (1.0 + t.worth("learn") if t else 1.0)
 ## Who learns from a gift: the one with you, and once it is fully grown any other that is not.
 func learner() -> String:
 	for k: String in [with] + have.keys(): if have.has(k) and have[k] < most(): return k

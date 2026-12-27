@@ -481,6 +481,45 @@ GUILDMOOR = [
 
 
 # ------------------------------------------------------------
+# FIGHTS: "Fray" for a raid, D minor in a quick six, 60 bars, 79 seconds, and "Below" for the Depths, slow and low, 40 bars, 118 seconds
+# ------------------------------------------------------------
+
+F1 = '''D4/2 A4/1 A4/2 G4/1 | F4/2 E4/1 D4/3 | E4/2 G4/1 C5/2 A#4/1 | A4/2 G4/1 E4/3
+      | D4/2 F4/1 A#4/2 A4/1 | G4/2 F4/1 D4/3 | E4/2 C#4/1 E4/2 A4/1 | A4/5 r/1'''
+F1c = 'Dm | Dm | C | Am | A# | Gm | A | A'
+F2 = '''A4/2 D5/1 F5/2 E5/1 | C5/2 A4/1 F4/2 A4/1 | G4/2 C5/1 E5/2 D5/1 | A#4/2 A4/1 G4/3
+      | F4/2 A4/1 D5/2 E5/1 | F5/2 D5/1 A#4/2 D5/1 | C#5/2 E5/1 A4/2 G4/1 | D5/5 r/1'''
+F2c = 'Dm | F | C | Gm | Dm | A# | A | Dm'
+
+FRAY = [
+    dict(bars='Dm | Dm | Gm | A', hands='jig', by='lute', pad=.05, drum='jig', gain=.9),
+    dict(bars=F1c, tune=F1, hands='jig', by='lute', lead='viol', pad=.05, drum='jig'),
+    dict(bars=F1c, tune=F1, hands='jig', by='lute', lead='viol', under='horn', pad=.06, drum='jig'),
+    dict(bars=F2c, tune=F2, hands='flow', by='lute', lead='flute', under='viol', pad=.07, drum='jig'),
+    dict(bars='A# | C | Dm | Dm', hands='jig', by='lute', pad=.06, drum='jig', gain=.95),
+    dict(bars=F1c, tune=F1, hands='waltz', by='lute', lead='lute', pad=.06, drum='soft3', gain=.92),
+    dict(bars=F2c, tune=F2, hands='jig', by='lute', lead='viol', under='horn', pad=.07, drum='jig'),
+    dict(bars=F2c, tune=F2, hands='flow', by='lute', lead='flute', under='viol', pad=.07, drum='jig'),
+    dict(bars='Gm | A | Dm | Dm', hands='waltz', by='lute', pad=.06, drum='soft3', gain=.85)
+]
+
+B1 = '''D4/3 F4/1 E4/4 | D4/7 r/1 | D4/3 G4/1 F4/4 | D4/7 r/1 | F4/3 D4/1 A#3/4 | C4/4 A3/4 | C#4/6 E4/2 | A3/7 r/1'''
+B1c = 'Dm | Dm | Gm | Gm | A# | F | A | A'
+B2 = '''r/2 A4/4 G4/2 | F4/4 D4/4 | r/2 A#4/4 A4/2 | G4/7 r/1 | D5/4 C5/2 A#4/2 | A4/7 r/1 | G4/4 E4/2 C#4/2 | D4/6 r/2'''
+B2c = 'Dm | Dm | Gm | Gm | A# | F | A | Dm'
+
+BELOW = [
+    dict(bars='Dm | Dm | Gm | Dm', hands='still', by='lute', pad=.08, drum='soft4', gain=.8),
+    dict(bars=B1c, tune=B1, hands='still', by='lute', lead='viol', pad=.08, drum='soft4'),
+    dict(bars=B2c, tune=B2, hands='slow', by='lute', lead='flute', pad=.09, gain=.9),
+    dict(bars='A# | F | Gm | A', hands='still', pad=.10, drum='soft4', gain=.8),
+    dict(bars=B1c, tune=B1, hands='slow', by='lute', lead='harp', under='viol', pad=.08, drum='step4', gain=.95),
+    dict(bars=B2c, tune=B2, hands='slow', by='lute', lead='viol', under='horn', pad=.09, drum='soft4')
+]
+FIGHTS = {'music_fray': (FRAY, 6, .220, .30), 'music_below': (BELOW, 8, .370, .60)}
+
+
+# ------------------------------------------------------------
 # A RAID
 #
 # Low strings and a drum climb through D minor in steps of 1.4 seconds, and more join every few steps.
@@ -814,8 +853,8 @@ def make(what, seed):
     KEPT.clear()
     s.SR = 24000
 
-    if what in PIECES:
-        sections, width, eighth, wet = PIECES[what]
+    if what in PIECES or what in FIGHTS:
+        sections, width, eighth, wet = (PIECES | FIGHTS)[what]
         x = piece(sections, width, eighth)
         master(what, x, wet)
     elif what == 'music_sunday':
@@ -833,7 +872,7 @@ def make(what, seed):
             s.save('dark', dark(), -23, -5, .29, fade=.46)
 
 
-ALL = list(PIECES)+['music_sunday', 'music_win', 'rebuild', 'dark']+list(EVENTS)
+ALL = list(PIECES)+['music_sunday', 'music_win', 'rebuild', 'dark']+list(EVENTS)+list(FIGHTS)
 
 
 def main(out, names):

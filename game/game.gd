@@ -51,7 +51,7 @@ var settings := {size = 1, fps = 30, motion = true, top = true, screen = -1, fol
 
 
 # what sits on top of the yard: see play/feature.gd
-const FEATURES: Array[String] = ["improve", "crew", "orders", "perks", "events", "raid", "goals", "clicks", "hall", "guild", "armory", "collection", "pets", "trips", "achieve", "festival", "stats", "wardrobe", "pass", "depths"]
+const FEATURES: Array[String] = ["improve", "crew", "orders", "perks", "events", "raid", "goals", "clicks", "hall", "guild", "armory", "collection", "pets", "trips", "achieve", "festival", "stats", "wardrobe", "pass", "talents", "depths"]
 var features: Array[Feature] = []
 
 
@@ -91,20 +91,22 @@ func buy(k: int, n: int) -> bool:
 # ---- prestige. It asks for gold earned in all and for nothing else, so each rank comes once. See RANK_GOLD in rules.gd
 
 ## All the gold the next rank asks for, -1 when there is none left.
-func prestige_need() -> float: return Rules.RANK_GOLD[rules.rank] if rules.rank < Rules.RANK_GOLD.size() else -1.0
-func can_prestige() -> bool: return Rules.rank_for(rules.life) > rules.rank
+## After the last rank come stars, without an end: see STAR_TIMES in rules.gd.
+func prestige_need() -> float: return Rules.RANK_GOLD[rules.rank] if rules.rank < Rules.RANK_GOLD.size() else Rules.star_gold(rules.stars + 1) if rules.stars < Rules.MOST_STARS else -1.0
+func can_prestige() -> bool: return Rules.rank_for(rules.life) > rules.rank or (rules.rank == Rules.RANK_GOLD.size() and Rules.stars_for(rules.life) > rules.stars)
 ## How near the next rank is, from 0 to 1. It goes by how often the gold has grown tenfold, as the gold itself does.
 func prestige_share() -> float:
 	if prestige_need() < 0.0: return 1.0
-	var from := 1.0e4 if rules.rank == 0 else Rules.RANK_GOLD[rules.rank - 1]; return clampf(log(maxf(rules.life, 1.0) / from) / log(prestige_need() / from), 0.0, 1.0)
+	var from := 1.0e4 if rules.rank == 0 else Rules.RANK_GOLD[rules.rank - 1] if rules.stars == 0 else Rules.star_gold(rules.stars); return clampf(log(maxf(rules.life, 1.0) / from) / log(prestige_need() / from), 0.0, 1.0)
 ## What the next prestige gives. Whoever has the gold for several ranks gets them all at once, so waiting costs nothing and gains nothing.
 func prestige_gain() -> Dictionary:
 	var to := clampi(maxi(Rules.rank_for(rules.life), rules.rank + 1), 1, Rules.RANK_GOLD.size()); var p: Perks = feature("perks"); var steps := maxi(0, to - rules.rank)
-	return {times = pow(Rules.PRESTIGE_TIMES, steps), points = steps * int(p.data.points), rank = to, unlock = str(p.data.ranks[to - 1].unlock)}
+	var last := Rules.RANK_GOLD.size(); var stars := maxi(Rules.stars_for(rules.life), rules.stars + int(rules.rank == last)) if to == last else 0; stars = mini(stars, Rules.MOST_STARS)
+	return {stars = stars, times = pow(Rules.PRESTIGE_TIMES, steps) * pow(Rules.STAR_TIMES, stars - rules.stars), points = steps * int(p.data.points), rank = to, unlock = str(p.data.ranks[to - 1].unlock)}
 func prestige() -> bool:
 	if not can_prestige(): return false
 	(feature("guild") as Guild).collect()        # what waits is paid at the income it was earned with
-	(feature("collection") as Collection).before_prestige(); var to: int = prestige_gain().rank; (feature("perks") as Perks).apply(rules, to); rules.prestige(to)
+	(feature("collection") as Collection).before_prestige(); var give := prestige_gain(); (feature("perks") as Perks).apply(rules, give.rank); rules.prestige(give.rank, give.stars)
 	for f in features: f.rebuilt()
 	boosts(); return true
 

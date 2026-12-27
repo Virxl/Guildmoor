@@ -38,6 +38,7 @@ func id() -> String: return "depths"
 func guild() -> Guild: return game.feature("guild")
 func arm() -> Armory: return game.feature("armory")
 func raid() -> Raid: return game.feature("raid")
+func talents() -> Talents: return game.feature("talents")
 ## Guild membership is optional. Both pages open on the same upgrade.
 func open() -> bool: return guild().open()
 func level() -> int: return game.rules.rank + extra
@@ -74,14 +75,16 @@ func extra_pick(n: int) -> void: picks = mini(9, picks + maxi(0, n))
 func team() -> String: return guild().state().id if guild().has() else "solo"
 ## Nothing cleared yet in this climb. Every floor pays by itself then, so a loot run is kept for later.
 func fresh() -> bool: return paid.is_empty()
-func begin(times := 0) -> bool:
+## From floor 40 on a run may start two zones below the deepest guardian you have beaten. Its relics are chosen first.
+func deep() -> int: return best / ZONE * ZONE - 2 * ZONE + 1 if best >= 4 * ZONE else 1
+func begin(times := 0, from := 1) -> bool:
 	refresh()
-	if not open() or times < 0 or times > TIMES or not run.is_empty(): return false
+	if not open() or times < 0 or times > TIMES or not run.is_empty() or from not in [1, deep()]: return false
 	if fresh(): times = 0
 	if runs < times: return false
 	runs -= times; last = {}; thanks = ""; sum.trips += 1
-	run = {at = 1, seed = "%s/%d" % [team(), day], bag = {}, gold = 0.0, found = [], note = "", start = 0, was = best,
-		relics = [], due = _perk("relic"), torch = false, times = times, vault = false, stage = "", potions = int(num.potions) + _perk("potions"),
+	run = {at = from, from = from, seed = "%s/%d" % [team(), day], bag = {}, gold = 0.0, found = [], note = "", start = from - 1, was = best,
+		relics = [], due = _perk("relic") + (from - 1) / ZONE, torch = false, times = times, vault = false, stage = "", potions = int(num.potions) + _perk("potions"),
 		hp = 1.0, most = 1.0, rested = guild().now(), mats = 0, dry = true, clean = true}
 	if picks > 0: picks -= 1; run.due += 1
 	_arrive(); _save(); return true
@@ -163,7 +166,8 @@ func _more() -> float: return num.perk.health * _perk("health") + (num.relic.hea
 func _harder() -> float:
 	if num.has("hard"): return num.hard
 	var all: Array = num.harder; var i := level()
-	return minf(num.harder_most, float(all[mini(i, all.size() - 1)]) + maxi(0, i - all.size() + 1) * float(num.harder_step))
+	var stars := float(num.harder_star) * mini(game.rules.stars, int(num.harder_stars))        # by then a class has its last talent for the Depths
+	return stars + minf(num.harder_most, float(all[mini(i, all.size() - 1)]) + maxi(0, i - all.size() + 1) * float(num.harder_step))
 func _hero(gear: Array, share: float) -> Dictionary:
 	var h := Fight.hero(gear, game.me.role, share, run.potions, _more())
 	if h.most > 1e15: h.most = 1e15; h.hp = maxf(1.0, roundf(h.most * share))
@@ -208,6 +212,7 @@ func _start(gear: Array) -> void:
 	_fight.begin(h, foe, "%s/%d/%d" % [run.seed, sum.trips, f])
 	_fight.relics = {}
 	for key: String in run.relics: _fight.relics[key] = num.relic[key]
+	for key: String in ["brace", "brew", "wall", "opener", "payback", "force"]: if talents().worth(key) > 0.0: _fight.relics[key] = talents().worth(key)
 ## The first move commits the gear and stops resting. Reopening a preview keeps its Fight object.
 func fight() -> Fight:
 	if _fight and _fight.turn == 0:
@@ -246,6 +251,8 @@ func act(move: String) -> Dictionary:
 			if move == "guard" and e.what != "bite": _count("guard")
 	if b.lost() and has("torch") and not run.torch:
 		run.torch = true; run.note = words.torch; b.you.hp = maxf(1.0, roundf(b.you.most * num.relic.torch)); out.events.pop_back()
+	if b.lost() and talents().worth("stand") > 0.0 and int(run.get("stood", -1)) != (run.at - 1) / ZONE:
+		run.stood = (run.at - 1) / ZONE; run.note = words.stand; b.you.hp = maxf(1.0, roundf(b.you.most * talents().worth("stand"))); out.events.pop_back()
 	run.hp = b.you.hp; run.most = b.you.most; run.rested = guild().now()
 	if b.lost():
 		var advice := _lesson(b, move, before, plan, poison, out.events)
@@ -266,9 +273,9 @@ func _lesson(b: Fight, move: String, hp: float, plan: Dictionary, poison: float,
 	var hit := float(plan.n) if plan.what in ["hit", "venom", "heavy"] else 0.0
 	var guarded: bool = move == "guard" or (move == "skill" and b.you.role == 2)
 	var why: String = words.causes[cause]
-	var safe_guard := not guarded and hit > 0 and hp > roundf(hit * Fight.GUARD) + poison
+	var safe_guard := not guarded and hit > 0 and hp > roundf(hit * b.guard_part()) + poison
 	if safe_guard and cause == "heavy": return why + words.block
-	if move != "potion" and b.you.potions > 0 and hp < b.you.most and minf(b.you.most, hp + roundf(b.you.most * Fight.POTION)) > hit:
+	if move != "potion" and b.you.potions > 0 and hp < b.you.most and minf(b.you.most, hp + roundf(b.you.most * b.potion_part())) > hit:
 		return why + words.drink
 	if safe_guard: return why + words.block
 	if not run.hit_weak: return why + words.try_weak[b.it.weak]
@@ -326,7 +333,7 @@ func from_dict(d: Dictionary) -> void:
 		if d.get("progress") is Dictionary:
 			for c: Dictionary in _tasks: progress[c.id] = GuildState._whole(d.progress.get(c.id), int(c.of) + 1)
 	xp = GuildState._whole(d.get("xp"), 10000000)
-	bonus = GuildState._whole(d.get("bonus"), game.rules.rank + extra + int(best == LIMIT))
+	bonus = GuildState._whole(d.get("bonus"), game.rules.rank + game.rules.stars + extra + int(best == LIMIT))
 	if d.get("learned") is Dictionary:
 		var left := int(delver().points)
 		for u: Dictionary in data.upgrades:
@@ -341,6 +348,7 @@ func from_dict(d: Dictionary) -> void:
 		runs = mini(MOST_RUNS, runs + maxi(1, GuildState._whole(r.get("times", 1), TIMES)))
 		last = _receipt(r); last.at = at - 1; last.reason = words.home; return
 	if at > LIMIT or at > best + (2 if best % ZONE == 5 else 1) or r.get("stage") not in ["fight", "room", "relic"]: return
+	var from := maxi(1, GuildState._whole(r.get("from"), LIMIT)); if from > at or from % ZONE != 1 or (from > 1 and (from <= 2 * ZONE or from > deep())): return
 	var receipt := _receipt(r); var top := clampf(GuildState._n(r.get("most")), 1.0, 1e15)
 	var hp := clampf(GuildState._n(r.get("hp")), 0.0, top)
 	if hp <= 0: return
@@ -351,8 +359,8 @@ func from_dict(d: Dictionary) -> void:
 	var choices := 1 + _perk("relic") + (at - 1) / ZONE + (at + 4) / ZONE
 	var relics: Array = receipt.relics.filter(func(key: String) -> bool: return known(relic(key))).slice(0, choices)
 	run = {at = at, stage = r.stage, seed = r.seed.left(100), bag = receipt.bag, gold = receipt.gold, found = found,
-		note = str(r.get("note", "")).left(100), start = 0, was = mini(best, receipt.was), relics = relics,
-		due = GuildState._whole(r.get("due"), choices - relics.size() if at == 1 else 1) if r.stage == "relic" else 0,
+		note = str(r.get("note", "")).left(100), start = from - 1, from = from, stood = int(clampf(GuildState._n(r.get("stood"), -1), -1, ZONE)), was = mini(best, receipt.was), relics = relics,
+		due = GuildState._whole(r.get("due"), choices - relics.size() if at == from else 1) if r.stage == "relic" else 0,
 		torch = is_same(r.get("torch"), true), times = GuildState._whole(r.get("times"), TIMES), vault = at % ZONE == 5 and is_same(r.get("vault"), true),
 		potions = GuildState._whole(r.get("potions"), mini(9, int(num.potions) + _perk("potions") + (at + 4) / ZONE)), hp = hp, most = top, rested = clampf(GuildState._n(r.get("rested"), guild().now()), 0.0, guild().now()),
 		mats = GuildState._whole(r.get("mats"), LIMIT), dry = is_same(r.get("dry"), true), clean = is_same(r.get("clean"), true)}
@@ -390,6 +398,7 @@ func _resume(battle: Variant, gear: Variant, perks: Variant) -> void:
 	var h := _fight.you; var foe := _fight.it
 	h.hp = minf(h.most, run.hp); h.charge = b.you.charge; h.venom = b.you.venom; h.bite = minf(b.you.bite, foe.blow)
 	if has("echo"): h.chain = b.you.get("chain", 0); h.repeated = b.you.get("repeated", "")
+	if b.you.has("ready"): h.ready = b.you.ready
 	foe.hp = minf(foe.most, b.it.hp); foe.shield = b.it.shield; foe.rage = b.it.rage
 
 # ---- floors and lanterns
@@ -413,13 +422,13 @@ func _clear(kind: String) -> Dictionary:
 	refresh()
 	var f := int(run.at); var loot := _loot(f, kind == "vault")
 	_fight = null; run.vault = false; run.note = ""; sum.floors += 1
-	if f > daily: daily = f; xp += int(num.guardian_xp) if guardian(f) else 1
-	if f == 25: _count("high")
+	if f > daily: daily = f; xp += int(num.guardian_xp) if guardian(f) else 1; talents().earn("floor")
+	if f >= 25: _count("high")
 	if guardian(f):
 		sum.guards += 1; _count("boss"); _count("kings")
 		if run.dry: _count("dry"); _count("steady")
 		if f > best: pending[str(f)] = int(pending.get(str(f), 0)) + 1
-		run.due += 1; _heal(num.heal + num.perk.heal * _perk("heal"))
+		run.due += 1; _heal(num.heal + num.perk.heal * _perk("heal") + talents().worth("mend"))
 	best = maxi(best, f); record = maxi(record, f)
 	if has("map") and f % 3 == 0: _heal(num.relic.map)
 	match kind:
@@ -464,16 +473,16 @@ func _arrive() -> void:
 func finish(reason := "Run ended") -> void:
 	if not run.is_empty(): _end(reason, false); _save()
 func _end(reason: String, fell: bool) -> void:
-	var at := int(run.at) - 1; var lamp := 0
-	if at > 0 or fell:
+	var at := int(run.at) - 1; var lamp := 0; var cleared := at - int(run.start)
+	if cleared > 0 or fell:
 		var floor_ := mini(LIMIT, at + int(fell))
 		if not _shared(): own = floor_; lamp = own
 		elif guild().link.can("lantern") and str(run.seed).begins_with(team() + "/"):
 			if guild().act("lantern", {floor = floor_}).ok: lamp = floor_
-	if at > 0:
+	if cleared > 0:
 		var p := game.feature("pass")
 		if p: p.call("add", "depths")
-	last = {at = at, start = 0, was = run.was, gold = run.gold, bag = run.bag, reason = reason, lamp = lamp, relics = run.relics, fell = fell}
+	last = {at = at, start = run.start, was = run.was, gold = run.gold, bag = run.bag, reason = reason, lamp = lamp, relics = run.relics, fell = fell}
 	run = {}; _fight = null
 
 # ---- Delver

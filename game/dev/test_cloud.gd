@@ -18,7 +18,7 @@ func wipe() -> void:
 func clan(g: Game) -> Guild: return g.feature("guild")
 
 func _init() -> void:
-	wipe(); OnlineGuild.address = ""; var g := on("a"); g.made = true; g.me.name = "Rowan"; for k in 6: g.rules.lv[k] = 9 - k
+	wipe(); OnlineGuild.address = ""; var g := on("a"); g.made = true; g.me.name = "Rowan"; for k in 6: g.rules.lv[k] = 12 - k
 	g.clicks = 1500; g.boosts()
 	clan(g).create("Iron Wolves", 1, 1); var link := OnlineGuild.new(); link.me = clan(g).link.me; link.guild = clan(g).link.guild; link.key = "k".repeat(48); link.remote = true; link._put("donate", {k = 1, n = 1}); clan(g).link = link; (g.feature("achieve") as Achieve).look()
 	var id := link.me; var rid: String = link.waiting[0].a.rid; ok(g.save() and g.save(), "saved twice, so there is a backup"); carry("a", "b")

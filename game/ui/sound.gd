@@ -10,8 +10,9 @@ const KINDS := {
 	strike = [["strike_1", "strike_2", "strike_3", "strike_4"], -9.0, 0.06, 4, 0.06], arrow = [["arrow_1", "arrow_2", "arrow_3"], -10.0, 0.07, 4, 0.06], spell = [["spell_1", "spell_2"], -9.0, 0.04, 3, 0.12], roar = [["roar_1", "roar_2"], -7.0, 0.05, 1, 1.5], win = [["music_win"], -5.0, 0.0, 1, 6.0], level = [["level"], -6.0, 0.0, 1, 1.0], rank = [["rank"], -5.0, 0.0, 1, 4.0],
 	shot = [["arrow_1", "arrow_2"], -10.0, 0.07, 4, 0.06], fuse = [["spell_1", "spell_2"], -14.0, 0.04, 2, 0.4]}        # the last two are older names
 const LOOPS := {fire_loop = -20.0, night_loop = -10.0}
-const PIECES := {music_yard = -8.5, music_yard_2 = -9.5, music_yard_3 = -8.5, music_evening = -8.5, music_title = -8.0}        # one at a time, on one player
+const PIECES := {music_yard = -8.5, music_yard_2 = -9.5, music_yard_3 = -8.5, music_evening = -8.5, music_title = -8.0, music_fray = -9.5, music_below = -8.5}        # one at a time, on one player
 const WHEN := {day = ["music_yard", "music_yard_3", "music_title"], evening = ["music_evening"], night = ["music_yard_2"]}        # by the light over the town
+const PLACES := {raid = "music_fray", depths = "music_below"}        # while you fight there
 const MUSIC: Array[String] = ["raid", "win"]        # these follow the slider of the music
 const HUSH := {build = 1.6, find = 2.6, crown = 5.5, rank = 3.5, dark = 3.0}        # the music makes room for these, for so many seconds
 const FULL := 8.0        # dB at 100: the files leave plenty of room
@@ -24,6 +25,8 @@ var loops := {}
 var bag := {}
 var rest := 0.0              # when the music next changes between playing and resting
 var playing := false
+var place := Callable()     # says where you fight: "raid", "depths" or ""
+var fights := ""            # and where that is now
 var piece := ""
 var front := false
 var scene_on := false
@@ -66,8 +69,9 @@ func part() -> String:
 
 ## Picks a piece for the time of day, never the same twice running if there is another, and has it read in the background.
 func _play(k := "") -> void:
+	if k == "" and fights != "": k = PLACES[fights]
 	if k == "":
-		part_ = part(); var from: Array = PIECES.keys().map(func(x: Variant) -> String: return str(x)) if part_ == "any" else WHEN[part_].duplicate()
+		part_ = part(); var from: Array = PIECES.keys().filter(func(x: Variant) -> bool: return str(x) not in PLACES.values()).map(func(x: Variant) -> String: return str(x)) if part_ == "any" else WHEN[part_].duplicate()
 		if from.size() > 1: from.erase(piece)
 		k = from[randi() % from.size()]
 	piece = k; playing = true; wanted = k; rest = INF; var path := "res://sounds/%s.wav" % k; if not asked.has(path): asked[path] = true; ResourceLoader.load_threaded_request(path)
@@ -128,6 +132,10 @@ func _look() -> void:
 	var g: Guild = game.feature("guild") as Guild; var n := g.unread() if g and g.has() else 0
 	if n > words and words >= 0 and not front: say("message")
 	words = n
+	var to: String = place.call() if place.is_valid() and not front and not scene_on else fights
+	if (voices.raid[0] as AudioStreamPlayer).playing: to = ""        # a raid begins with a piece of its own
+	if to != fights: fights = to; _stop(1.2); rest = _now() + (1.3 if fights != "" else 4.0); return
+	if fights != "": return
 	if scene_on or front or part_ == "" or part() == part_: return
 	part_ = part()
 	if playing: _stop(7.0); rest = _now() + 9.0
@@ -149,6 +157,7 @@ func _process(_d: float) -> void:
 	if _now() > look: look = _now() + 1.0; _look()
 	if scene_on or front or _now() < rest: return
 	if not playing: _play()
+	elif fights != "": rest = _now() + (loops.music as AudioStreamPlayer).stream.get_length()        # a fight goes on
 	else: _stop(5.0); rest = _now() + randf_range(30.0, 60.0)        # then let the valley be heard
 
 

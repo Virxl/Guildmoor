@@ -157,7 +157,7 @@ func attack(how := "") -> Dictionary:
 	var had := game.road.size(); var on := target(); var a := {gear = strengths()}; if how != "" and skills(): a.how = how
 	var out := _did(guild().act("hit", a)); last = out
 	if out.ok:
-		(game.feature("stats") as Stats).hit(on, out)
+		(game.feature("stats") as Stats).hit(on, out); (game.feature("talents") as Talents).earn("hit")
 		# Counting a new helper can resize the boss. Only the damage in the answer is ours.
 		battle.it.hp = float(out.damage) + (0.0 if out.won else float(state().raid.hp))
 		var used := str(out.get("how", ""))
@@ -240,7 +240,7 @@ func _turn(what: String, damage_: float) -> void:
 # ---- what it pays
 
 ## Minutes of the guild's reward in gold, with what your class and perks add.
-func gold(minutes: float, as_ := -1) -> float: return Rules._mul(minutes * 60.0 * (1.0 + (RAID_PAY if game.made and (role() if as_ < 0 else as_) == Game.SAFE else 0.0)) * (1.0 + float(game.feature("perks").value("night")) / 100.0), _earning())
+func gold(minutes: float, as_ := -1) -> float: return Rules._mul(minutes * 60.0 * (1.0 + (RAID_PAY if game.made and (role() if as_ < 0 else as_) == Game.SAFE else 0.0)) * (1.0 + float(game.feature("perks").value("night")) / 100.0) * (1.0 + (game.feature("talents") as Talents).worth("raid_gold")), _earning())
 ## What the reward goes by. The first boss is there to learn on: beaten late it would pay the whole first rank at once.
 func _earning() -> float: return minf(guild().best_income(), float(num.first_pays) if wins_none() and game.rules.rank == 0 and "grown" not in game.met else INF)
 func pay(n: int) -> float: return gold(float(GuildState.boss(n).minutes) * pay_share(n))

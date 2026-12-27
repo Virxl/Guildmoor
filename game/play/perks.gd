@@ -4,6 +4,7 @@ class_name Perks extends Feature
 
 var data: Dictionary = Phone.read("res://play/perks.json")
 var levels := {}                # perk id: how many levels you have
+var wealth := 0                 # once every perk is finished, points buy a little income, as often as you like
 var legend := -1                # how many raids you had won when you became a Legend: every one since is a point
 var worked := 0.0               # seconds spent at the yard since the last prestige
 var _wide := 0                  # stations at wide_level or higher
@@ -14,17 +15,18 @@ func id() -> String: return "perks"
 
 
 func reset() -> void:
-	levels.clear(); worked = 0.0; legend = 0
+	levels.clear(); wealth = 0; worked = 0.0; legend = 0
 	for p: Dictionary in data.perks: levels[p.id] = 0
 	apply(game.rules); _count()
 
 
-func to_dict() -> Dictionary: return {levels = levels, worked = worked, legend = legend, plan2 = game.rules.plan2, charges = game.rules.charges}
+func to_dict() -> Dictionary: return {levels = levels, wealth = wealth, worked = worked, legend = legend, plan2 = game.rules.plan2, charges = game.rules.charges}
 
 
 func from_dict(d: Dictionary) -> void:
 	reset(); var had: Dictionary = d.levels if d.get("levels") is Dictionary else {}; var r := game.rules
 	for p: Dictionary in data.perks: levels[p.id] = clampi(int(Game._n(had, p.id, 0)), 0, p.price.size())
+	wealth = clampi(int(Game._n(d, "wealth", 0)), 0, 100000) if all_full() else 0
 	legend = clampi(int(Game._n(d, "legend", mini(36, game.road.size()))), 0, game.road.size())        # before 0.6 every star after the 36th was a point, and every star was one raid
 	if left() < -TownPass.most_points(): _all_back()        # the pass is read later, and then settle() looks again
 	worked = maxf(0.0, Game._n(d, "worked", 0.0))
@@ -37,7 +39,7 @@ func from_dict(d: Dictionary) -> void:
 
 ## Prices have changed, or the save is damaged: all of it is yours to spend again.
 func settle() -> void: if left() < 0: _all_back()
-func _all_back() -> void: for k: String in levels: levels[k] = 0
+func _all_back() -> void: wealth = 0; for k: String in levels: levels[k] = 0
 
 
 # ---- experience
@@ -51,13 +53,18 @@ func _gifts() -> int: var town := game.feature("pass") as TownPass if game else 
 func spent(line := "") -> int:
 	var n := 0
 	for p: Dictionary in data.perks: if line == "" or p.line == line: for i in int(levels[p.id]): n += int(p.price[i])
-	return n
+	return n + (wealth * int(data.wealth.cost) if line == "" else 0)
+func all_full() -> bool: return data.perks.all(full)
+func can_wealth() -> bool: return all_full() and left() >= int(data.wealth.cost)
+func more_wealth() -> bool:
+	if not can_wealth(): return false
+	wealth += 1; _changed(); return true
 func left() -> int: return earned() - spent()
 func full(p: Dictionary) -> bool: return int(levels[p.id]) >= p.price.size()
 func price(p: Dictionary) -> int: return 0 if full(p) else int(p.price[int(levels[p.id])])
 func open(p: Dictionary) -> bool: return int(levels[p.id]) > 0 or (spent(p.line) >= int(p.opens))
 func can_buy(p: Dictionary) -> bool: return not full(p) and open(p) and price(p) <= left()
-func can_spend() -> bool: return data.perks.any(can_buy)
+func can_spend() -> bool: return data.perks.any(can_buy) or can_wealth()
 
 
 func learn(id_: String) -> bool:
@@ -70,6 +77,7 @@ func learn(id_: String) -> bool:
 func can_refund() -> bool: return spent() > 0 and game.can_prestige()
 func refund() -> bool:
 	if not can_refund(): return false
+	wealth = 0
 	for k: String in levels: levels[k] = 0
 	_changed(); return true
 
@@ -86,10 +94,11 @@ func value(id_: String) -> float: return float(perk(id_).value[int(levels[id_])]
 func apply(r: Rules, rank := -1) -> void:
 	r.full_hours = float(data.away_hours) if has("away", rank) else Rules.FULL_HOURS; var town := game.feature("pass") as TownPass if game else null; if town: r.full_hours += town.away()
 	r.start_open = int(data.open_first) if has("open", rank) else 0
-	r.start_hours = value("start") / 60.0; r.shift_room = value("room") + (town.worth("room") if town else 0.0); r.start_built = int(value("built")); r.keep_share = value("keep") / 100.0
+	r.start_hours = value("start") / 60.0; r.shift_room = value("room") + (town.worth("room") if town else 0.0) + _talent_room(); r.start_built = int(value("built")); r.keep_share = value("keep") / 100.0
 
 
-func rate_factor(k: int) -> float: return _factor(k, _wide, _deep)
+func _talent_room() -> float: var t := game.feature("talents") as Talents if game else null; return t.worth("room") if t else 0.0
+func rate_factor(k: int) -> float: return _factor(k, _wide, _deep) * (1.0 + float(data.wealth.income) / 100.0 * wealth)
 func _factor(k: int, wide: int, deep: int) -> float: return (1.0 + value("wide") / 100.0 * wide) * (1.0 + (value("deep") / 100.0 if deep & (1 << k) else 0.0))
 func price_factor(k: int) -> float: return 1.0 - value("second") / 100.0 if game.rules.lv[k] == 0 else 1.0
 func shift_factor() -> float: return 1.0 + value("first") / 100.0
@@ -146,9 +155,9 @@ func _by_itself() -> void:
 ## Seconds of staying and buying until the town makes as much as it does now, after a prestige. Played through with the real rules, without clicks.
 func way_back() -> float:
 	var r := Rules.new(); r.from_dict(game.rules.to_dict()); r.plan2 = game.rules.plan2; var goal := game.rules.rate(); var a := PackedFloat64Array(); var c := game.rules._cheaper
-	for k in Rules.STATIONS: a.append(game.rules._boost[k] / rate_factor(k))        # what the other features give stays
-	var m := Vector2i(-1, -1); var to: int = game.prestige_gain().rank; apply(r, to); r.set_boosts(game.rules._boost, c)
-	if not r.prestige(to): return -1.0
+	for k in Rules.STATIONS: a.append(game.rules._boost[k] / _factor(k, _wide, _deep))        # what the other features give stays
+	var m := Vector2i(-1, -1); var give := game.prestige_gain(); var to: int = give.rank; apply(r, to); r.set_boosts(game.rules._boost, c)
+	if not r.prestige(to, give.stars): return -1.0
 	var t := 0.0; var good := value("fresh") * 60.0; var more := float(data.fresh_factor)
 	for i in 6000:
 		var now := _marks(r)
@@ -187,7 +196,7 @@ func panel(where: String, box: Control, panels: Panels) -> void:
 
 ## What it does, in numbers: now, and with one more level.
 func says(p: Dictionary) -> String:
-	var town := game.feature("pass") as TownPass; var more := town.worth("room") if p.id == "room" and town else 0.0        # the Town pass gives room for quests too
+	var town := game.feature("pass") as TownPass; var more := (town.worth("room") if town else 0.0) + _talent_room() if p.id == "room" else 0.0        # the Town pass gives room for quests too
 	var n := int(levels[p.id]); var a := _num(p.value[n] + more); var b := _num(p.value[mini(n + 1, p.value.size() - 1)] + more)
 	if n == 0 and b == "1" and p.has("one"): return p.one
 	return p.says % (b if a == b or float(p.value[n]) == 0.0 else "%s → %s" % [a, b])

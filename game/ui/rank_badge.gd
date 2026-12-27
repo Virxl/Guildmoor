@@ -16,14 +16,19 @@ const LOOKS := [
 	["fffbe0", "ffd34f", "c07a18", "2b3aa8", "1a2270", "ffffff"],
 ]
 var rank := 0
+var stars := 0                       # after the last rank: how many, on a ribbon at the foot
 
 
-func _init(r := 0, z := 48.0) -> void:
-	rank = clampi(r, 0, 8); custom_minimum_size = Vector2(z, z); size = custom_minimum_size; mouse_filter = MOUSE_FILTER_IGNORE; size_flags_vertical = SIZE_SHRINK_CENTER; size_flags_horizontal = SIZE_SHRINK_CENTER
+func _init(r := 0, z := 48.0, s := 0) -> void:
+	stars = s; rank = clampi(r, 0, 8); custom_minimum_size = Vector2(z, z); size = custom_minimum_size; mouse_filter = MOUSE_FILTER_IGNORE; size_flags_vertical = SIZE_SHRINK_CENTER; size_flags_horizontal = SIZE_SHRINK_CENTER
 
 
-func put(r: int) -> void: if clampi(r, 0, 8) != rank: rank = clampi(r, 0, 8); queue_redraw()
-func _draw() -> void: paint(self, rank, size / 2.0, minf(size.x, size.y))
+func put(r: int, s := 0) -> void: if clampi(r, 0, 8) != rank or s != stars: rank = clampi(r, 0, 8); stars = s; queue_redraw()
+func _draw() -> void:
+	var z := minf(size.x, size.y); var m := size / 2.0; paint(self, rank, m, z); if stars < 1: return
+	var fs := maxi(12, roundi(z * 0.17)); var s := str(stars); var w := Kit.sans(true).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x; var r := fs * 0.46; var h := fs * 1.45; var box := Rect2(m.x - (w + r * 2 + fs * 0.9) / 2, m.y + z * 0.5 - h, w + r * 2 + fs * 0.9, h)
+	draw_style_box(Kit.flat(Color("2a0f13"), int(h / 2), Color("ffd34f")), box); var at := Vector2(box.position.x + fs * 0.35 + r, box.get_center().y); var v := PackedVector2Array(); for i in 10: v.append(at + Vector2.from_angle(-PI / 2 + i * PI / 5) * r * (1.0 if i % 2 == 0 else 0.45))
+	draw_colored_polygon(v, Color("ffd34f")); draw_string(Kit.sans(true), Vector2(at.x + r + fs * 0.2, box.get_center().y + fs * 0.36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("fffbe0"))
 
 
 ## Draws the badge on anything, z wide and high.

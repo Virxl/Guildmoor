@@ -102,11 +102,13 @@ class Bar extends Control:
 	var game: Game; var cash := Kit.text("0", 36, Color("fff0c8"), "serif"); var rate := Kit.text("", 18, Pal.COIN, "bold"); var purse := Kit.row(9); var who := Button.new(); var badge := PrestigePage.Mine.new(); var settings: Kit.Icon; var was := ""; var shut := false        # shut: the x of a page stands in the corner
 	signal go(k: String)        # the shop or the pass, one tap away from everywhere
 	var quick: Array[Market.Quick] = []
+	var dot := Dot.new()                  # something waits behind your face
 	func setup(g: Game) -> void:
 		game = g; mouse_filter = MOUSE_FILTER_STOP; Hud._bare(who); who.focus_mode = FOCUS_NONE; who.tooltip_text = Hud.words.class_page.change; who.position = Vector2(8, 0 if Phone.on else 4); add_child(who); add_child(badge); badge.position.y = 2 if Phone.on else 6; badge.visible = false
 		purse.add_child(Kit.Bundle.new(1.0)); purse.add_child(cash); purse.add_child(rate); add_child(purse); for c: Control in [cash, rate]: c.size_flags_vertical = SIZE_SHRINK_CENTER
 		settings = Kit.Icon.new("settings", Phone.word("Settings  (6)")); settings.focus_mode = FOCUS_NONE; settings.scale = Vector2(1.2, 1.2); settings.size = settings.custom_minimum_size; add_child(settings); resized.connect(_fit)
 		for k: String in ["store", "pass"]: var q := Market.Quick.new(k); q.pressed.connect(func() -> void: go.emit(k)); quick.append(q); add_child(q)        # from the right
+		add_child(dot)
 	## Turned from one way to the other the same things stand in another order.
 	func turn() -> void:
 		if upright == Phone.tall_: return
@@ -136,6 +138,7 @@ class Bar extends Control:
 	func hush(on_: bool, g: Game) -> void: if on_ != quiet_: quiet_ = on_; put(g)
 	func left() -> float: return quick.reduce(func(a: float, q: Market.Quick) -> float: return minf(a, q.position.x) if q.visible else a, settings.position.x) - 6.0
 	func put(g: Game) -> void:
+		dot.visible = g.features.any(func(f: Feature) -> bool: return f.mark("class")); dot.position = who.position + Vector2(38, 0)
 		var seen := quick.map(func(q: Market.Quick) -> bool: return q.visible); for q in quick: q.put(g); q.visible = q.visible and not quiet_
 		if seen != quick.map(func(q: Market.Quick) -> bool: return q.visible): _fit()
 		var f := g.feature("collection"); var title: String = str(f.call("title")) if f and f.has_method("title") else ""; var had := badge.visible; badge.put(g); if upright: badge.visible = false        # upright your rank is in the sheet behind your face
@@ -151,3 +154,9 @@ class Bar extends Control:
 		who.size = Vector2(66.0 + minf(wide, 170.0), 48); who.queue_redraw(); _fit()
 	func _draw() -> void:
 		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), PackedColorArray([Color("171416")] if Phone.on else [Color("2d2628"), Color("2d2628"), Color("1c1819"), Color("1c1819")])); if not Phone.on: draw_rect(Rect2(0, size.y - 1, size.x, 1), Color(Pal.GOLD, 0.75))
+
+
+## The red mark on your picture.
+class Dot extends Control:
+	func _init() -> void: size = Vector2(14, 14); mouse_filter = MOUSE_FILTER_IGNORE; visible = false
+	func _draw() -> void: draw_circle(size / 2, 7.0, Color("171416"), true, -1, true); draw_circle(size / 2, 5.0, Color("e8383f"), true, -1, true)

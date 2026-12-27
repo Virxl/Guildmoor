@@ -103,8 +103,10 @@ func _climb() -> void:
 		for n in 0 if d.fresh() else Depths.TIMES + 1:
 			var b := Kit.button(told.uses[n], "pay" if n == times else "soft", 15); b.name = "Times%d" % n; b.custom_minimum_size.y = 46; b.size_flags_horizontal = SIZE_EXPAND_FILL; b.disabled = n > most; row.add_child(b)
 			b.pressed.connect(func() -> void: times = n; _keep("tick"))
-	var go := Kit.button(told.begin, "go", 18); go.name = "Begin"; go.custom_minimum_size.y = 56; foot.add_child(go)
-	go.pressed.connect(func() -> void: if d.begin(times): times = 0; panels.wants.emit("save", null); Phone.buzz("buy"); _show("page"))
+	var starts := Kit.row(8); foot.add_child(starts)
+	for from: int in [1] if d.deep() == 1 else [1, d.deep()]:
+		var go := Kit.button(told.begin % from, "go" if from == d.deep() else "soft", 18 if d.deep() == 1 else 16); go.name = "Begin" if from == 1 else "Deep"; go.custom_minimum_size.y = 56; go.size_flags_horizontal = SIZE_EXPAND_FILL; starts.add_child(go)
+		go.pressed.connect(func() -> void: if d.begin(times, from): times = 0; panels.wants.emit("save", null); Phone.buzz("buy"); _show("page"))
 
 ## Upright: how many loot runs the next one uses, in one row. A tap on the words says what they are.
 func _uses(foot: Control, most: int) -> void:
@@ -128,7 +130,7 @@ func _result(on: Control) -> void:
 	var l := depths.last; var a := RaidBits.board(5); on.add_child(a[0]); a[0].name = "Result"; var v: Control = a[1]; var new_: bool = l.at > l.was
 	_line(v, l.reason, 20, Pal.CREAM if not l.get("fell", false) else ROSE, true)
 	if l.fell and l.get("advice", "") != "": _line(v, l.advice, 15, Pal.CREAM, true)
-	_line(v, told.new_best % l.at if new_ else told.cleared % l.at, 16, Pal.GOLD_L if new_ else Pal.MUTED, new_)
+	_line(v, told.new_best % l.at if new_ else told.cleared % (l.at - l.start), 16, Pal.GOLD_L if new_ else Pal.MUTED, new_)
 	_line(v, told.brought % _loot(l) if l.gold > 0 or not l.bag.is_empty() else told.nothing, 15, Pal.CREAM)
 	var fresh: Array = Depths.data.relics.filter(func(x: Dictionary) -> bool: return x.floor > l.was and x.floor <= l.at and x.floor >= depths.record - (l.at - l.was)); if new_ and l.at == depths.record and not fresh.is_empty(): _line(v, told.found % ", ".join(fresh.map(func(x: Dictionary) -> String: return x.name)), 15, WATER)
 	if l.lamp: _line(v, told.lamp % l.lamp, 14, WATER)
@@ -259,7 +261,7 @@ func _bag() -> void:
 	var d := depths; var r := d.run; panels.sheet(told.bag, "", func(v: VBoxContainer, pop: Panels) -> void:
 		var list := Kit.col(12); list.size_flags_horizontal = SIZE_EXPAND_FILL; var say := func(s: String, c: Color) -> void: var l := Kit.wrap(s, 15, c); l.size.x = pop.page.x; list.add_child(l)
 		say.call(told.in_bag % _loot(r) if r.gold > 0 or not r.bag.is_empty() else told.empty, Pal.CREAM)
-		if r.stage == "fight" and d.fight(): var f := d.fight(); say.call(told.foe % [d.foe_name(r.at), FightView.words.bars[f.it.weak].name], Pal.CREAM); say.call(told.moves % [roundi(100 * (1.0 - Fight.GUARD)), Kit.num(roundf(f.you.most * Fight.POTION))], Pal.MUTED)
+		if r.stage == "fight" and d.fight(): var f := d.fight(); say.call(told.foe % [d.foe_name(r.at), FightView.words.bars[f.it.weak].name], Pal.CREAM); say.call(told.moves % [roundi(100 * (1.0 - f.guard_part())), Kit.num(roundf(f.you.most * f.potion_part()))], Pal.MUTED)
 		for id_: String in r.relics:
 			var x := Depths.relic(id_); var h := Kit.row(12); h.name = "Has_" + id_; list.add_child(h); var icon := Relic.new(id_, true); icon.custom_minimum_size = Vector2(44, 44); h.add_child(icon)
 			var w := Kit.col(0); w.size_flags_horizontal = SIZE_EXPAND_FILL; w.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(w); w.add_child(Kit.text(x.name, 16, Pal.CREAM, "bold")); var t := Kit.wrap(x.text, 14, Pal.MUTED); t.size.x = pop.page.x - 60.0; w.add_child(t)

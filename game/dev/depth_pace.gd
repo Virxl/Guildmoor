@@ -5,6 +5,7 @@ extends SceneTree
 ## Each column uses the same days and roles. One loot run a day, no lanterns, pass gifts or pauses.
 ## -- 20 classes [ranks...]   Equal training budgets with Delver points from earlier climbs.
 ## -- 12 budget   Mean points carried into each rank across staggered starts.
+## -- 30 talents [ranks...]   What the Depths talents and the deeper start do: clears without, with each one, with the best two, and from floor 41.
 ## -- 60 compare   First run (starting gear), Auto and smart (target gear), no upgrades.
 const Depths = preload("res://play/depths.gd")
 const GEAR := [[39,31,32], [56,48,48], [88,78,79], [115,104,102], [152,137,137], [188,165,168], [222,204,202], [270,243,243], [300,270,270], [324,289,293], [350,310,315]]
@@ -35,6 +36,8 @@ func _init() -> void:
 				var auto := sample(rank, false, false, false, role); var smart := sample(rank, false, true, false, role)
 				print("RESULT rank %d role %d points %d auto %.1f (%.1f%%) smart %.1f (%.1f%%)" % [rank, role, POINTS[rank], auto.at, auto.wins, smart.at, smart.wins])
 		game.let_go(); quit(); return
+	if "talents" in args:
+		_talents(args); game.let_go(); quit(); return
 	if "compare" in args:
 		print("Rank   First floor / clear%%   Auto floor / clear%%   Smart floor / clear%%  (%d days)" % days)
 		for rank in [0, 1, 2, 3, 4, 6, 8]:
@@ -53,6 +56,19 @@ func _init() -> void:
 		var smart := sample(rank, false, true, false); var later := sample(rank, false, true, true)
 		print("%4d  %6.1f %6.1f %6.1f %5.1f %6.1f %8.1f %9.1f %6.1f" % [rank, early.at, auto.at, smart.at, smart.wins, smart.turns, later.wins, smart.gold, smart.mats])
 	week(); game.let_go(); quit()
+
+var from := 1
+func _talents(args: PackedStringArray) -> void:
+	var t: Talents = game.feature("talents"); for x in args: if x.begins_with("hard="): Depths.num.hard = float(x.trim_prefix("hard="))
+	for rank in 9:
+		if str(rank) not in args.slice(2): continue
+		spent = {}
+		for k: String in ORDER.slice(0, POINTS[rank]): spent[k] = int(spent.get(k, 0)) + 1
+		for role in 3:
+			game.me.role = role; var line := "RESULT %s rank %d role %d" % [Depths.num.get("hard", ""), rank, role]
+			for q: Array in [[-1, -1, 1], [0, -1, 1], [1, -1, 1], [-1, 0, 1], [-1, 1, 1], [0, 0, 1], [1, 1, 1], [0, 0, 41]]:
+				t.picks[3] = q[0]; t.picks[5] = q[1]; from = q[2]; var x := sample(rank, false, true, false, role); line += "  %s/%s@%d %.0f%% (%.0f)" % [t.pair(3)[q[0]].id if q[0] >= 0 else "-", t.pair(5)[q[1]].id if q[1] >= 0 else "-", from, x.wins, x.at]
+			print(line)
 
 const ORDER: Array[String] = ["health", "health", "relic", "health", "potions", "health", "charge", "attack", "health", "health", "relic", "potions", "charge", "attack", "attack", "guard", "guard", "charge", "charge", "attack", "attack", "attack", "guard", "guard", "guard", "heal", "heal", "heal", "heal", "heal", "loot", "loot", "loot", "loot", "loot", "loot"]
 var spent := {}
@@ -118,11 +134,13 @@ func sample(rank: int, early: bool, smart: bool, later: bool, role := -1) -> Dic
 		game.skip = 20000 * GuildState.DAY - Time.get_unix_time_from_system() + (i + 0.5) * GuildState.DAY
 		game.me.role = i % 3 if role < 0 else role; game.rules.rank = mini(rank, 8); d.reset(); d.extra = maxi(0, rank - 8)
 		d.record = 100 if (role >= 0 and rank > 0) or rank > 4 or ("deep" in OS.get_cmdline_user_args() and not early) else 0 if early else 40
+		(game.feature("talents") as Talents).xp = 13000        # all rows open, no strength from later levels
 		d.gear = GEAR[rank - int(early)] if rank or not early else [2, 0, 0]
 		if role >= 0: equip(rank)
 		if later: d.learned = {health = 2}
 		if not spent.is_empty(): d.learned = spent.duplicate();
-		d.begin(1)
+		if from > 1: d.best = 60; d.paid = range(1, 61)
+		d.begin(1, from)
 		var count := play(smart)
 		floors += d.last.at
 		if d.last.at == 100: wins += 1; turns += count

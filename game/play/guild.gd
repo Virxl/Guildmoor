@@ -109,7 +109,7 @@ func settle() -> void:
 				game.feature("depths").thanks = message + "  +" + Kit.cash(amount)
 				news.emit("lantern", {title = message, gold = amount})
 			"help": from[m.kind] = true; gave += int(m.mats)
-			"goal": waiting.append({kind = m.kind, minutes = m.minutes, at = m.at, coins = int(m.coins), mats = 0}); news.emit("goal", m.kind)
+			"goal": waiting.append({kind = m.kind, minutes = m.minutes, at = m.at, coins = int(m.coins), mats = 0}); (game.feature("talents") as Talents).earn("task"); news.emit("goal", m.kind)
 			"quarter": var raid: Raid = game.feature("raid"); var x := raid.gold(float(m.minutes)); game.rules._credit(x); news.emit("quarter", {n = int(m.n), gold = x, left = g.raid.hp / g.raid.most if g and not g.raid.is_empty() else 0.0})
 			"raid": (game.feature("raid") as Raid).won_(m)
 			"rank": if float(m.at) >= GuildState.week_start(GuildState.week_of(now())): news.emit("rank", {n = int(m.n), coins = int(m.coins)})        # the coins are yours already. One from an earlier week is no news any more
