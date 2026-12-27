@@ -33,14 +33,24 @@ static func renown(raid: Raid, n: int) -> int: return GuildState.raid_renown(n, 
 static func gold(raid: Raid, n: int) -> float: return raid.pay(n) * (1.0 + 3.0 * float(GuildState.num.quarter))
 static func weak(n: int) -> Array: return GuildState.num.weak[GuildState.boss(n).weak]
 static func best(n: int) -> int: var w := weak(n); return w.find(w.max())
+## The same while it is fought: some bosses change what they are weak to.
+static func weak_now(raid: Raid, n: int) -> Array: return GuildState.num.weak[raid.weak(n)]
+## What makes boss n its own, in one line. The first boss has nothing, and neither has any on a server from before 1.0.
+static func _kind(n: int) -> String: var t: Array = GuildState.boss(n).trait; return "both" if "stone" in t and "cracked" in t else str(t[-1])
+static func trait_says(raid: Raid, n: int) -> String:
+	var k := _kind(n); var g := raid.state(); if k == "" or not (g.traits() if not g.raid.is_empty() else g.knows_traits()): return ""
+	var s: String = u.traits[k]; return s % roundi(float(GuildState.boss(n).at[-1]) * 100.0) if k == "cracked" else s
+## What is said in the fight when the boss has just changed.
+static func turn_says(raid: Raid, n: int) -> String: var s: String = u.turns.get(_kind(n), ""); return s % raid.words.bars[raid.weak(n)].name if "%s" in s else s
 static func won(raid: Raid, n: int) -> int: var g := raid.state(); return int(g.won.get(str(n), 0)) if g else 0
 ## How many attacks each member who plays has to make, going by how strong each of them is.
 static func each(raid: Raid, n: int, hp: float) -> int:
 	var g := raid.state(); var now := raid.guild().now(); var sum := raid.damage(n)
 	for x: String in g.members: if x != raid.guild().link.me and now - float(g.members[x].seen) < float(GuildState.num.recent): sum += GuildState.damage_of(g.members[x].power, n) * g.bonus(int(GuildState.num.yard)) if not raid.levels() else g.could(g.members[x].power, n)
+	if g.knows_traits(): hp /= GuildState.health_of(n, g.recent(now))        # what it has more is what its trait gives
 	return ceili(hp / maxf(1.0, sum * (1.0 + float(GuildState.num.critical) * (float(GuildState.num.critical_times) - 1.0))))
 ## How many attacks as strong as yours it takes. Critical hits are counted in.
-static func attacks(raid: Raid, n: int, hp: float) -> int: return ceili(hp / maxf(1.0, raid.damage(n) * (1.0 + float(GuildState.num.critical) * (float(GuildState.num.critical_times) - 1.0))))
+static func attacks(raid: Raid, n: int, hp: float) -> int: return ceili(hp / raid.state().tough() / maxf(1.0, raid.damage(n) * (1.0 + float(GuildState.num.critical) * (float(GuildState.num.critical_times) - 1.0))))
 
 
 static func _index(v: Variant, most: int) -> int: return clampi(int(GuildState._n(v)), 0, most)
@@ -177,8 +187,8 @@ class Skill extends Held:
 ## The weak spot on the boss: a mark that is easy to hit and stays for some seconds. The line around it runs out; without moving pictures it stays until you attack it.
 class Spot extends Button:
 	const LONG := 7.0
-	var left := LONG; var moves := true; var t := 0.0
-	func _init(motion: bool) -> void: moves = motion; size = Vector2(92, 92); custom_minimum_size = size; pivot_offset = size / 2; mouse_default_cursor_shape = CURSOR_POINTING_HAND; tooltip_text = RaidBits.u.spot_tip % int(GuildState.num.spot_more); for q in ["normal", "hover", "pressed", "disabled", "focus"]: add_theme_stylebox_override(q, StyleBoxEmpty.new())
+	var left := LONG; var moves := true; var t := 0.0; var more := 50
+	func _init(motion: bool, percent := 50) -> void: moves = motion; more = percent; size = Vector2(92, 92); custom_minimum_size = size; pivot_offset = size / 2; mouse_default_cursor_shape = CURSOR_POINTING_HAND; tooltip_text = RaidBits.u.spot_tip % more; for q in ["normal", "hover", "pressed", "disabled", "focus"]: add_theme_stylebox_override(q, StyleBoxEmpty.new())
 	func _process(d: float) -> void:
 		if not moves: return
 		t += d; left -= d; queue_redraw(); if left <= 0.0: queue_free()
@@ -186,7 +196,7 @@ class Spot extends Button:
 		var m := size / 2; var g := 0.5 - 0.5 * cos(t * 4.0) if moves else 0.5; var a := clampf(left * 2.0, 0.0, 1.0); var c := Color("ffd35c", a); var r := 27.0 + 2.5 * g
 		draw_circle(m, r + 8.0, Color(1.0, 0.72, 0.25, (0.16 + 0.14 * g) * a), true, -1, true); draw_circle(m, r, Color(0.04, 0.02, 0.023, 0.42 * a), true, -1, true); draw_arc(m, r, -PI / 2, -PI / 2 + TAU * (left / LONG if moves else 1.0), 48, c, 4.0, true); draw_circle(m, 6.0, c, true, -1, true)
 		for i in 4: var q := Vector2.from_angle(i * PI / 2); draw_line(m + q * 13.0, m + q * (r + 6.0), c, 3.0, true)
-		var f := Kit.sans(true); var s := "+%d%%" % int(GuildState.num.spot_more); var at := Vector2(0, size.y - 1.0); draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, 7, Color("1a1020", 0.9 * a)); draw_string(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, c)
+		var f := Kit.sans(true); var s := "+%d%%" % more; var at := Vector2(0, size.y - 1.0); draw_string_outline(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, 7, Color("1a1020", 0.9 * a)); draw_string(f, at, s, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, c)
 
 
 ## Your attacks: one mark each. The next one fills while it comes back.
@@ -251,7 +261,7 @@ class Hero extends Control:
 		if sign_: var hold := CenterContainer.new(); hold.custom_minimum_size.x = 26; hold.mouse_filter = MOUSE_FILTER_IGNORE; hold.add_child(sign_); h.add_child(hold)
 		var l := RaidBits.shade(Kit.text(s, z if not small else mini(z, 15), c, "bold")); l.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(l); return l
 	## What it is weak to, in one line.
-	func weakness(raid: Raid, n: int) -> void: var b := RaidBits.best(n); line(RaidBits.Sign.new(ICONS[b], 24.0, Pal.BEST), RaidBits.u.weak % raid.words.bars[b].name, Pal.BEST)
+	func weakness(raid: Raid, n: int) -> void: var w := RaidBits.weak_now(raid, n); var b := w.find(w.max()); line(RaidBits.Sign.new(ICONS[b], 24.0, Pal.BEST), RaidBits.u.weak % raid.words.bars[b].name, Pal.BEST)
 	## A dark plate behind the words, where the picture itself is not dark.
 	func plate() -> void:
 		var p := Panel.new(); p.mouse_filter = MOUSE_FILTER_IGNORE; p.add_theme_stylebox_override("panel", Kit.flat(Color(Pal.INK, 0.66), 8)); add_child(p); move_child(p, words.get_index()); words.position = Vector2(24, 14 if not small else 12)

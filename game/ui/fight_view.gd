@@ -130,7 +130,7 @@ func refresh() -> void:
 	if busy or (raid and raid.phase() != "fight"): return
 	if raid: fight = raid.fighter()
 	var a := fight.you; var b := fight.it; var p := fight.plan()
-	var limit := int(GuildState.num.skill_every) if raid else Fight.CHARGE
+	var limit := raid.skill_every() if raid else Fight.CHARGE
 	var info: String = u.charge % [a.charge, limit] if buttons.has("skill") else u.turn % (fight.turn + 1)
 	if Phone.on: info = u.venom % a.venom if a.venom > 0 else ""        # the buttons and the sheet say the rest
 	elif a.venom > 0: info += " · " + u.venom % a.venom
@@ -165,7 +165,7 @@ func refresh() -> void:
 		elif key == "potion": hint = u.empty if a.potions < 1 else u.full if a.hp >= a.most else u.heal % Kit.num(minf(a.most - a.hp, roundf(a.most * Fight.POTION)))
 		elif key == "skill" and a.charge < limit:
 			hint = (u.in_one if raid else u.one) if limit - a.charge == 1 else (u.in_many if raid else u.soon) % (limit - a.charge)
-		elif raid and key == "skill" and a.role == 2: hint = u.bonus % [GuildState.num.open_more, GuildState.num.open_hits]
+		elif raid and key == "skill" and a.role == 2: var opens := GuildState.skill_opens(raid.picks()[0]); hint = u.bonus % [opens[1], opens[0]]
 		else:
 			var amount := (raid.skill_damage() if key == "skill" else raid.damage_now()) if raid else fight.damage(key)
 			hint = u.about % Kit.num(roundf(amount))

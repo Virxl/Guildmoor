@@ -54,13 +54,14 @@ func _preview() -> void:
 	for i in range(raid.game.road.size() - 1, -1, -1):
 		if int(raid.game.road[i].n) % GuildState.bosses() != n: continue
 		var watch := Kit.button(u.watch, "soft", 14); watch.custom_minimum_size.y = 44; watch.pressed.connect(func() -> void: panels.wants.emit("watch", i)); hero.words.add_child(watch); break
+	if unlocked and not raid.beaten(n): facts.add_child(Kit.wrap(raid.story.bosses[n].before, 15))
 	var h := Kit.row(7); facts.add_child(h); h.add_child(Kit.Coin.new(18)); cash = Kit.text("", 15, RaidBits.GOLD, "bold"); h.add_child(cash)
 	var won := RaidBits.won(raid, n); var many := g.recent(raid.guild().now()); var takes := RaidBits.takes(raid, n)
 	if unlocked:
 		if not raid.beaten(n): facts.add_child(Kit.text(u.trophy % roundi(Rules.TOOL_BONUS * 100.0), 14, RaidBits.GOLD))
 		elif won > 0: h.add_child(Kit.push()); h.add_child(tick()); h.add_child(Kit.text(u.beaten_one if won == 1 else u.beaten % won, 14, Pal.GOOD))
 		var tries := RaidBits.each(raid, n, takes[0])
-		facts.add_child(Kit.text(u.needs % [takes[1], Kit.num(takes[0])], 15))
+		var own := RaidBits.trait_says(raid, n); if own != "": facts.add_child(Kit.wrap(own, 15))
 		facts.add_child(Kit.text(u.tries_each % tries if many > 1 else u.tries_one if tries == 1 else u.tries % tries, 14, Pal.MUTED))
 	else:
 		facts.add_child(Kit.wrap(u.locked_tip % [int(b.level), g.level()], 15)); facts.add_child(Kit.wrap(u.locked_how, 14, Pal.MUTED))
@@ -97,7 +98,7 @@ func _show() -> void:
 	if open:
 		if not raid.beaten(n): hero.line(RaidBits.Cup.new(22.0), u.trophy % roundi(Rules.TOOL_BONUS * 100.0), RaidBits.GOLD)
 		elif won > 0: hero.line(tick(), u.beaten_one if won == 1 else u.beaten % won, Pal.GOOD)
-		var a := RaidBits.each(raid, n, takes[0]); hero.line(PageBits.Medal.new("bags", 22.0, Pal.MUTED, false), u.needs % [takes[1], Kit.num(takes[0])], Pal.CREAM, 16)
+		var a := RaidBits.each(raid, n, takes[0]); var own := RaidBits.trait_says(raid, n); if own != "": hero.line(PageBits.Medal.new("bags", 22.0, Pal.MUTED, false), own, Pal.CREAM, 16)
 		hero.line(RaidBits.Sign.new("guns", 20.0, Pal.MUTED), u.tries_each % a if many > 1 else u.tries_one if a == 1 else u.tries % a, Pal.CREAM, 16)
 	else: hero.line(null, u.locked_tip % [int(b.level), g.level()]); hero.line(null, u.locked_how, Pal.MUTED, 15)
 	if Phone.on and hero.small: hero.add_child(row); row.position = Vector2(roundf(hero.custom_minimum_size.x * 0.415), hero.custom_minimum_size.y - 54.0)        # beside the words: below them is no room
