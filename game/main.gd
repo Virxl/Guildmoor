@@ -127,10 +127,12 @@ func _ready() -> void:
 	Account.begin(self, game.path); base = game.path if Account.one == null else Account.one.home()
 	if Account.one:
 		for q: Array in [[Account.one.called, _account], [Account.one.changed, _refresh]]: if not q[0].is_connected(q[1]): q[0].connect(q[1])
+	var had := Game.retire(game.path); if base != game.path: had.merge(Game.retire(base), true)
 	if slot < 0: slot = Game.newest(base)
 	game.path = Game.slot_path(base, slot)
 	var fresh := not FileAccess.file_exists(game.path)
-	game.start(); if fresh and "--strip" in args: game.settings.strip = true
+	game.start(); if not game.loaded and not had.is_empty(): game.set_up(had)
+	if fresh and "--strip" in args: game.settings.strip = true
 	if Phone.on or not inside and game.loaded and not game.made: game.settings.strip = false        # a phone has no desktop. Somebody from before: ask who they are first
 	if Phone.on: depths_page = load("res://ui/depths_page.gd")        # takes a moment to read, better now than on the first visit
 	Account.settings = game.settings; sound = Sound.new(); add_child(sound); sound.setup(game, "--offscreen" in args); big = not game.settings.strip; _window(); _build(); _apply(); arrived = _due(); if big: get_window().size_changed.connect(_sized); vista.set_road(game.road.size())

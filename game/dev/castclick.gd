@@ -6,7 +6,7 @@ func buttons(t: String) -> Array: return main.front.find_children("*", "Button",
 func said(t: String) -> bool: return main.front.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text.contains(t))
 func characters() -> void:
 	for k: String in ["Bryn", "Cass"]:
-		await click(mid(find("Create"))); await wait(0.9); main.front.name_edit.text = k; main.front.name_edit.text_changed.emit(k); await click(mid(main.front.go)); await wait(1.3); await key(KEY_ESCAPE); await wait(1.6)
+		await click(mid(find("Create"))); await wait(0.9); await create(k); await wait(1.3); await key(KEY_ESCAPE); await wait(1.6)
 		ok(main.front == null and main.game.me.name == k and main.game.rules.lv[1] == 0, k + " starts from nothing"); main.game.rules.bank = 111.0; await again(); ok(main.front != null and said(k) and said("Wren"), "both are on the list")
 	ok(find("Create") == null and buttons("Play").size() == 3 and said("3 of 3"), "three is the most"); for b: Control in main.front.find_children("*", "Button", true, false): ok(on_screen(b.get_global_rect()), "%s is on screen" % (b as Button).text)
 	var there: Array = Game.characters(main.base, main.game.content).map(func(x: Game) -> String: return x.me.name); ok(there == ["Wren", "Bryn", "Cass"], "each has a file: %s" % [there])
@@ -18,6 +18,6 @@ func characters() -> void:
 func _ready() -> void:
 	for i in 3: for e in ["", ".bak", ".deleted"]: var f: String = Game.slot_path("user://castclick.json", i) + e; if FileAccess.file_exists(f): DirAccess.remove_absolute(f)
 	await get_tree().process_frame; main = load("res://main.tscn").instantiate(); get_parent().add_child(main); get_tree().current_scene = main; await wait(1.0)
-	await click(mid(find("Create"))); await wait(0.9); main.front.name_edit.text = "Wren"; main.front.name_edit.text_changed.emit("Wren"); await click(mid(main.front.go)); await wait(1.3); await key(KEY_ESCAPE); await wait(1.6); main.game.rules.lv[0] = 4; main.game.settings.music_vol = 55; await again()
+	await click(mid(find("Create"))); await wait(0.9); await create("Wren"); await wait(1.3); await key(KEY_ESCAPE); await wait(1.6); main.game.rules.lv[0] = 4; main.game.settings.music_vol = 55; await again()
 	await characters(); ok(main.front == null and main.game.me.name == "Wren" and main.game.rules.lv[0] == 4, "the first one is as you left them"); ok(main.game.settings.music_vol == 55, "settings are the same for everybody")
 	print("RESULT %d checks, %d failed" % [n, bad]); get_tree().quit(1 if bad else 0)

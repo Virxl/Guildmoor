@@ -6,6 +6,7 @@ extends RefCounted
 
 const SLOTS := 3
 const MOST_SAVE := 300000                  # letters in a saved character. The largest so far has 60,000
+const SEASON := 2                          # characters from before 1.0 do not come back, see Game.SEASON
 const MARKS := 40
 const HAND := 4.0                          # so long the other device has to save and let go
 const DEVICES := 10
@@ -181,7 +182,8 @@ func do_put(c: ClanServer.Conn, m: Dictionary, t: float) -> Variant:
 	return {slot = i, rev = rev + 1, n = m.get("n", 0)} if _keep(c.user, i, rev + 1, m, t) else "busy"
 func _save_wrong(m: Dictionary) -> String:
 	var d := _text(m, "data"); if d.length() > MOST_SAVE: return "too_large"
-	var j := JSON.new(); return "" if j.parse(d) == OK and j.data is Dictionary and j.data.get("rules") is Dictionary else "unknown"
+	var j := JSON.new(); if j.parse(d) != OK or not j.data is Dictionary or not j.data.get("rules") is Dictionary: return "unknown"
+	return "old_game" if GuildState._n(j.data.get("season"), 1.0) < SEASON else ""
 ## marks: which saves have arrived, so that a device knows its own again.
 func _keep(u: String, i: int, rev: int, m: Dictionary, t: float) -> bool:
 	var had := _saved(u, i) if rev > 1 else {}; var marks: Array = had.get("marks", []); if _text(m, "mark") != "": marks.append(_text(m, "mark").left(40))

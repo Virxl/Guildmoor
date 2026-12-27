@@ -3,7 +3,7 @@ extends SceneTree
 var s := ClanServer.new(); var K := "k".repeat(40); var bad := 0; var n := 0; var dir := ProjectSettings.globalize_path("user://hard_%d" % Time.get_ticks_usec())
 func ok(yes: bool, what: String) -> void: n += 1; if not yes: bad += 1; print("FAIL ", what)
 func hi(id: String, name_: String, level := 2) -> ClanServer.Conn:
-	var c := ClanServer.Conn.new(); s._hello(c, {v = 1, id = id, key = K, profile = {name = name_, role = 0}, level = level}, s.now()); return c
+	var c := ClanServer.Conn.new(); s._hello(c, {v = ClanServer.PROTOCOL, id = id, key = K, profile = {name = name_, role = 0}, level = level}, s.now()); return c
 func act(c: ClanServer.Conn, op: String, a := {}) -> void: s._act(c, {q = 1, op = op, a = a}, s.now())
 func order(a: Array) -> String: return s.admin.order(s, a)
 func who(x: String) -> Dictionary: return {profile = {name = x}}

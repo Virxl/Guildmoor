@@ -13,9 +13,6 @@ var veil := ColorRect.new()
 var cast: Array = []                # the characters there are, null where there is room
 var slot := 0                       # the one being made
 var keep := false                   # an older town without a face: make the character, keep the town
-var looks: Array[Dictionary] = []   # the six people to choose from
-var picked := 0
-var people: Array[Little] = []
 var littles: Array[Role] = []        # the three classes
 var view_: Person.Portrait
 const GOLD := Color("e3b65a")
@@ -80,7 +77,7 @@ func _title() -> void:
 	var t := Kit.text(Game.display_name, big, Color("fff3d6"), "serif"); var wide := Kit.serif().get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, big).x; var x := mid - wide / 2; t.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.75)); t.add_theme_constant_override("shadow_outline_size", 3); t.add_theme_constant_override("shadow_offset_y", 3); t.add_theme_constant_override("shadow_offset_x", 0); _at(t, x, 14 if not low else 5)
 	_at(Rule.new(), mid - 200, 114 if not low else 52, 400, 16)
 	var here := range(cast.size()).filter(func(i: int) -> bool: return cast[i] != null); here.sort_custom(func(a: int, b: int) -> bool: return cast[a].last_seen > cast[b].last_seen)        # played last comes first
-	var sub := Kit.text("%s  ·  %s" % [words.title.choose, words.title.count % [here.size(), cast.size()]] if not here.is_empty() else words.title.none, 19 if not low else 16, Pal.CREAM); if _broken(): sub.text = words.title.broken; sub.add_theme_color_override("font_color", Pal.EMBER)
+	var sub := Kit.text("%s  ·  %s" % [words.title.choose, words.title.count % [here.size(), cast.size()]] if not here.is_empty() else words.title.fresh if Game.retired > 0 else words.title.none, 19 if not low else 16, Pal.CREAM); if _broken(): sub.text = words.title.broken; sub.add_theme_color_override("font_color", Pal.EMBER)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _at(sub, mid - 400, 140 if not low else 68, 800, 28)
 	var n := here.size() + int(here.size() < cast.size()); var gap := 24.0 if not low else 16.0; var left := mid - (n * card.x + (n - 1) * gap) / 2; var first_: Button
 	if here.size() < cast.size(): first_ = _new_card(left); left += card.x + gap
@@ -94,7 +91,7 @@ func _title() -> void:
 func _title_tall() -> void:
 	var z := stage.size; var back := Shade.new(); back.mouse_filter = MOUSE_FILTER_IGNORE; _at(back, -700, -20, 2680, 250); var big := 58; var t := Kit.text(Game.display_name, big, Color("fff3d6"), "serif"); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.75)); t.add_theme_constant_override("shadow_outline_size", 3); t.add_theme_constant_override("shadow_offset_y", 3); t.add_theme_constant_override("shadow_offset_x", 0); _at(t, 0, 58, z.x, 74); _at(Rule.new(), z.x / 2 - 170, 138, 340, 16)
 	var here := range(cast.size()).filter(func(i: int) -> bool: return cast[i] != null); here.sort_custom(func(a: int, b: int) -> bool: return cast[a].last_seen > cast[b].last_seen)
-	var sub := Kit.text(words.title.choose if not here.is_empty() else words.title.none, 17, Pal.CREAM); if _broken(): sub.text = words.title.broken; sub.add_theme_color_override("font_color", Pal.EMBER)
+	var sub := Kit.text(words.title.choose if not here.is_empty() else words.title.fresh if Game.retired > 0 else words.title.none, 17, Pal.CREAM); if _broken(): sub.text = words.title.broken; sub.add_theme_color_override("font_color", Pal.EMBER)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _at(sub, 0, 158, z.x, 28)
 	var ver := Kit.text((Hud.words.update.done if Updater.just_done() else Hud.words.update.here) % Updater.now_(), 14, Pal.GOOD if Updater.just_done() else Pal.CREAM); ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ver.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.8)); ver.add_theme_constant_override("shadow_outline_size", 4); _at(ver, 0, z.y - 24, z.x, 22)
 	var y := z.y - 36.0; var first_: Button
@@ -190,7 +187,7 @@ func _play(i: int) -> void:
 	if page != "title" or busy: return
 	slot = i
 	if cast[i].made: page = "gone"; chosen.emit("play", {slot = i})
-	else: keep = true; who = {}; open("maker")
+	else: keep = true; who = {}; step = 0; open("maker")
 
 
 ## The first free place, but rather one with nothing in it at all than one with a file that could not be read.
@@ -222,25 +219,45 @@ func _sure(i: int) -> void:
 
 # ---- a new character
 
-## Six people to choose from, as different as they can be. Shuffle draws six others. What they wear is up to the class.
+var step := 0                        # of making somebody: the class, the look, the name
+var part := "skin"                   # what of the look is being chosen
+var picks: Array[Little] = []        # the faces to choose from, and the colours below them
+var shades: Array[Shade_] = []
+var area := Rect2()                  # where the choice of this step stands
+var box_: Control; var head_: Label; var count_: Label
+const PARTS: Array[String] = ["skin", "hair", "beard", "hat", "cloak"]
+const STEPS := 3
+
+## A look by chance. The class and the name are never chosen for you.
 func shuffle(first_time := false) -> void:
-	var r := RandomNumberGenerator.new(); r.randomize(); looks.clear(); var skins := range(Pal.SKINS.size()); var hairs := range(1, 7); var cloaks := range(12); var hats := range(5); hats.append(r.randi_range(1, 4)); var tints := range(8)
-	for a: Array in [skins, hairs, cloaks, hats, tints]: a.shuffle()
-	for i in 6: looks.append({skin = skins[i], hair = hairs[i], tint = tints[i], hat = hats[i], beard = r.randi_range(1, 2) if hairs[i] in [1, 2] and r.randf() < 0.75 else 0, cloak = cloaks[i], flame = r.randi_range(0, 11)})
-	if first_time: who = {name = words.names.given[r.randi() % words.names.given.size()], company = "", role = 0}; picked = 0
+	if first_time: who = {name = "", company = "", role = -1}; step = 0; part = "skin"
+	var h := randi_range(0, 6); who.merge({skin = randi() % Pal.SKINS.size(), hair = h, tint = randi() % Pal.HAIRS.size(), hat = randi_range(0, 4), beard = randi_range(1, 2) if h in [1, 2] and randf() < 0.6 else 0, cloak = randi_range(0, 11), flame = randi_range(0, 11)}, true)
 
 
-## One of the six, as a small picture.
+## One way to look, as a small picture.
 class Little extends Button:
 	const Z := Vector2(98, 112)
 	var on := false; var pic: Person.Portrait; var rim := Control.new()
 	func _init() -> void:
 		custom_minimum_size = Z; mouse_default_cursor_shape = CURSOR_POINTING_HAND; clip_contents = true
 		for n in ["normal", "hover", "pressed", "focus"]: add_theme_stylebox_override(n, StyleBoxEmpty.new())
-		var land := Vale.new(0.16, true); land.size = Z; add_child(land); pic = Person.Portrait.new(Z, 3.9, Vector2(48, 144)); pic.size = Z; add_child(pic); rim.size = Z; rim.mouse_filter = MOUSE_FILTER_IGNORE; add_child(rim)
-		rim.draw.connect(func() -> void: var w := 3.0 if on else 2.0 if is_hovered() or has_focus() else 1.0; rim.draw_rect(Rect2(Vector2.ONE * w / 2, Z - Vector2.ONE * w), Pal.EMBER if on else Pal.CREAM if w > 1.0 else Color("5a4e52"), false, w); if on and has_focus(): rim.draw_rect(Rect2(Vector2.ONE * 4, Z - Vector2.ONE * 8), Pal.CREAM, false, 1.0))
+		var land := Vale.new(0.16, true); land.size = Z; add_child(land); pic = Person.Portrait.new(Z, 5.0, Vector2(47, 176)); pic.size = Z; add_child(pic); rim.size = Z; rim.mouse_filter = MOUSE_FILTER_IGNORE; add_child(rim)
+		rim.draw.connect(func() -> void: var w := 4.0 if on else 2.0 if is_hovered() or has_focus() else 1.0; rim.draw_rect(Rect2(Vector2.ONE * w / 2, Z - Vector2.ONE * w), Pal.EMBER if on else Pal.CREAM if w > 1.0 else Color("5a4e52"), false, w))
 		for sig: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]: sig.connect(rim.queue_redraw)
-	func put(yes: bool) -> void: on = yes; pic.modulate = Color.WHITE if yes else Color(0.90, 0.92, 0.96); rim.queue_redraw()
+	func put(yes: bool) -> void: on = yes; rim.queue_redraw()
+
+
+## One colour.
+class Shade_ extends Button:
+	var on := false; var c: Color
+	func _init(c_: Color) -> void:
+		c = c_; mouse_default_cursor_shape = CURSOR_POINTING_HAND
+		for n in ["normal", "hover", "pressed", "focus"]: add_theme_stylebox_override(n, StyleBoxEmpty.new())
+		for sig: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]: sig.connect(queue_redraw)
+	func put(yes: bool) -> void: on = yes; queue_redraw()
+	func _draw() -> void:
+		var near := is_hovered() or has_focus(); var s := Kit.flat(c, 8, Pal.EMBER if on else Pal.CREAM if near else Color("5a4e52")); s.set_border_width_all(4 if on else 2 if near else 1); draw_style_box(s, Rect2(Vector2.ZERO, size))
+		if on: var m := size / 2; draw_circle(m, 11, Color("1d191a"), true, -1, true); draw_polyline(PackedVector2Array([m + Vector2(-5, 0), m + Vector2(-1.5, 4), m + Vector2(5.5, -4)]), Pal.CREAM, 2.4, true)
 
 
 ## One class: its sign, its name, and the two things it is good for.
@@ -254,73 +271,101 @@ class Role extends Button:
 		var l := Kit.wrap("%s\n%s" % [c.raid, c.daily], 14, Pal.CREAM); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_constant_override("line_spacing", 5); l.position = Vector2(6, 88); l.size = Vector2(z.x - 12, 60); add_child(l)
 		if z.y < 150.0: mark_.position = Vector2(10, 6); mark_.scale = Vector2(0.8, 0.8); label.position = Vector2(12, 2); l.position.y = 36        # on a short phone the sign stands beside the name
 		for sig: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]: sig.connect(queue_redraw)
-	## Three beside each other on a phone held upright: the sign and the name small, the words in as many lines as they need.
-	func narrow() -> void: mark_.position = Vector2(z.x / 2 - 12, 6); mark_.scale = Vector2(0.8, 0.8); label.position.y = 28; label.add_theme_font_size_override("font_size", 19); var l: Label = get_child(2); l.position = Vector2(4, 58); l.size = Vector2(z.x - 8, z.y - 60); l.add_theme_constant_override("line_spacing", 0)
+	## Below each other on a phone held upright: the sign on the left, the words beside it.
+	func wide() -> void:
+		var y := z.y / 2 - 42.0; mark_.position = Vector2(20, z.y / 2 - 20.0); mark_.scale = Vector2(1.33, 1.33); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; label.size = Vector2(z.x - 92, 32); label.position = Vector2(80, y)
+		var l: Label = get_child(2); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.add_theme_constant_override("line_spacing", 1); l.position = Vector2(80, y + 34.0); l.size = Vector2(z.x - 92, 44)
 	func put(yes: bool) -> void: on = yes; label.add_theme_color_override("font_color", Pal.EMBER if yes else Pal.CREAM); mark_.c = Pal.EMBER if yes else Pal.MUTED; mark_.queue_redraw(); queue_redraw()
 	func _draw() -> void:
 		var near := is_hovered() or has_focus(); var s := Kit.flat(Color("362f30") if on else Color("2c2627") if near else Color("231e1f"), 8, Pal.EMBER if on else Pal.CREAM if near else Color("5d5254")); if on: s.set_border_width_all(2)
 		draw_style_box(s, Rect2(Vector2.ZERO, size))
 
 
+## Making somebody: whoever it is stands on the left, or on top on a phone held upright, and there is one thing to choose at a time.
 func _maker() -> void:
 	if who.is_empty(): shuffle(true)
-	if Phone.tall_: _maker_tall(); return
-	if low: _maker_low(); return
-	var m: Dictionary = words.maker; var mine: Dictionary = Hud.words.maker; var top := Shade.new(); top.mouse_filter = MOUSE_FILTER_IGNORE; _at(top, -700, -20, 2680, 150)
-	var t := Kit.text(m.title, 40, Color("fff3d6"), "serif"); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _at(t, 340, 30, 600, 52)
-	var p := Panel.new(); p.add_theme_stylebox_override("panel", board()); p.mouse_filter = MOUSE_FILTER_IGNORE; _at(p, 130, 104, 1020, 528)
-	# on the left, whoever is chosen, and the name
-	var z := Vector2(300, 372); var stand := Control.new(); stand.clip_contents = true; stand.mouse_filter = MOUSE_FILTER_IGNORE; _at(stand, 156, 130, z.x, z.y); var land := Vale.new(0.18); land.size = z; stand.add_child(land); var sh := Pal.shadow(Vector2(146, 346), 170, 34, 0.5); sh.show_behind_parent = false; stand.add_child(sh); view_ = Person.Portrait.new(z, 7.6, Vector2(142, 344)); view_.size = z; stand.add_child(view_); stand.add_child(edge_(z, Color("8f353b")))
-	_at(Kit.text(m.name, 15, Pal.MUTED, "bold"), 156, 516); var e := LineEdit.new(); name_edit = e; e.text = who.name; e.max_length = 16; e.add_theme_font_override("font", Kit.serif()); e.add_theme_font_size_override("font_size", 23); e.add_theme_color_override("font_color", Pal.CREAM); e.add_theme_color_override("caret_color", Pal.EMBER)
-	e.add_theme_stylebox_override("normal", Kit.flat(Color("151212"), 6, Color("5a4e52"), 14, 4)); e.add_theme_stylebox_override("focus", Kit.flat(Color(0, 0, 0, 0), 6, Pal.EMBER, 14, 4)); e.text_changed.connect(func(s: String) -> void: who.name = s; _ready_()); e.text_submitted.connect(func(_s: String) -> void: if not go.disabled: _set_out()); _at(e, 156, 546, 300, 54)
-	# on the right, the six and the three classes
-	_at(Kit.text(m.get("look", "Look"), 18, Pal.CREAM, "bold"), 486, 136); var again := Kit.button(mine.shuffle, "soft", 14); again.pressed.connect(func() -> void: shuffle(); _dress(true)); _at(again, 984, 128, 140, 36)
-	people.clear(); for i in 6: var b := Little.new(); b.pressed.connect(func() -> void: picked = i; _dress()); _at(b, 486 + i * 108, 174, Little.Z.x, Little.Z.y); people.append(b)
-	_at(Kit.text(m.get("role", "Class"), 18, Pal.CREAM, "bold"), 486, 302)
-	littles.clear(); for i in 3: var b := Role.new(m.classes[i]); b.pressed.connect(func() -> void: who.role = i; _dress(true)); _at(b, 486 + i * 217.5, 338, Role.Z.x, Role.Z.y); littles.append(b)
-	var back := Kit.button(m.back, "soft", 16); back_ = back; again_ = again; back.pressed.connect(func() -> void: open("title")); _at(back, 486, 546, 140, 54); go = Kit.button(m.go, "go", 20); go.pressed.connect(_set_out); _at(go, 824, 546, 300, 54); _dress(true)
+	var s := stage.size; var see: Rect2; var foot := s.y - 70.0; var tall := 54.0; var top := Shade.new(); top.mouse_filter = MOUSE_FILTER_IGNORE; var p := Panel.new(); p.add_theme_stylebox_override("panel", board()); p.mouse_filter = MOUSE_FILTER_IGNORE; var at: Vector2; var wide: float
+	if Phone.tall_:
+		_at(top, -700, -20, 2680, 120); _at(p, 0, 46, s.x, s.y - 46.0); var w := s.x - 28.0; var h := _cell(w, 4).y * 2.0 + 168.0; area = Rect2(14, foot - 14.0 - h, w, h); see = Rect2(14, 60, w, area.position.y - 72.0); at = Vector2(4, 0); wide = s.x - 8.0
+	elif low: _at(p, 0, 8, s.x, s.y - 16.0); area = Rect2(262, 62, s.x - 278.0, foot - 72.0); see = Rect2(16, 24, 230, foot - 36.0); at = Vector2(262, 18); wide = area.size.x; tall = 48.0
+	else: _at(top, -700, -20, 2680, 150); _at(p, 130, 104, 1020, 528); foot = 546.0; area = Rect2(486, 190, 638, 340); see = Rect2(156, 130, 300, 470); at = Vector2(486, 130); wide = 638.0
+	var stand := Control.new(); stand.clip_contents = true; stand.mouse_filter = MOUSE_FILTER_IGNORE; var z := see.size; _at(stand, see.position.x, see.position.y, z.x, z.y); var land := Vale.new(0.18); land.size = z; stand.add_child(land); var k := minf(minf(1.2, z.y / 372.0), z.x / 290.0); view_ = Person.Portrait.new(z, 7.6 * k, Vector2(z.x / 2 - 6.0, z.y - 28.0 * k)); view_.size = z; stand.add_child(view_); stand.add_child(edge_(z, Color("8f353b")))
+	again_ = Kit.button(Hud.words.maker.shuffle, "soft", 15); again_.pressed.connect(func() -> void: Phone.buzz("turn"); shuffle(); _fill()); _at(again_, see.end.x - 106.0, see.position.y + 8.0, 98, 44)
+	head_ = Kit.text("", 28 if Phone.tall_ else 24 if low else 32, Color("fff3d6"), "serif"); _at(head_, at.x, at.y, wide - 60.0, 40); count_ = Kit.text("", 15, Pal.CREAM); count_.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _at(count_, at.x + wide - 60.0, at.y + 11.0, 60, 22)
+	box_ = Control.new(); box_.mouse_filter = MOUSE_FILTER_IGNORE; _at(box_, area.position.x, area.position.y, area.size.x, area.size.y)
+	back_ = Kit.button(words.maker.back, "soft", 16); back_.pressed.connect(_step_back); go = Kit.button("", "go", 19); go.pressed.connect(_next)
+	if Phone.tall_: tall = 56.0; _at(back_, 14, foot, 116, tall); _at(go, 140, foot, s.x - 154.0, tall)
+	else: _at(back_, area.position.x if not low else 16.0, foot, 140, tall); _at(go, area.end.x - 300.0, foot, 300, tall)
+	_fill()
 
 
-## The same on a phone: the person and the name on the left, everything there is to choose on the right.
-func _maker_low() -> void:
-	var m: Dictionary = words.maker; var s := stage.size; var p := Panel.new(); p.add_theme_stylebox_override("panel", board()); p.mouse_filter = MOUSE_FILTER_IGNORE; _at(p, 0, 8, s.x, s.y - 16.0); var x := 262.0; var w := s.x - x - 16.0; var foot := s.y - 70.0
-	var z := Vector2(230, foot - 122.0); var stand := Control.new(); stand.clip_contents = true; stand.mouse_filter = MOUSE_FILTER_IGNORE; _at(stand, 16, 24, z.x, z.y); var land := Vale.new(0.18); land.size = z; stand.add_child(land); var k := z.y / 372.0; view_ = Person.Portrait.new(z, 7.6 * k, Vector2(110, 344.0 * k)); view_.size = z; stand.add_child(view_); stand.add_child(edge_(z, Color("8f353b")))
-	_at(Kit.text(m.name, 15, Pal.MUTED, "bold"), 16, foot - 90.0); var e := GuildBits.field(16, "", 20, 48.0); name_edit = e; e.text = who.name; e.text_changed.connect(func(t: String) -> void: who.name = t; _ready_()); e.text_submitted.connect(func(_s: String) -> void: if not go.disabled: _set_out()); _at(e, 16, foot - 66.0, 230, 48)
-	_at(Kit.text(m.get("look", "Look"), 17, Pal.CREAM, "bold"), x, 28); var again := Kit.button(Hud.words.maker.shuffle, "soft", 14); again.pressed.connect(func() -> void: shuffle(); _dress(true)); _at(again, s.x - 156.0, 18, 140, 42)
-	var f := minf(1.0, (w - 40.0) / 6.0 / Little.Z.x); people.clear(); for i in 6: var b := Little.new(); b.pressed.connect(func() -> void: picked = i; _dress()); _at(b, x + i * (w + 8.0) / 6.0, 68, Little.Z.x, Little.Z.y); b.scale = Vector2(f, f); people.append(b)
-	var y := 68.0 + Little.Z.y * f + 10.0; _at(Kit.text(m.get("role", "Class"), 17, Pal.CREAM, "bold"), x, y); y += 28.0
-	littles.clear(); for i in 3: var b := Role.new(m.classes[i], Vector2(floorf((w - 20.0) / 3.0), minf(164.0, foot - 12.0 - y))); b.pressed.connect(func() -> void: who.role = i; _dress(true)); _at(b, x + i * (w + 10.0) / 3.0, y, b.z.x, b.z.y); littles.append(b)
-	var back := Kit.button(m.back, "soft", 16); back_ = back; again_ = again; back.pressed.connect(func() -> void: open("title")); _at(back, 16, foot, 140, 48); go = Kit.button(m.go, "go", 20); go.pressed.connect(_set_out); _at(go, s.x - 316.0, foot, 300, 48); _dress(true)
+## How large a picture is when n of them stand beside each other.
+static func _cell(w: float, n: int) -> Vector2: return Little.Z * minf(1.0, (w - 8.0 * (n - 1)) / n / Little.Z.x)
 
 
-## And held upright: the person on top, then the name, the look and the class, and the way on at the foot. The person gets whatever height is left.
-func _maker_tall() -> void:
-	var m: Dictionary = words.maker; var s := stage.size; var x := 14.0; var w := s.x - x * 2.0; var top := Shade.new(); top.mouse_filter = MOUSE_FILTER_IGNORE; _at(top, -700, -20, 2680, 120)
-	var t := Kit.text(m.title, 28, Color("fff3d6"), "serif"); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _at(t, 0, 0, s.x, 40); var p := Panel.new(); p.add_theme_stylebox_override("panel", board()); p.mouse_filter = MOUSE_FILTER_IGNORE; _at(p, 0, 46, s.x, s.y - 46.0)
-	var f := (w - 30.0) / 6.0 / Little.Z.x; var foot := s.y - 70.0; var role := 158.0; var y := foot - 14.0 - role; var at_role := y; y -= 28.0; _at(Kit.text(m.get("role", "Class"), 17, Pal.CREAM, "bold"), x, y); y -= Little.Z.y * f + 12.0; var at_look := y; y -= 48.0; var at_shuffle := y; y -= 60.0; var at_name := y
-	var z := Vector2(w, maxf(110.0, at_name - 72.0)); var stand := Control.new(); stand.clip_contents = true; stand.mouse_filter = MOUSE_FILTER_IGNORE; _at(stand, x, 60, z.x, z.y); var land := Vale.new(0.18); land.size = z; stand.add_child(land); var k := minf(1.0, z.y / 372.0); view_ = Person.Portrait.new(z, 7.6 * k, Vector2(z.x / 2 - 6.0, z.y - 28.0 * k)); view_.size = z; stand.add_child(view_); stand.add_child(edge_(z, Color("8f353b")))
-	var e := GuildBits.field(16, "", 20, 50.0); name_edit = e; e.text = who.name; e.text_changed.connect(func(n: String) -> void: who.name = n; _ready_()); e.text_submitted.connect(func(_s: String) -> void: e.release_focus()); var l := Kit.text(m.name, 15, Pal.MUTED, "bold"); _at(l, x, at_name + 14.0); var lw := l.get_minimum_size().x + 12.0; _at(e, x + lw, at_name, w - lw, 50)
-	_at(Kit.text(m.get("look", "Look"), 17, Pal.CREAM, "bold"), x, at_shuffle + 11.0); var again := Kit.button(Hud.words.maker.shuffle, "soft", 14); again.pressed.connect(func() -> void: Phone.buzz("turn"); shuffle(); _dress(true)); _at(again, s.x - x - 140.0, at_shuffle, 140, 44)
-	people.clear(); for i in 6: var b := Little.new(); b.pressed.connect(func() -> void: Phone.buzz("turn"); picked = i; _dress()); _at(b, x + i * (w + 6.0) / 6.0, at_look, Little.Z.x, Little.Z.y); b.scale = Vector2(f, f); people.append(b)
-	littles.clear(); for i in 3: var b := Role.new(m.classes[i], Vector2(floorf((w - 16.0) / 3.0), role)); b.pressed.connect(func() -> void: Phone.buzz("turn"); who.role = i; _dress(true)); _at(b, x + i * (w + 8.0) / 3.0, at_role, b.z.x, b.z.y); b.narrow(); littles.append(b)
-	var back := Kit.button(m.back, "soft", 16); back_ = back; again_ = again; back.pressed.connect(func() -> void: open("title")); _at(back, x, foot, 116, 56); go = Kit.button(m.go, "go", 19); go.pressed.connect(_set_out); _at(go, x + 126.0, foot, w - 126.0, 56); _dress(true)
+## The choice of this step.
+func _fill() -> void:
+	for c in box_.get_children(): box_.remove_child(c); c.queue_free()
+	var m: Dictionary = words.maker; littles.clear(); picks.clear(); shades.clear(); name_edit = null; head_.text = m.steps[step]; count_.text = m.count % (step + 1); again_.visible = step == 1; go.text = m.go if step == STEPS - 1 else m.next; var w := area.size.x; var h := area.size.y
+	match step:
+		0:
+			for i in 3:
+				var z := Vector2(w, floorf((h - 20.0) / 3.0)) if Phone.tall_ else Vector2(floorf((w - 20.0) / 3.0), minf(h, 190.0)); var b := Role.new(m.classes[i], z); b.pressed.connect(func() -> void: Phone.buzz("turn"); who.role = i; _show()); _in(b, 0.0 if Phone.tall_ else i * (z.x + 10.0), i * (z.y + 10.0) if Phone.tall_ else 0.0, z); if Phone.tall_: b.wide()
+				littles.append(b)
+			if not Phone.tall_ and h > 230.0: _in(Kit.wrap(m.later, 15, Pal.MUTED), 0, 206, Vector2(w, 24))
+		1: _fill_look(w, h)
+		2:
+			var e := GuildBits.field(16, m.hint, 20, 50.0); name_edit = e; e.text = who.name; e.text_changed.connect(func(t: String) -> void: who.name = t; _ready_()); e.text_submitted.connect(func(_t: String) -> void: if Phone.on: e.release_focus()); _in(e, 0, 0, Vector2(w, 54)); _in(Kit.wrap(m.seen, 15, Pal.CREAM), 0, 66, Vector2(w, 44)); if not Phone.on: _take.call_deferred(e)
+	_show()
+func _in(c: Control, x: float, y: float, z: Vector2) -> void: box_.add_child(c); c.position = Vector2(x, y); if not c is Little: c.custom_minimum_size = z; c.size = z; if c is Label: c.set_size.call_deferred(z)        # lines that wrap know how high they are only when they are there
 
 
-## Show who is chosen. again also draws the six again, in the clothes of the class.
-func _dress(again := false) -> void:
-	for k: String in looks[picked]: who[k] = looks[picked][k]
-	for i in people.size():
-		people[i].put(i == picked); if again: people[i].pic.show_person(_person(looks[i].merged({role = who.role})), 0.0, false)
+## Faces for whatever is on the head, and colours for the hair and the cloak.
+func _fill_look(w: float, h: float) -> void:
+	var m: Dictionary = words.maker; var n := PARTS.size(); var tw := (w - 6.0 * (n - 1)) / n
+	for i in n:
+		var b := Kit.button(m.parts[PARTS[i]], "soft", 15); b.pressed.connect(func() -> void: Phone.buzz("turn"); part = PARTS[i]; _fill()); _tab(b, PARTS[i] == part)
+		_in(b, i * (tw + 6.0), 0, Vector2(tw, 44))
+	if part == "cloak": _colours("cloak", Pal.CLOAKS, 54.0, 4 if Phone.tall_ else 6, clampf((h - 54.0 - 24.0) / (3.0 if Phone.tall_ else 2.0), 44.0, 72.0)); return
+	var per := 4 if Phone.tall_ else 7; var cell := _cell(w, per); var most: int = Wardrobe.BASE[part]
+	for i in most: var b := Little.new(); b.pressed.connect(func() -> void: Phone.buzz("turn"); who[part] = i; _show()); _in(b, (i % per) * (cell.x + 8.0), 54.0 + (i / per) * (cell.y + 8.0), cell); b.scale = cell / Little.Z; b.pic.show_person(_person(who.merged({part: i}, true).merged({} if part == "hat" else {hat = 0}, true)), 0.0, false); picks.append(b)
+	if part == "hair": _colours("tint", Pal.HAIRS, 54.0 + ceilf(most / float(per)) * (cell.y + 8.0) + 2.0, 4 if Phone.tall_ else 8, 46.0)
+func _colours(k: String, all: Array, y: float, per: int, tall: float) -> void:
+	var cw := (area.size.x - 8.0 * (per - 1)) / per
+	for i in all.size(): var b := Shade_.new(all[i]); b.pressed.connect(func() -> void: Phone.buzz("turn"); who[k] = i; if k == "tint": _fill() else: _show()); _in(b, (i % per) * (cw + 8.0), y + (i / per) * (tall + 8.0), Vector2(cw, tall)); shades.append(b)
+## One of the five words: narrow at the sides, and lit when it is the one you see.
+static func _tab(b: Button, on: bool) -> void:
+	for side: String in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(side, Kit.flat(Color("362f30") if on else Color("231e1f"), 8, Pal.EMBER if on else Color("5d5254"), 2, 2))
+	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(c, Pal.EMBER if on else Pal.CREAM)
+
+
+## Show who it is, and what is chosen.
+func _show() -> void:
 	for i in littles.size(): littles[i].put(i == who.role)
-	view_.show_person(_person(who).armed(), 0.0, false); _ready_()
+	for i in picks.size(): picks[i].put(i == who[part])
+	for i in shades.size(): shades[i].put(i == who["tint" if part == "hair" else "cloak"])
+	var p := _person(who if step != 1 or part not in ["hair", "skin"] else who.merged({hat = 0}, true)); view_.show_person(p.armed() if who.role >= 0 else p, 0.0, false); _ready_()
 
 
-func _person(q: Dictionary) -> Person: return Person.new().setup("", Pal.CLOAKS[q.cloak], Pal.FLAMES[q.flame], 0, q)
-func _ready_() -> void: go.disabled = GuildState.clean(who.name) == ""        # signs that cannot be seen are no name
+## Until there is a class it is somebody from the town.
+func _person(q: Dictionary) -> Person: return Person.new().setup("", Pal.CLOAKS[q.cloak], Pal.FLAMES[q.flame], 0, q.merged({role = 3}, true) if q.role < 0 else q)
+func named() -> bool: return GuildState.clean(who.name).length() >= 2        # signs that cannot be seen are no name
+func _ready_() -> void: go.disabled = who.role < 0 if step == 0 else step == STEPS - 1 and not named()
 
 
-func _set_out() -> void:
+func _next() -> void:
 	if page != "maker" or busy or go.disabled: return
+	if step < STEPS - 1: step += 1; _fill()
+	else: _set_out()
+func _step_back() -> void:
+	if page != "maker" or busy: return
+	if step > 0: step -= 1; _fill()
+	else: open("title")
+
+
+## Nobody sets out without a class and a name.
+func _set_out() -> void:
+	if page != "maker" or busy or who.role < 0 or not named(): return
 	who.name = GuildState.clean(who.name)
 	who.slot = slot
 	if keep: page = "gone"; chosen.emit("keep", who)
@@ -355,7 +400,7 @@ func _gui_input(e: InputEvent) -> void:
 ## Enter goes on, whatever was clicked last: only Back and Shuffle keep it for themselves. Space picks a look or a class.
 func _input(e: InputEvent) -> void:
 	if page != "maker" or not (e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ENTER, KEY_KP_ENTER]) or get_viewport().gui_get_focus_owner() in [back_, again_]: return
-	_set_out(); get_viewport().set_input_as_handled()
+	_next(); get_viewport().set_input_as_handled()
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.is_pressed() or e.is_echo(): return
 	if page == "opening":
@@ -363,7 +408,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		elif e.keycode == KEY_ESCAPE: _leave(); get_viewport().set_input_as_handled()
 	elif page == "title" and e.keycode == KEY_ESCAPE and is_instance_valid(no_): no_.pressed.emit(); get_viewport().set_input_as_handled()
 	elif page in ["account", "form", "bring"] and e.keycode == KEY_ESCAPE: _back_from(); get_viewport().set_input_as_handled()
-	elif page == "maker" and e.keycode == KEY_ESCAPE: open("title"); get_viewport().set_input_as_handled()
+	elif page == "maker" and e.keycode == KEY_ESCAPE: _step_back(); get_viewport().set_input_as_handled()
 
 
 # ---- your account: the same characters on every device

@@ -3,7 +3,7 @@ class_name ClanServer extends RefCounted
 ## It speaks JSON over a WebSocket; larger messages are gzipped. See server/README.md for the messages, how to run it and what it keeps on disk.
 ## Players have no account: a game makes up an id and a secret key, and the first to show an id owns it. Only a hash of the key is kept.
 
-const PROTOCOL := 1
+const PROTOCOL := 2                        # 2: from 1.0 on. Older games are told to update
 const MOST_IN := 131072                    # bytes in one message from a player
 const MOST_TEXT := 1048576                 # and unpacked
 const HELLO_WITHIN := 10.0                 # seconds to say who you are

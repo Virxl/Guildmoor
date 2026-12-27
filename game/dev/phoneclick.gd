@@ -85,7 +85,7 @@ func look(what: String, top: Node = null) -> void:
 	for l: Label in from.find_children("*", "Label", true, false):
 		if not l.is_visible_in_tree() or (open.visible and top == null and not open.is_ancestor_of(l)) or l.text.strip_edges() == "" or l.modulate.a < 0.1: continue
 		var r := l.get_global_rect(); var s := Fingers.seen(l); if s.size.x < 1.0 or s.size.y < 1.0: continue
-		ok(s.size.x > r.size.x - 2.0 or in_strip(l), "%s: the words '%s' are not cut off, %.0f of %.0f" % [what, l.text.left(40), s.size.x, r.size.x]); ok(whole.encloses(s), "%s: the words '%s' are on the glass" % [what, l.text.left(40)])
+		ok(s.size.x > r.size.x - 2.0 or in_strip(l), "%s: the words '%s' are not cut off, %.0f of %.0f" % [what, l.text.left(40), s.size.x, r.size.x]); ok(whole.encloses(s), "%s: the words '%s' are on the glass %s in %s" % [what, l.text.left(40), s, whole])
 		if Fingers.list(l) == null and l.get_line_count() * 8 < r.size.y: ok(s.size.y > r.size.y - 3.0, "%s: the words '%s' are not cut off below, %.0f of %.0f" % [what, l.text.left(40), s.size.y, r.size.y])
 
 
@@ -297,9 +297,14 @@ func start() -> void:
 	ok(main.front.stage.get_children().any(func(node: Node) -> bool: return node is Label and node.visible and node.text == Game.display_name), "the title shows the game name")
 	ok(str(Hud.words.settings.version) % Updater.now_() == Game.display_name + " " + Updater.now_(), "the same name in About")
 	await look("title", main.front); main.front._sure(range(3).filter(func(i: int) -> bool: return main.front.cast[i] != null)[0]); await frames(3); var no: Rect2 = main.front.no_.get_global_rect(); ok(safe().encloses(no) and no.size.y >= 38.0, "the question can be answered %s" % no); await tap(no.get_center()); await wait(0.2); ok(main.front.no_ == null, "and Cancel takes it back")
-	main.front._new(); await wait(0.9); ok(main.front.page == "maker", "a new character"); await look("maker", main.front); for l: Control in main.front.littles: await press(l); ok(l.on, "a tap chooses " + l.label.text)
+	main.front._new(); await wait(0.9); ok(main.front.page == "maker", "a new character"); await look("maker", main.front); ok(main.front.go.disabled, "no way on without a class"); for l: Control in main.front.littles: await press(l); ok(l.on, "a tap chooses " + l.label.text)
+	await press(main.front.go); await wait(0.2)
+	for k in Start.PARTS:
+		main.front.part = k; main.front._fill(); await wait(0.2); await look("maker, " + k, main.front); if not main.front.picks.is_empty(): await press(main.front.picks[1]); ok(main.front.who[k] == 1, "a tap chooses " + k)
+		if not main.front.shades.is_empty(): await press(main.front.shades[3]); ok(main.front.shades[3].on, "a tap chooses a colour")
+	await press(main.front.go); await wait(0.2); await look("maker, name", main.front); ok(main.front.go.disabled, "no way on without a name")
 	await press(main.front.name_edit); ok(main.front.name_edit.has_focus(), "the name can be changed"); Phone.keys = int(get_window().size.y * 0.52); await wait(0.7); var line: Rect2 = get_viewport().global_canvas_transform * main.front.name_edit.get_global_rect(); ok(line.end.y <= main._tall() * 0.48 + 1.0 and line.position.y >= 0.0, "the name stays above the keyboard %s" % line); Phone.keys = 0; main.front.name_edit.release_focus(); await wait(0.7)
-	await press(main.front.go); await wait(1.4); ok(main.front.page == "opening", "Start goes on"); await look("opening", main.front); var s: String = main.front.told.text; await wait(0.6); await tap(Vector2(main.W * 0.5, main._tall() * 0.6)); await wait(1.0); ok(main.front.told.text != s, "a tap goes on")
+	main.front.name_edit.text = "Wren"; main.front.name_edit.text_changed.emit("Wren"); await press(main.front.go); await wait(1.4); ok(main.front.page == "opening", "Start goes on"); await look("opening", main.front); var s: String = main.front.told.text; await wait(0.6); await tap(Vector2(main.W * 0.5, main._tall() * 0.6)); await wait(1.0); ok(main.front.told.text != s, "a tap goes on")
 
 
 func depths() -> void:

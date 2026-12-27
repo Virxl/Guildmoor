@@ -2,7 +2,7 @@ extends SceneTree
 ## The end of a week in the weekly ranking: the list the server makes of it, the rewards, the medals, and that nobody gets them twice or goes without. Without a network: the requests go straight in.
 var s: ClanServer; var K := "k".repeat(40); var bad := 0; var n := 0; var dir := ProjectSettings.globalize_path("user://league_%d" % Time.get_ticks_usec()); var skew := 0.0
 func ok(yes: bool, what: String) -> void: n += 1; if not yes: bad += 1; print("FAIL ", what)
-func hi(id: String, level := 3) -> ClanServer.Conn: var c := ClanServer.Conn.new(); s._hello(c, {v = 1, id = id, key = K, profile = {name = id, role = 0}, level = level}, s.now()); return c
+func hi(id: String, level := 3) -> ClanServer.Conn: var c := ClanServer.Conn.new(); s._hello(c, {v = ClanServer.PROTOCOL, id = id, key = K, profile = {name = id, role = 0}, level = level}, s.now()); return c
 func act(c: ClanServer.Conn, op: String, a := {}) -> void: s._act(c, {q = 1, op = op, a = a}, s.now())
 func boot() -> void: s = ClanServer.new(); s.skew = skew; ok(s.start(18471, dir), "it starts"); s.poll()
 func down() -> void: s.save(); s.tcp.stop()

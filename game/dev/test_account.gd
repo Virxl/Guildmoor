@@ -105,7 +105,7 @@ func clan() -> void:
 func harm() -> void:
 	on(a); await a.open(0); a.leave(0.2); await turn(); on(b); await b.open(0); var g := plays(b, 0, 64); b.push(true); await until(func() -> bool: return on_server(0) == 64, "64"); b.leave(0.2); stops(b); for e in ["", ".bak"]: if FileAccess.file_exists(s.accounts._file("rowan-1", 0) + e): DirAccess.remove_absolute(s.accounts._file("rowan-1", 0) + e)
 	var r := await b.open(0); ok(r.how == "ok" and lv(b, 0) == 64, "the server has lost it, the phone has not: " + r.how); g = plays(b, 0, 64); g.act(); g.save(); b.push(true); await until(func() -> bool: return on_server(0) == 64, "and brings it back"); b.leave(0.2); stops(b)
-	on(a); s.accounts.least = 1 << 60; r = await a.ask("add", {slot = 2, id = "somebody-new", key = "x", data = "{\"rules\":{}}"}); ok(r.why == "busy" and s.accounts.all["rowan-1"].chars[2] == "", "a full disk takes nobody new"); s.accounts.least = 0
+	on(a); s.accounts.least = 1 << 60; r = await a.ask("add", {slot = 2, id = "somebody-new", key = "x", data = "{\"season\":2,\"rules\":{}}"}); ok(r.why == "busy" and s.accounts.all["rowan-1"].chars[2] == "", "a full disk takes nobody new"); s.accounts.least = 0; r = await a.ask("add", {slot = 2, id = "somebody-old", key = "x", data = "{\"rules\":{}}"}); ok(r.why == "old_game" and s.accounts.all["rowan-1"].chars[2] == "", "nobody from before 1.0 comes back")
 	for i in 40: if a.ws: a._say({op = "get", slot = 0})
 	await until(func() -> bool: return not a.linked, "too much at once ends the connection"); a.tries = 0; a.wait = 0.0; await until(func() -> bool: return a.linked, "and it comes back"); await turn(0.5)
 func newer() -> void:

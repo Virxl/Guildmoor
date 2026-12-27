@@ -75,7 +75,7 @@ func poll(p: Callable) -> void:
 	if st != WebSocketPeer.STATE_OPEN:
 		if t - last > 12.0: _lost(t)
 		return
-	if last > 0.0: last = 0.0; _say({t = "hello", v = 1, id = me, key = pass_ if pass_ != "" else key, profile = profile, level = LEVEL})
+	if last > 0.0: last = 0.0; _say({t = "hello", v = 2, id = me, key = pass_ if pass_ != "" else key, profile = profile, level = LEVEL})
 	while ws and ws.get_available_packet_count() > 0:
 		heard = t; var b := ws.get_packet(); var s := b.get_string_from_utf8() if ws.was_string_packet() else b.decompress_dynamic(4194304, FileAccess.COMPRESSION_GZIP).get_string_from_utf8(); var d: Variant = JSON.parse_string(s); if d is Dictionary: _hear(d, t)
 	if ws == null: return

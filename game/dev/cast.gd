@@ -14,4 +14,4 @@ func _ready() -> void:
 	await show_("1_none"); main.queue_free(); await wait(0.2)
 	make(0, {name = "Rowan", company = "", role = 2, skin = 3, hair = 4, tint = 5, hat = 0, beard = 0, cloak = 7, flame = 1}, 2, 0.0, 4); make(1, {name = "Idris", company = "", role = 1, skin = 5, hair = 2, tint = 0, hat = 0, beard = 2, cloak = 3, flame = 0}, 0, 90000.0)
 	await show_("2_two"); main.queue_free(); await wait(0.2); make(2, {name = "Marguerite-Annes", company = "", role = 0, skin = 0, hair = 6, tint = 4, hat = 3, beard = 0, cloak = 9, flame = 4}, 6, 400000.0, 7)
-	await show_("3_three"); main.front._sure(1); await wait(0.4); await snap("4_sure"); main.front.open("maker"); await wait(1.3); await snap("5_maker"); main.front._set_out(); await wait(1.6); await snap("6_opening"); print("DONE"); get_tree().quit()
+	await show_("3_three"); main.front._sure(1); await wait(0.4); await snap("4_sure"); main.front.open("maker"); await wait(1.3); await snap("5_maker"); main.front.who.name = "Wren"; main.front.who.role = 0; main.front._set_out(); await wait(1.6); await snap("6_opening"); print("DONE"); get_tree().quit()

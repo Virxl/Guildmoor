@@ -6,6 +6,20 @@ static var display_name := str(ProjectSettings.get_setting("application/config/n
 const SAVE := "user://save.json"
 ## Until 0.7 the saves were in a folder with the first name of the game. The first start under the new name copies them; the old ones stay where they are.
 const OLD_DIR := "Godot/app_userdata/Twelve Fires"
+## Characters from an older season start over: 1.0 is the first one everybody begins together. Their files are set aside as .season1, and nothing reads them any more.
+const SEASON := 2
+static var retired := 0
+## Says what the settings were, so that at least those stay. A file that cannot be read is left alone: nobody knows what it is.
+static func retire(base: String) -> Dictionary:
+	var out := {}; var at := -1.0
+	for i in SLOTS:
+		var p := slot_path(base, i); var f := _files(p); if f.is_empty(): continue
+		var d := _read_file(f[0]); if _n(d, "season", 1.0) >= SEASON: continue
+		if FileAccess.file_exists(p + ".season1"): DirAccess.remove_absolute(p + ".season1")
+		if DirAccess.rename_absolute(f[0], p + ".season1") != OK: continue
+		for q: String in [p, p + ".bak"]: if FileAccess.file_exists(q): DirAccess.remove_absolute(q)
+		retired += 1; if _n(d, "last_seen", 0.0) > at and d.get("settings") is Dictionary: at = _n(d, "last_seen", 0.0); out = d.settings
+	return out
 static func bring_saves(from := OS.get_data_dir().path_join(OLD_DIR), to := "user://") -> int:
 	var n := 0; var there := func(f: String) -> bool: return FileAccess.file_exists(to.path_join(f))
 	for f in ["save.json", "save_2.json", "save_3.json"]:        # each by itself, so that one start that was cut short does not leave the others behind
@@ -559,7 +573,7 @@ static func _harm(d: Dictionary) -> int:
 
 ## Everything there is to know about this character.
 func state() -> Dictionary:
-	var d := {version = 1, rules = rules.to_dict(), started = started, last_seen = last_seen, last_touch = last_touch, week_n = week_n, week_end = last_seen, road = road, unseen = unseen, settings = settings, skip = skip, clicks = clicks, yard_high = yard_high, me = me, made = made, met = met, later = later, shifts_worked = shifts_worked, heights = heights, play = {}}
+	var d := {version = 1, season = SEASON, rules = rules.to_dict(), started = started, last_seen = last_seen, last_touch = last_touch, week_n = week_n, week_end = last_seen, road = road, unseen = unseen, settings = settings, skip = skip, clicks = clicks, yard_high = yard_high, me = me, made = made, met = met, later = later, shifts_worked = shifts_worked, heights = heights, play = {}}
 	for f in features: d.play[f.id()] = f.to_dict()
 	if not sync.is_empty(): d.sync = sync.duplicate()
 	return d
@@ -583,11 +597,7 @@ func load_save() -> bool:
 			for w: Variant in d.road: if w is Dictionary: road.append({n = maxi(0, int(_n(w, "n", 0))), star = clampi(int(_n(w, "star", 1)), 1, 3), cash = maxf(0.0, _n(w, "cash", 0.0)), bags = clampi(int(_n(w, "bags", 0)), 0, Raid.BAGS), at = _n(w, "at", started), first = w.get("first") is bool and w.first, part = clampf(_n(w, "part", 1.0), 0.0, 1.0), drops = w.drops.filter(func(x: Variant) -> bool: return x is Dictionary and x.get("id") is String) if w.get("drops") is Array else []})
 		unseen = int(_n(d, "unseen", -1)); if unseen >= road.size(): unseen = -1
 		if d.get("settings") is Dictionary:
-			for k: String in settings:
-				if d.settings.has(k):
-					var v: Variant = d.settings[k]
-					if settings[k] is bool and v is bool: settings[k] = v
-					elif settings[k] is int and (v is float or v is int): settings[k] = int(v)
+			set_up(d.settings)
 			for q: Array in [["music", "music_vol"], ["sounds", "sound_vol"]]: if d.settings.has(q[0]) and not d.settings.has(q[1]): settings[q[1]] = [0, 55, 100][clampi(int(_n(d.settings, q[0], 2)), 0, 2)]        # before 0.10: off, quiet, full
 		yard_high = clampi(int(_n(d, "yard_high", rules.best if rules.best > 0 or rules.lv[0] > 1 or rules.begun_again() else -1)), -1, Rules.STATIONS - 1)
 		primary_ok = p == path; if Account.owns(path): sync = sync_of(d.get("sync"))
@@ -607,6 +617,14 @@ func load_save() -> bool:
 		if not d.has("later") and "quests" not in met and upgrades() >= OLD_QUESTS: met.append("quests")
 		boosts(); loaded = true; return true
 	return false
+
+
+func set_up(from: Dictionary) -> void:
+	for k: String in settings:
+		if not from.has(k): continue
+		var v: Variant = from[k]
+		if settings[k] is bool and v is bool: settings[k] = v
+		elif settings[k] is int and (v is float or v is int): settings[k] = int(v)
 
 
 static func _n(d: Dictionary, k: String, other: float) -> float:

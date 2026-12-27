@@ -18,7 +18,7 @@ func told() -> String:
 func _ready() -> void:
 	for f in ["user://beginner.json", "user://beginner.json.bak"]: if FileAccess.file_exists(f): DirAccess.remove_absolute(f)
 	seed(3); await get_tree().process_frame; main = load("res://main.tscn").instantiate(); main.slot = -1; main.inside = false; get_parent().add_child(main); get_tree().current_scene = main; await wait(1.0)
-	await click(mid(find("Create"))); await wait(0.7); await click(mid(main.front.littles[2])); await click(mid(main.front.go)); await wait(1.0); await click(mid(find("Skip"))); await wait(2.6); g = main.game; t0 = g.now()
+	await click(mid(find("Create"))); await wait(0.7); await create("Wren"); await wait(1.0); await click(mid(find("Skip"))); await wait(2.6); g = main.game; t0 = g.now()
 	var step := ""; var end := t0 + 10800.0; var last := t0; var longest := 0.0; var silent := 0.0; var raid: Raid = g.feature("raid"); var began := Time.get_ticks_msec()
 	while g.now() < end and Time.get_ticks_msec() - began < 85000 and g.road.is_empty():
 		var id: String = g.goal_now().get("id", "none")
