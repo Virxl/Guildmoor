@@ -53,7 +53,8 @@ func _say(k: String) -> void: panels.wants.emit("sound", k)
 func _notification(what: int) -> void: if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]: held = false
 func _ready() -> void: set_process(true)
 func _process(d: float) -> void:
-	if line and not line.over() and play.visible:
+	if not play.is_visible_in_tree(): return
+	if line and not line.over():
 		d = minf(d, 0.05); var was := line.state; line.step(d, held)
 		if line.state == "bite" and was == "wait": Phone.buzz("hit"); _say("wood"); refresh()
 		elif line.state == "wait" and was == "bite": says = Fishing.ui.missed; refresh()
@@ -88,7 +89,7 @@ func refresh() -> void:
 	_words(); var u := Fishing.ui; bait.text = u.bait % [int(f.bait), f.room()]; next.text = "" if f.full() else u.next % Game.span(ceilf(f.next())); var n := f.level(); level.text = u.level % n; meter.put(f.share())
 	for i in places.size():
 		var yes := f.reached(i); var b := places[i]; b.text = Fishing.waters[i].name if yes else u.opens % int(Fishing.waters[i].level); b.disabled = not yes
-		if b.get_meta("on", null) != [i == f.water, yes]: b.set_meta("on", [i == f.water, yes]); Kit.paint(b, "soft" if i == f.water else "quiet")
+		if b.get_meta("on", []) != [i == f.water, yes]: b.set_meta("on", [i == f.water, yes]); Kit.paint(b, "soft" if i == f.water else "quiet")
 	var s := says; if s == "": s = u.how if f.caught < 6 or line and line.state == "fight" else ""
 	tip.text = s if s != "" else " "; fact.text = u.count % [f.have.size(), Fishing.all.size()]
 func _book(on: bool) -> void:

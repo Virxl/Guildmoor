@@ -64,9 +64,10 @@ func _phone_chrome(head: Control, two: HBoxContainer) -> void:
 
 ## The town event, with the way to its card.
 class Event extends Button:
-	var f: Festival; var pic: LogIcon; var a := Kit.text("", 16, Pal.CREAM, "bold"); var b := Kit.text("", 14, Pal.MUTED)
+	var f: Festival; var pic: LogIcon; var a: Label; var b: Label
 	func _init(of: Festival) -> void:
 		f = of; name = "Event"; Kit.card(self, false); Kit.give(self); custom_minimum_size.y = 56; mouse_default_cursor_shape = CURSOR_POINTING_HAND; if f.on.is_empty(): visible = false; return
+		a = Kit.text("", 16, Pal.CREAM, "bold"); b = Kit.text("", 14, Pal.MUTED)
 		var h := Kit.row(10); h.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 10); h.mouse_filter = MOUSE_FILTER_IGNORE; add_child(h); pic = LogIcon.new("find:fest_" + f.on.id, Vector2(36, 36)); pic.mouse_filter = MOUSE_FILTER_IGNORE; h.add_child(GuildBits.middle(pic)); h.add_child(GuildBits.middle(a)); h.add_child(Kit.push()); h.add_child(GuildBits.middle(b)); put()
 	func put() -> void:
 		if pic == null: return
