@@ -134,7 +134,7 @@ static func _id(d: Dictionary) -> String: var g: Variant = d.play.get("guild") i
 func local(i: int) -> Dictionary: var d := _read(path(i)); return {} if d.is_empty() else {id = _id(d)}.merged(Game.sync_of(d.get("sync")))
 ## What came from the server, with the settings of this device.
 func _write(i: int, r: Dictionary) -> bool:
-	var d: Variant = JSON.parse_string(str(r.get("data", ""))); if not d is Dictionary or not d.get("rules") is Dictionary or GuildState._n(d.get("season"), 1.0) < Game.SEASON: return false
+	var d: Variant = JSON.parse_string(str(r.get("data", ""))); if not d is Dictionary or not Game.usable(d) or GuildState._n(d.get("season"), 1.0) < Game.SEASON: return false
 	if not settings.is_empty(): d.settings = settings
 	d.sync = {rev = int(r.rev), dirty = false, mark = "", sent = ""}; var bak := path(i) + ".bak"; if not _put_file(path(i), JSON.stringify(d, "", true, true)): return false
 	if FileAccess.file_exists(bak): DirAccess.remove_absolute(bak)        # it may be somebody else

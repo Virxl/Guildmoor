@@ -38,4 +38,10 @@ func _init() -> void:
 
 	# a character taken off the list on one PC does not come back on the other
 	g = on("a", 1); g.save(); g.save(); carry("a", "b"); g = on("a", 1); ok(g.remove(), "deleted on the first"); carry("a", "b"); ok(Game.characters(at("b"), content)[1] == null and Game.characters(at("b"), content)[0] != null, "gone on the second, and only that one")
+	# A damaged download must never replace a playable character and its backup.
+	var acc := Account.new(); acc.plain = at("a")
+	g = on("a"); g.save(); g.save()
+	var bad_save := {data = JSON.stringify({season = Game.SEASON, rules = {}}), rev = 3}
+	ok(not acc._write(0, bad_save) and on("a").loaded and FileAccess.file_exists(g.path + ".bak"), "keep both files if a download cannot load")
+	acc.free()
 	OnlineGuild.address = was; wipe(); print("RESULT %d checks, %d failed" % [n, bad]); quit(1 if bad else 0)

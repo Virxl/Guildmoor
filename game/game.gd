@@ -567,8 +567,11 @@ func save() -> bool:
 static func _read_file(p: String) -> Dictionary:
 	if not FileAccess.file_exists(p): return {}
 	var j := JSON.new(); if j.parse(FileAccess.get_file_as_string(p)) != OK or not (j.data is Dictionary): return {}
-	var d: Dictionary = j.data; if not d.get("rules") is Dictionary or not d.rules.get("lv") is Array or d.rules.lv.size() != Rules.STATIONS: return {}
-	return {} if ["bank", "life", "tools"].any(func(k: String) -> bool: return _n(d.rules, k, -1.0) < 0.0) else d
+	return j.data if usable(j.data) else {}
+## A download must pass the same checks before replacing a local save.
+static func usable(d: Dictionary) -> bool:
+	if not d.get("rules") is Dictionary or not d.rules.get("lv") is Array or d.rules.lv.size() != Rules.STATIONS: return false
+	return ["bank", "life", "tools"].all(func(k: String) -> bool: return _n(d.rules, k, -1.0) >= 0.0)
 ## How much in it is damaged although it can be used: every such value would be read as nothing. What is missing is only old.
 static func _harm(d: Dictionary) -> int:
 	var r: Dictionary = d.rules; var out := 0; var whole := func(v: Variant) -> bool: return (v is float or v is int) and is_finite(float(v)) and float(v) >= 0.0 and float(v) == floorf(float(v))
