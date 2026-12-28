@@ -94,6 +94,11 @@ func _harm() -> void:
 		put(P, harmed); put(P + ".bak", harmed); h = again(); ok(h.loaded, "%s: loaded as before when there is nothing better" % q[0]); DirAccess.remove_absolute(P + ".bak"); put(P, harmed); ok(again().loaded, "%s: and without a backup" % q[0])
 	put(P, good); put(P + ".bak", good); ok(again().primary_ok, "a good file is taken itself"); var old: Dictionary = JSON.parse_string(good); for k: String in ["me", "met", "play", "settings", "road"]: old.erase(k)
 	ok(Game._harm(old) == 0, "what an old save lacks is no damage")
+	var odd: Dictionary = JSON.parse_string(good); odd.clicks = -10; odd.shifts_worked = 1e300; odd.last_touch = 1e300; odd.settings.win_fps = 0; odd.settings.fps = -1
+	put(P, JSON.stringify(odd, "", true, true)); var loaded := again()
+	ok(loaded.loaded and loaded.shifts_worked >= 0 and loaded.clicks >= 0, "broken counts cannot take away progress")
+	ok(loaded.last_touch <= loaded.last_seen, "a damaged timestamp cannot stop income")
+	ok(loaded.settings.win_fps in [30, 60, 120] and loaded.settings.fps in [15, 30, 60], "damaged frame limits cannot uncap the game")
 
 
 ## Characters from under the old name come over one by one, also when the first try was cut short.
@@ -163,5 +168,7 @@ func _review() -> void:
 	var was := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT); for i in 5: for c: Node in [MasteryPage.new(), AchievePage.new(), PetsPage.new()]: c.free()
 	ok(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) <= was, "no parts stay behind: %d, %d" % [was, Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)])
 	# a goal that pays gold and training shows all of it
-	g = fresh(); var goals: Goals = g.feature("goals"); var r := GoalsPanel.Row.new(); r.goals = goals; r.big = true; r.g = {done = true}; r.size = Vector2(320, 180); r.pay = "100 gold, +1 Attack, Magic and Defense"; ok(Array(r.paid().split("\n")).all(func(z: String) -> bool: return GoalsPanel.Row.wide(z) <= r.pay_room()), "in two lines that fit: %s, %d" % [r.paid(), r.pay_room()]); r.free()
+	was = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	g = fresh(); var goals: Goals = g.feature("goals"); var r := GoalsPanel.Row.new(); r.setup(goals, goals.track("cash")); r.big = true; r.g = {done = true}; r.size = Vector2(320, 180); r.pay = "100 gold, +1 Attack, Magic and Defense"; ok(Array(r.paid().split("\n")).all(func(z: String) -> bool: return GoalsPanel.Row.wide(z) <= r.pay_room()), "in two lines that fit: %s, %d" % [r.paid(), r.pay_room()]); r.free()
+	ok(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) <= was, "the sample row leaves no controls behind")
 var news := []

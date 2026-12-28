@@ -607,7 +607,7 @@ func load_save() -> bool:
 	for p: String in _files(path):
 		var d := _read_file(p); if d.is_empty(): continue
 		rules.from_dict(d.rules)
-		started = _n(d, "started", now()); last_seen = maxf(0.0, _n(d, "last_seen", now())); last_touch = maxf(0.0, _n(d, "last_touch", last_seen)); skip = clampf(_n(d, "skip", 0.0), 0.0, 1e10); clicks = int(_n(d, "clicks", 0))
+		started = _n(d, "started", now()); last_seen = maxf(0.0, _n(d, "last_seen", now())); last_touch = clampf(_n(d, "last_touch", last_seen), 0.0, last_seen); skip = clampf(_n(d, "skip", 0.0), 0.0, 1e10); clicks = int(clampf(_n(d, "clicks", 0), 0.0, Rules.MAX_COUNT))
 		week_n = maxi(0, int(_n(d, "week_n", 0))); road.clear()
 		if d.get("road") is Array:        # a job from before the raids had stars counts as the first one
 			for w: Variant in d.road: if w is Dictionary: road.append({n = maxi(0, int(_n(w, "n", 0))), star = clampi(int(_n(w, "star", 1)), 1, 3), cash = maxf(0.0, _n(w, "cash", 0.0)), bags = clampi(int(_n(w, "bags", 0)), 0, Raid.BAGS), at = _n(w, "at", started), first = w.get("first") is bool and w.first, part = clampf(_n(w, "part", 1.0), 0.0, 1.0), drops = w.drops.filter(func(x: Variant) -> bool: return x is Dictionary and x.get("id") is String) if w.get("drops") is Array else []})
@@ -617,7 +617,7 @@ func load_save() -> bool:
 			for q: Array in [["music", "music_vol"], ["sounds", "sound_vol"]]: if d.settings.has(q[0]) and not d.settings.has(q[1]): settings[q[1]] = [0, 55, 100][clampi(int(_n(d.settings, q[0], 2)), 0, 2)]        # before 0.10: off, quiet, full
 		yard_high = clampi(int(_n(d, "yard_high", rules.best if rules.best > 0 or rules.lv[0] > 1 or rules.begun_again() else -1)), -1, Rules.STATIONS - 1)
 		primary_ok = p == path; if Account.owns(path): sync = sync_of(d.get("sync"))
-		made = d.get("made") is bool and d.made; met.clear(); shifts_worked = int(_n(d, "shifts_worked", 0)); heights = clampi(int(_n(d, "heights", height_of(rules.life))), 0, HEIGHTS.size())        # before 0.23 nobody counted them
+		made = d.get("made") is bool and d.made; met.clear(); shifts_worked = int(clampf(_n(d, "shifts_worked", 0), 0.0, Rules.MAX_COUNT)); heights = clampi(int(_n(d, "heights", height_of(rules.life))), 0, HEIGHTS.size())        # before 0.23 nobody counted them
 		if d.get("met") is Array: for id: Variant in d.met: if id is String: met.append(id)
 		if _n(d, "crew", 0) >= 3.0 and "grown" not in met: met.append("grown")        # before 0.7 this was how a guild opened
 		later = {}; if d.get("later") is Dictionary: for k: Variant in d.later: later[str(k)] = minf(_n(d.later, str(k), 0.0), last_seen + LATER)
@@ -640,7 +640,10 @@ func set_up(from: Dictionary) -> void:
 		if not from.has(k): continue
 		var v: Variant = from[k]
 		if settings[k] is bool and v is bool: settings[k] = v
-		elif settings[k] is int and (v is float or v is int): settings[k] = int(v)
+		elif settings[k] is int and (v is float or v is int) and is_finite(float(v)):
+			if k == "win_fps" and v not in [30, 60, 120]: continue
+			if k == "fps" and v not in [15, 30, 60]: continue
+			settings[k] = int(v)
 
 
 static func _n(d: Dictionary, k: String, other: float) -> float:
