@@ -43,6 +43,8 @@ var nudge: Nudge
 var banner: Banner
 var shown := []
 var rooks: Rooks
+var rockets: Fireworks             # around the turn of the year, see play/newyear.gd
+var party := false
 var near: Near
 var day: Daylight                 # the light and the weather have their own files
 var weather: Weather
@@ -64,7 +66,7 @@ func setup(_width: float) -> void:
 	back_pic = _canvas(); far = Node2D.new(); slow[0].add_child(far)
 	sky = _shade("vista", Vector2(-600, -1760), Vector2(2700, 2380)); (sky.material as ShaderMaterial).set_shader_parameter("origin", sky.position); far.add_child(sky)
 	town2 = Town.new(); town2.position = Vector2(tower_x + 262, 548); town2.scale = Vector2.ONE * 1.02; add_child(town2); town = Town.new(); town.position = Vector2(tower_x + 214, ground - 4); town.scale = Vector2.ONE * 1.5; add_child(town)
-	rooks = Rooks.new(); add_child(rooks); hill = Hill.new(); add_child(hill); glowlight = Node2D.new(); add_child(glowlight)
+	rooks = Rooks.new(); add_child(rooks); rockets = Fireworks.new(); add_child(rockets); hill = Hill.new(); add_child(hill); glowlight = Node2D.new(); add_child(glowlight)
 	dark_pic = _canvas(); dark = _shade("dark", Vector2.ZERO, Vector2(X1 - X0, 2420)); dark.position = Vector2(X0, -1700); (dark.material as ShaderMaterial).set_shader_parameter("tall", 1.0); slow[1].add_child(dark)
 	yard_back = Node2D.new(); add_child(yard_back); yard_front = Node2D.new(); add_child(yard_front); rows = [yard_front, null, null, null]; crews = [null, null, null, null]; airs = [null, null, null, null]
 	for s in [3, 2, 1]: rows[s] = Node2D.new(); crews[s] = Node2D.new(); airs[s] = Relief.new(); for q: Node2D in [rows[s], crews[s], airs[s]]: yard_back.add_child(q)
@@ -92,6 +94,7 @@ func at_night(lamp: float, stars: float) -> void:
 	if Phone.on and dusk != stars: dusk = stars; _light_square()
 	if sparks: sparks.emitting = stars > 0.3 and not playing; sparks.visible = stars > 0.0; sparks.speed_scale = 1.0 if motion else 0.0
 	bugs.emitting = motion and stars > 0.5 and hill.land < 2 and weather.kind == "" and not playing; bugs.visible = bugs.visible or bugs.emitting; if stars <= 0.0 and bugs.visible: bugs.visible = false
+	rockets.go = party and motion and stars > 0.6 and not playing and weather.kind != "rain"
 	flies.emitting = motion and lamp < 0.2; rooks.fair = lamp < 0.5 and weather.grey <= 0.0
 	for c in glowlight.get_children(): if c.has_meta("lamp"): c.modulate.a = c.get_meta("lamp") * (1.0 + 1.6 * lamp)
 	if is_instance_valid(castle): castle.modulate.a = lamp
@@ -118,7 +121,7 @@ var lens := Rect2(0, 0, 1280, 720)        # what the camera shows of it; the sam
 func fit(seen: Rect2, px: Vector2i) -> void:
 	var still := lens == frame; var new_ := frame != seen; frame = seen; frame_px = px; if still: lens = frame
 	if new_ and Phone.on and show_: show_.turned()        # a phone is turned in the middle of a raid
-	weather.fit(frame); _aim()
+	weather.fit(frame); _aim(); rockets.area = Rect2(frame.position + frame.size * Vector2(0.10, 0.16), Vector2(frame.size.x * 0.80, maxf(60.0, 250.0 - frame.position.y - frame.size.y * 0.16))); rockets.floor_ = 420.0; rockets.big = 0.9
 
 
 ## The camera of a raid. It stays on the land, and never looks under the road.

@@ -12,6 +12,7 @@ const RIGS := {
 	boar = {legs = 4.8, at = [-5.4, 4.6], body = Vector2(0, -7.6), head = Vector2(7.8, -1.0), tail = Vector2(-8.6, -2.2), rest = "lie", wide = 24},
 	wolf = {legs = 8.6, at = [-6.6, 6.0], body = Vector2(0, -11.4), head = Vector2(9.6, -6.0), tail = Vector2(-9.2, -1.8), rest = "lie", wide = 28},
 	dragon = {legs = 5.6, at = [-4.8, 4.4], body = Vector2(0, -8.4), head = Vector2(6.8, -9.8), tail = Vector2(-7.0, 0.6), wing = Vector2(-1.4, -3.4), rest = "lie", wide = 27},
+	otter = {legs = 4.0, at = [-6.2, 5.4], body = Vector2(0, -6.4), head = Vector2(8.4, -3.4), tail = Vector2(-8.6, -0.4), rest = "lie", wide = 28},
 	hen = {legs = 4.2, at = [0.2], body = Vector2(0, -8.2), head = Vector2(5.0, -5.4), tail = Vector2(-5.6, -2.2), wing = Vector2(-0.6, -0.4), rest = "lie", wide = 17},
 	raven = {legs = 3.0, at = [0.4], body = Vector2(0, -6.4), head = Vector2(5.0, -4.4), tail = Vector2(-5.6, 0.4), wing = Vector2(-0.8, -0.8), rest = "stand", fly = 15.0, wide = 17},
 	owl = {legs = 1.8, at = [0.0], body = Vector2(0, -7.4), head = Vector2(0.6, -6.6), wing = Vector2(0, -1.0), rest = "stand", fly = 14.0, wide = 14},
@@ -55,6 +56,12 @@ func setup(k: String, wears := 0) -> Pet:
 func _part(what: String, at: Vector2, on: Node) -> Piece: var s := Piece.new(); s.kind = kind; s.coat = coat; s.part = what; s.position = at; on.add_child(s); return s
 
 
+## All in gold, for one that is fully grown, or its own colours.
+static var _gilt: ShaderMaterial
+static func gilt() -> ShaderMaterial:
+	if _gilt == null: _gilt = ShaderMaterial.new(); _gilt.shader = Shader.new(); _gilt.shader.code = "shader_type canvas_item; void fragment() { vec4 c = COLOR; float l = dot(c.rgb, vec3(0.30, 0.55, 0.15)); vec3 g = mix(vec3(0.42, 0.20, 0.04), vec3(1.0, 0.76, 0.20), smoothstep(0.10, 0.62, l)); g = mix(g, vec3(1.0, 0.96, 0.72), smoothstep(0.62, 1.0, l)); COLOR = vec4(mix(c.rgb, g, smoothstep(0.10, 0.20, l)), c.a); }"
+	return _gilt
+func gild(yes: bool) -> void: for q in find_children("*", "", true, false): if q is Piece: (q as Piece).material = Pet.gilt() if yes else null
 ## Another coat, 0 for none.
 func wear(n: int) -> void: if n != coat: coat = n; for q in find_children("*", "", true, false): if q is Piece: (q as Piece).coat = n; (q as Piece).queue_redraw()
 
@@ -88,6 +95,7 @@ func step(d: float, v: float) -> void:
 		head.position = to; head.rotation = look - lean * 0.92
 func _tail(s: float, breath: float) -> float:
 	match kind:
+		"otter": return 0.08 * sin(t * 2.2) + 0.14 * go * sin(way * 0.5)
 		"dog": return 0.16 * sin(t * (9.0 if low < 0.9 else 4.0)) - 0.25 * s
 		"cat": return 0.14 * sin(t * 1.7) + 0.30 * s
 		"fox": return 0.10 * sin(t * 1.5) + 0.10 * go * sin(way * 0.5) + 0.42 * s
@@ -117,7 +125,7 @@ static func join(m: Node) -> void:
 ## Walks behind you, and stays beside you when you stop. It also tells the town when there is a new pet.
 class Walker extends Node2D:
 	const FAR := 220.0               # further away than this it is simply there
-	var main: Node; var pet: Pet; var side := -1.0; var face := 1.0; var walks := false; var placed := false; var next := 0.0; var seen := 0; var coat := 0; var made := ""
+	var main: Node; var pet: Pet; var side := -1.0; var face := 1.0; var walks := false; var golden := false; var placed := false; var next := 0.0; var seen := 0; var coat := 0; var made := ""
 	func _process(d: float) -> void:
 		var pets: Pets = main.game.feature("pets"); var w: World = main.world; if w.playing: return
 		var saw := Deck.keep(main, seen); if saw != seen:
@@ -126,7 +134,8 @@ class Walker extends Node2D:
 			made = me
 		next -= d; if next <= 0.0 and main.inside: next = 1.0; pets.look()
 		_tell(pets)
-		if pets.with != (pet.kind if pet else ""): _change(pets.with)
+		if pets.with != (pet.kind if pet else ""): _change(pets.with); golden = false
+		if pet and golden != pets.gold.has(pet.kind): golden = not golden; pet.gild(golden)
 		visible = pet != null and not w.people.is_empty() and not (main.game.feature("trips") as Trips).away(pet.kind); if not visible: placed = false; return
 		var you := w.people[0]; if not is_instance_valid(you) or you.is_queued_for_deletion(): return
 		var k := absf(you.scale.y) * 0.92; var goes: bool = w.motion and you.job in [Person.Job.WALK, Person.Job.HAUL, Person.Job.GREET] and absf(you.goal - you.position.x) > 1.5; if goes: side = -signf(you.scale.x)
@@ -159,6 +168,7 @@ class Portrait extends TextureRect:
 	func missing(yes: bool) -> void:
 		if yes and _shape == null: _shape = ShaderMaterial.new(); _shape.shader = Shader.new(); _shape.shader.code = "shader_type canvas_item; uniform vec4 c : source_color; void fragment() { COLOR = vec4(c.rgb, texture(TEXTURE, UV).a); }"; _shape.set_shader_parameter("c", LogIcon.SHADE)
 		material = _shape if yes else null
+	func gild(yes: bool) -> void: material = Pet.gilt() if yes else null
 	func _ready() -> void:
 		var key := kind + str(coat); if Pet._pics.has(key): texture = Pet._pics[key]; return
 		var z := 540; var k := z / 50.0; var v := SubViewport.new(); v.disable_3d = true; v.transparent_bg = true; v.size = Vector2i(z, z); var p := Pet.new().setup(kind, coat); p.shade.visible = false; p.scale = Vector2.ONE * k; p.position = Vector2(z * 0.5, z * 0.8); v.add_child(p); add_child(v); v.render_target_update_mode = SubViewport.UPDATE_ONCE; texture = v.get_texture()
@@ -248,6 +258,17 @@ class Piece extends Art:
 				form(smooth([-1.6, 3.0, -4.4, 6.8, 0.6, 8.0, 3.6, 3.6]), c, 0.0, 0.7); for q: Array in [[1.6, -3.6, 1.4, -8.6, -2.4, -11.4, -4.6, -9.6, -2.0, -8.8, -1.0, -6.6, -1.2, -3.4], [3.8, -3.6, 4.6, -7.8, 2.2, -11.2, 0.6, -10.8, 2.2, -8.0, 2.0, -4.4]]: form(smooth(q), horn, 0.5, 0.6)
 				form(smooth([-2.4, -2.6, -7.2, -3.4, -8.0, -1.4, -5.0, 0.2, -2.0, 0.0]), c.darkened(0.1), 0.5); var v := form(smooth([-3.4, -1.0, -2.0, -4.2, 2.2, -4.8, 5.2, -2.6, 6.8, 1.4, 6.6, 4.4, 4.0, 5.2, 0.6, 3.8, -2.4, 2.2]), c); mark(v, smooth([-6, -6, 1.6, -6, 1.0, -1.0, 0.6, 5.0, -6, 4]), brown)
 				form(smooth([2.6, 4.6, 5.4, 4.8, 4.6, 8.0, 3.0, 9.4, 2.4, 7.0]), c.darkened(0.06), 0.4, 0.55); eyes(Vector2(1.0, -1.1), Vector2(4.4, -1.3)); eyes(Vector2(4.9, 2.6), Vector2(6.1, 2.4), 0.38); stroke([6.4, 3.9, 5.2, 4.1, 4.2, 3.7], INK, 0.45)
+	func _otter() -> void:
+		var c := Color("7d5233"); var pale := Color("e8cfa4"); var dark := Color("553522")
+		match part:
+			"leg": _leg(c, dark, 4.0, 1.5)
+			"tail": form(smooth([1.6, 2.2, -4.0, 2.8, -10.0, 3.0, -14.4, 2.4, -14.6, 1.0, -9.0, -0.4, -3.6, -2.0, 1.8, -2.0]), c, 0.7)
+			"body": _trunk(c, pale, [-9.6, 0.4, -7.4, -3.6, 0, -4.0, 6.8, -4.0, 9.4, -0.6, 7.4, 3.0, 0, 3.4, -7.4, 3.4])
+			"head":
+				for x: float in [-3.6, 2.6]: form(oval(x, -4.4, 1.5, 1.4), dark, 0.4)
+				var v := form(smooth([-5.2, 0.4, -4.0, -3.8, 0.4, -5.2, 4.8, -3.8, 7.4, -0.6, 7.8, 1.8, 5.2, 4.0, 0.4, 4.6, -4.0, 3.6]), c); mark(v, smooth([-6, 2.0, -1.0, 1.6, 2.0, 0.6, 4.6, -0.8, 9, -0.4, 9, 6, -6, 6]), pale)
+				eyes(Vector2(0.6, -1.4), Vector2(4.6, -1.5)); draw_colored_polygon(oval(6.6, -0.2, 1.6, 1.15), INK); stroke([6.6, 1.2, 5.6, 2.2, 4.4, 1.9], INK, 0.5)
+				for y: float in [1.4, 2.6]: stroke([3.0, y, 0.6, y + 0.3, -1.6, y + 1.0], Color("fff4dc"), 0.35)
 	func _fox() -> void:
 		var c := Color("e58136"); var pale := Color("fbf0df"); var dark := Color("45302f")
 		match part:

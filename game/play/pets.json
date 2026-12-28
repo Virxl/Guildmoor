@@ -14,11 +14,12 @@
 		{"id": "raven", "name": "Raven", "from": "chest", "one_in": 5000, "sure": 12000, "gives": "clicks", "base": 5, "step": 1},
 		{"id": "spider", "name": "Small spider", "from": "boss", "boss": "spider", "one_in": 4, "sure": 6, "rare": true, "gives": "gold", "base": 5, "step": 0.5},
 		{"id": "serpent", "name": "Small serpent", "from": "boss", "boss": "serpent", "one_in": 4, "sure": 6, "rare": true, "gives": "gold", "base": 5, "step": 0.5},
-		{"id": "dragon", "name": "Young dragon", "from": "boss", "boss": "dragon", "one_in": 5, "sure": 8, "rare": true, "gives": "gold", "base": 5, "step": 0.5}
+		{"id": "dragon", "name": "Young dragon", "from": "boss", "boss": "dragon", "one_in": 5, "sure": 8, "rare": true, "gives": "gold", "base": 5, "step": 0.5},
+		{"id": "otter", "name": "Otter", "from": "fish", "n": 60, "gives": "gold", "base": 2, "step": 0.2}
 	],
 	"gives": {"gold": "+%s%% gold", "clicks": "Clicks pay %s%% more", "quests": "Quests pay %s%% more"},
 	"how": {
-		"open": "Open %d businesses", "clicks": "Click the chest %s times", "quests": "Do %s quests", "wins": "Win %d raids", "rank": "Prestige for the first time",
+		"open": "Open %d businesses", "clicks": "Click the chest %s times", "quests": "Do %s quests", "wins": "Win %d raids", "fish": "Catch %s fish", "rank": "Prestige for the first time",
 		"quest": "Rare find on quests", "chest": "Rare find in the treasure chest", "boss": "Rare find from the %s"
 	},
 	"latest": {"quest": "Guaranteed by quest %s", "chest": "Guaranteed by click %s", "boss": "Guaranteed by win %s"},
@@ -30,6 +31,6 @@
 	"ui": {
 		"tab": "Pets", "count": "%d of %d pets", "all": "Total pet bonus: %s", "help": "All pets give bonuses. Only the pet with you gains levels over time and from quests.",
 		"level": "Level %d", "full": "Fully grown", "next": "Next level: %s", "next_tip": "Level %d in about %s. Quests speed this up.\nNext bonus: %s", "take": "Take along", "with": "With you", "new": "New", "of": "%s of %s",
-		"toast": "New pet: %s", "toast_many": "You have %d pets", "toast_line": "Open Pets in Goals", "grown": "%s is fully grown", "grown_line": "Take another pet along"
+		"toast": "New pet: %s", "toast_many": "You have %d pets", "toast_line": "Open Pets in Goals", "grown": "%s is fully grown", "grown_line": "It can wear gold now. Look in Pets.", "gold": "Wear gold", "plain": "Take off the gold"
 	}
 }

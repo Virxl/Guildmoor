@@ -3,7 +3,7 @@ extends RefCounted
 ## kind: "active" clicks nearly all the time. "relaxed" clicks for four minutes and then looks in for half a minute every four. clan: whether they ever make a clan, "" at once, "no" never.
 ## Used by dev/first.gd, which prints it, and dev/test_first.gd, which checks it.
 class Clock extends Game:
-	func now() -> float: return 1798416000.0 + skip
+	func now() -> float: return 1829865600.0 + skip
 
 var g: Game; var kind := "active"; var clan := ""; var t := 0
 var opens := []                      # [second, what]

@@ -23,12 +23,12 @@ func _init() -> void:
 
 
 func _words() -> void:
-	var g := fresh(); var p := pets(g); ok(Pets.all.size() == 12, "twelve pets"); var ids := {}
+	var g := fresh(); var p := pets(g); ok(Pets.all.size() == 13, "thirteen pets"); var ids := {}
 	for q: Dictionary in Pets.all:
 		ids[q.id] = true; ok(Pet.RIGS.has(q.id), q.id + " has a drawing"); ok(p.how(q) != "" and not p.how(q).contains("%") and not p.tip(q).contains("%"), "%s says how to get it: %s | %s" % [q.id, p.how(q), p.tip(q).replace("\n", " ")]); ok(Pets.goal(q) > 0 and p.count(q) <= 1, q.id + " starts at nothing"); if Pets.find(q): ok(int(q.sure) > int(q.one_in) and p.latest(q) != "", q.id + " is certain in the end")
 		var a := Pet.new().setup(q.id); for i in 200: a.step(0.05, 14.0 if i % 90 < 40 else 0.0)
 		ok(a.scale.is_finite() and a.torso.position.is_finite() and a.position.is_finite(), q.id + " moves"); a.free()
-	ok(ids.size() == 12, "no name twice"); ok(p.how(Pets.pet("dragon")) == "Rare find from the Red Dragon" and p.bosses(Pets.pet("dragon")).size() == 2, "the dragon comes from the dragons"); ok(p.how(Pets.pet("hen")) == "Open 12 businesses", "in plain words")
+	ok(ids.size() == 13, "no name twice"); ok(p.how(Pets.pet("dragon")) == "Rare find from the Red Dragon" and p.bosses(Pets.pet("dragon")).size() == 2, "the dragon comes from the dragons"); ok(p.how(Pets.pet("hen")) == "Open 12 businesses", "in plain words")
 
 
 func _comes() -> void:
@@ -64,8 +64,8 @@ func _grows() -> void:
 	p.take("cat"); p.take("owl"); ok(p.with == "cat", "only one you have comes along"); var had: float = p.have.dog; pass_(g, 86400.0); ok(p.have.dog == had and p.have.cat > 1439.0, "a day away counts in full"); p.news.clear(); pass_(g, 86400.0 * 7); ok(p.level("cat") == 10 and p.have.cat == Pets.most() and p.share("cat") == 1.0 and p.news.size() == 1 and p.news[0][0] == "Cat is fully grown", "until it is grown: %s" % [p.news]); p.news.clear(); pass_(g, 86400.0); ok(p.news.is_empty() and p.have.cat == Pets.most(), "which is said once")
 	# a new level counts from the next look on, so that the time away pays the same however it is sliced
 	p.take("dog"); p.have.dog = 0.0; p._add_up(); g.boosts(); had = p.rate_factor(0); g.skip += 86400.0; g.advance(g.now()); ok(p.level("dog") > 3 and p.rate_factor(0) == had, "nothing changes in the middle of the time away"); p.look(); ok(p.rate_factor(0) > had, "but after it")
-	var g2 := fresh(); begin(g2); g2.yard_high = 7; pass_(g2, 2.0); var p2 := pets(g2); p2.have.dog = 0.0; for i in 3600: g2.skip += 1.0; g2.advance(g2.now())
-	ok(absf(p2.have.dog - 60.0) < 0.3, "however the time is sliced: %s" % p2.have.dog)
+	var g2 := fresh(); begin(g2); g2.yard_high = 7; pass_(g2, 2.0); var p2 := pets(g2); p2.have.dog = 0.0; var from := g2.now(); for i in 3600: g2.skip += 1.0; g2.advance(g2.now())
+	ok(absf(p2.have.dog - (g2.now() - from) / 60.0) < 0.3, "however the time is sliced: %s" % p2.have.dog)
 
 
 func _measure() -> void:

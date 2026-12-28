@@ -1,0 +1,5 @@
+{
+	"about": "The turn of the year. winter: the town lies in snow from the first date to the second. show: fireworks at night. gift: once a year, for whoever has won a raid. Dates are month * 100 + day, in UTC. hours: of income in the gift.",
+	"winter": [1220, 106], "show": [1230, 106], "gift": [1231, 106], "hours": 3,
+	"ui": {"title": "Happy New Year!", "line": "The town put together a present for you.", "gold": "+%s", "bait": "A full box of bait", "take": "Take it"}
+}

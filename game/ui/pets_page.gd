@@ -79,6 +79,7 @@ func refresh() -> void:
 	pets.fresh.clear()
 
 
+func gild(id_: String) -> void: pets.gild(id_); panels.wants.emit("sound", "bonus"); panels.wants.emit("save", null); refresh()
 func take(id_: String) -> void: pets.take(id_); panels.wants.emit("sound", "tick"); panels.wants.emit("save", null); refresh()
 
 
@@ -86,7 +87,7 @@ class Card extends Control:
 	const SIDE := 12.0
 	var page: PetsPage; var p := {}; var was := []; var says := ""; var level := ""; var new_ := false; var has := false; var on := false; var gone := false; var lines: PackedStringArray = []; var pic: Pet.Portrait; var meter := PageBits.Meter.new(8.0); var button := Kit.button(Pets.ui.take, "soft", 14); var tap: Button
 	func _about() -> void:
-		var free: bool = has and not on and not gone; PageBits.about(page.panels, p.name, [level, says if has else page.pets.how(p), _get_tooltip(Vector2.ZERO)], Pets.ui.take if free else "", func() -> void: page.take(p.id))
+		var free: bool = has and not on and not gone; var full_ := page.pets.grown(p.id) and not free; PageBits.about(page.panels, p.name, [level, says if has else page.pets.how(p), _get_tooltip(Vector2.ZERO)], Pets.ui.take if free else (Pets.ui.plain if page.pets.gold.has(p.id) else Pets.ui.gold) if full_ else "", (page.gild if full_ else page.take).bind(p.id))
 	func setup(of: PetsPage, pet: Dictionary, tall: float) -> void:
 		page = of; p = pet; mouse_filter = MOUSE_FILTER_PASS; pic = Pet.Portrait.new(p.id, Vector2(100, tall - SIDE * 2.0)); add_child(pic); add_child(meter); meter.motion = page.pets.game.settings.motion; add_child(button); button.pressed.connect(func() -> void: page.take(p.id))
 		if Phone.tall_: tap = Button.new(); tap.name = "More"; Hud._bare(tap); tap.focus_mode = FOCUS_NONE; tap.pressed.connect(_about); add_child(tap)
@@ -106,8 +107,9 @@ class Card extends Control:
 		out.append(now_); return out
 	func show_() -> void:
 		var f := page.pets; var n := f.level(p.id); var c := mini(f.count(p), Pets.goal(p)); if f.fresh.has(p.id): new_ = true
-		meter.put(f.share(p.id) if n > 0 else c / float(Pets.goal(p)), was.is_empty()); var x := [n, f.with == p.id, new_, c if n == 0 else 0, page.trips.away(p.id)]; if x == was: return
+		meter.put(f.share(p.id) if n > 0 else c / float(Pets.goal(p)), was.is_empty()); var x := [n, f.with == p.id, new_, c if n == 0 else 0, page.trips.away(p.id), f.gold.has(p.id)]; if x == was: return
 		has = n > 0; on = x[1]; gone = x[4]; was = x; pic.missing(not has); button.visible = has and not on and not gone; meter.tint(Pal.GOOD if n >= Pets.top() else Pal.GOLD if has else Pal.FAINT); meter.modulate.a = 1.0 if has else 0.8
+		if has: pic.gild(f.gold.has(p.id))
 		if has: level = Pets.ui.level % n; says = f.says(p)
 		else: level = ""; says = f.latest(p) if Pets.find(p) else Pets.ui.of % [Goals.count(c), Goals.count(Pets.goal(p))]
 		_fit()

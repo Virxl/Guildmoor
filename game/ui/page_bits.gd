@@ -158,6 +158,7 @@ static func glyph(on: CanvasItem, kind: String, m: Vector2, k: float, c: Color) 
 		on.draw_set_transform(m, 0.0, Vector2(k, k))
 	match kind:
 		"open": shop.call(Vector2.ZERO, 1.0)
+		"fish": on.draw_colored_polygon(p.call([-7, 0, -14, -8, -12, 0, -14, 8]), c2); on.draw_colored_polygon(p.call([-9, 0, -4, -6, 3, -7.4, 10, -4.6, 14, 0, 10, 4.6, 3, 7.4, -4, 6]), c); on.draw_circle(Vector2(8.4, -1.4), 1.6, d, true, -1, true)
 		"level": for i in 3: on.draw_polyline(p.call([-10, 10.5 - i * 8, 0, 1.5 - i * 8, 10, 10.5 - i * 8]), c if i == 2 else c.darkened(0.18 * (2 - i)), 3.8, true)
 		"upgrades": on.draw_line(Vector2(-10, 12), Vector2(3, -3), c2, 4.4, true); on.draw_colored_polygon(p.call([-7, -6, 1, -13.5, 6.5, -12, 13, -4.5, 9.5, -1, 5.5, -3.5, 0.5, 2]), c)
 		"jobs":        # a scroll with a seal

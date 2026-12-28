@@ -37,7 +37,7 @@
 		{"id": "EQUIPMENT_TIER_5", "name": "All tier 5 equipment", "says": "Craft every piece of tier 5 equipment.", "count": "tier5", "need": 0, "sign": "e:shield", "short": "5"},
 		{"id": "EQUIPMENT_TIER_8", "name": "All tier 8 equipment", "says": "Craft every piece of tier 8 equipment.", "count": "tier8", "need": 0, "sign": "e:shield", "short": "8"},
 		{"id": "PETS_1", "name": "First pet", "says": "Get a pet.", "count": "pets", "need": 1, "sign": "paw", "short": "1"},
-		{"id": "PETS_12", "name": "Every pet", "says": "Get all 12 pets.", "count": "pets", "need": 12, "sign": "paw", "short": "12"},
+		{"id": "PETS_12", "name": "Every pet", "says": "Get all 13 pets.", "count": "pets", "need": 13, "sign": "paw", "short": "13"},
 		{"id": "COLLECTION_HALF", "name": "Half the collection log", "says": "Complete half of the collection log.", "count": "log", "need": 50, "percent": true, "sign": "stars", "short": "50%"},
 		{"id": "COLLECTION_FULL", "name": "Full collection log", "says": "Complete the collection log.", "count": "log", "need": 100, "percent": true, "sign": "stars", "short": "100%"}
 	]

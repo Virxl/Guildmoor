@@ -12,7 +12,7 @@
 		{"id": "camp", "name": "Goblin camp", "lair": 0, "mat": "leather", "share": 1.2, "good": ["dog", "hen", "boar"]},
 		{"id": "cave", "name": "Old cave", "lair": 1, "mat": "iron", "share": 1.1, "opens": {"open": 10}, "good": ["cat", "goat", "spider"]},
 		{"id": "village", "name": "Burned village", "lair": 5, "mat": "steel", "share": 1.0, "opens": {"boss": 2}, "good": ["dog", "fox", "wolf"]},
-		{"id": "river", "name": "River valley", "lair": 2, "mat": "gem", "share": 0.6, "opens": {"boss": 3}, "good": ["cat", "raven", "serpent"]},
+		{"id": "river", "name": "River valley", "lair": 2, "mat": "gem", "share": 0.6, "opens": {"boss": 3}, "good": ["otter", "raven", "serpent"]},
 		{"id": "gorge", "name": "Mountain pass", "lair": 3, "mat": "silver", "share": 1.0, "opens": {"open": 14}, "good": ["goat", "owl", "wolf"]},
 		{"id": "cavern", "name": "Crystal cavern", "lair": 7, "mat": "mithril", "share": 1.0, "opens": {"open": 16}, "good": ["owl", "spider", "dragon"]}
 	],

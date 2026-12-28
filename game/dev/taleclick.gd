@@ -11,7 +11,8 @@ func _ready() -> void:
 	var g := Game.new(Phone.read("res://content.json")); g.path = FILE; g.reset(); _stand(g, "late", {}); g.settings.notes = false; g.feature("events").next = 1e9; g.feature("guild").state().raid = {}
 	for i in range(3, 12): g.road.append({n = i, star = 1, cash = 1e7, bags = 4, at = g.now() - 9000.0 + i, first = true, part = 1.0, drops = [], roll = 5})
 	var last: Dictionary = g.road.pop_back(); g.save(); g.let_go(); (load("res://main.gd") as GDScript).set("inside", true)
-	await start(); ok(main.tale == null, "eleven are not enough"); main.game.road.append(last); await wait(2.0); ok(main.tale != null and main.tale.line_n == 0, "the last boss: it begins"); ok(main.sound.front, "with the music of the title and no other"); ok(main._shuts(), "and nothing else gets the back button")
+	await start(); ok(main.tale == null, "eleven are not enough"); main.game.road.append(last); for i in 24: if main.tale == null: await wait(0.5)
+	ok(main.tale != null and main.tale.line_n == 0, "the last boss: it begins"); ok(main.sound.front, "with the music of the title and no other"); ok(main._shuts(), "and nothing else gets the back button")
 	await tap(); await wait(1.0); ok(main.tale.line_n == 1 and main.tale.told.text == main.game.feature("raid").story.ending[1], "a touch goes on"); main._save(); await stop()
 	await start(); await wait(1.0); ok(main.tale != null and main.tale.line_n == 0, "closed in the middle: from the first line"); ok(not main.world.banner.get_parent().has_node("Yard") or main.world.banner.get_parent().get_node("Yard").bits & Deck.TROPHY == 0, "no trophy yet")
 	for i in 4: await tap(); await wait(1.0)

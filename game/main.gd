@@ -97,6 +97,7 @@ static var depths_page: GDScript        # kept, so the first visit to The Depths
 var plaque: StationCard.Plaque
 var tracker: GoalsTracker                 # the nearest goal, beside the quests
 var fest: FestivalSign                    # the town event, see play/festival.gd
+var fish: FishSpot                # and the way to the water, once there is a fishing dock
 var visits: Visits                        # what comes by on the road
 var goal_shown := ""
 var done_until := 0.0                    # a step was just met: let it be seen
@@ -186,7 +187,7 @@ var flown := ""
 
 ## The title, over the hideout on a clear evening.
 func _front() -> void:
-	hud.visible = false; var n := game.week_n if game.made else 0; var w := game.week_info(n); world.set_week(w, n, 1.0, 10); vista.show_lit(true, w, n, 10); vista.set_road(maxi(game.road.size(), 7) if game.made else 9)
+	hud.visible = false; world.snowed = NewYear.within("winter", Time.get_unix_time_from_system()); var n := game.week_n if game.made else 0; var w := game.week_info(n); world.set_week(w, n, 1.0, 10); vista.show_lit(true, w, n, 10); vista.set_road(maxi(game.road.size(), 7) if game.made else 9)
 	if game.made: _people(); world.set_yard(_owned(), true, game.rules.lv)
 	else: world.set_yard(9, true); world.set_people([])
 	front = Start.new(); add_child(front); front.size = size; front.setup(game, Game.characters(base, game.content)); front.chosen.connect(_chosen); front.darkness.connect(func() -> void: vista.go_dark(); sound.title(false); sound.rest += 60.0; sound.say("dark")); front.open(Start.first); Start.first = "title"; _apply(); sound.title(true); if Updater.one: var up := UpdateCard.new(); front.add_child(up); up.setup(front)
@@ -468,7 +469,7 @@ func _build_window() -> void:
 		if Phone.on: (game.feature("goals") as Goals).hints = false
 		else: game.put_off("guild")
 		_goals()); act.add_child(plaque); shifts = Hud.Job.new(); shifts.pressed.connect(func() -> void: _do("shifts", null)); act.add_child(shifts); tracker = GoalsTracker.new(); tracker.setup(self)
-	fest = FestivalSign.new(); fest.setup(self)
+	fest = FestivalSign.new(); fest.setup(self); fish = FishSpot.new(); fish.setup(self)
 	side = Panels.new(); side.slim = true; hud.add_child(side); side.setup(game); side.wants.connect(_do); dim = ColorRect.new(); dim.color = Color(0.022, 0.008, 0.009, 0.55); dim.visible = false; dim.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _close_page()); hud.add_child(dim)
 	panels = Panels.new(); hud.add_child(panels); panels.setup(game); panels.wants.connect(_do); opener = "yard"; closer = Hud.Close.new(); closer.visible = false; closer.pressed.connect(_close_page); hud.add_child(closer)
 	dock = Dock.new(); dock.visible = false; hud.add_child(dock); dock.setup(game.settings.motion); dock.chosen.connect(_toggle); icons = dock.items.duplicate()
@@ -709,6 +710,7 @@ func _place_act() -> void:
 	if Phone.on:        # the quests and the goals stand left and right of the chest, and its sign with the next upgrade over it
 		var low := f.end.y - 63.0; var chest := 58.0 * Vista.CHEST_BIG * pic_w / seen.size.x; var side_ := minf(168.0, (f.size.x - 16.0 - chest) / 2.0); shifts.custom_minimum_size.x = maxf(152.0, side_); GoalsTracker.WIDE = maxf(136.0, side_)
 		shifts.size.x = shifts.custom_minimum_size.x; shifts.position = Vector2(x, low); tracker.position = Vector2(f.end.x - 8.0 - GoalsTracker.WIDE, low)
+	if fish: fish.position = Vector2(f.end.x - 8.0 - fish.size.x, f.end.y - 63.0 - (64.0 if tracker.visible else 0.0))
 	if visits.offer.visible: clan.visible = false        # the offer takes its place until it is answered
 	if clan.visible: clan.position = Vector2(x, y).round(); y += clan.size.y + 8.0; if Phone.on and head.position.x < clan.position.x + clan.size.x + 8.0: head.position.y = maxf(head.position.y, y)        # with large text there is little sky
 	if Phone.on: _over_chest(f, box)
@@ -838,6 +840,7 @@ func _process(d: float) -> void:
 			_clock(raid); icons.raid.mark = raid.mark("raid") and opener != "raid"; icons.raid.queue_redraw(); icons.yard.mark = game.can_prestige() and opener != "yard"; icons.yard.queue_redraw(); for i_: String in ["company", "gear"]: icons[i_].mark = opener != i_ and game.features.any(func(f: Feature) -> bool: return f.mark(i_)); icons[i_].queue_redraw()
 		_hints()
 		if fest: fest.tick()
+		if fish: fish.tick()
 		if tracker: later = 2
 		else:
 			for i_: String in ["raid", "company", "gear", "goals"]: icons[i_].visible = _has(i_)
@@ -848,13 +851,15 @@ func _process(d: float) -> void:
 		if watching.is_empty(): _week()
 		if big: _unlock(); _goals(); _point(); _height()
 		if watching.is_empty() and game.unseen >= 0: _returned({})
-		_ending()
+		_ending(); _present()
 	if saved > 20.0: saved = 0; _save()
 	_place(); _region(); _hover()
 	if big: _place_act(); _fit_page(); _hold(d); _hold_space(d); visits.tick()
 
 
-func _week() -> void: var raid: Raid = game.feature("raid"); var n := raid.target(); world.set_week(game.week_info(n), n, raid.share(), 0)
+func _week() -> void:
+	var t := game.now(); world.snowed = NewYear.within("winter", t); if big: vista.party = NewYear.within("show", t)
+	var raid: Raid = game.feature("raid"); var n := raid.target(); world.set_week(game.week_info(n), n, raid.share(), 0)
 
 
 ## How things stand on each page, on its icon.
@@ -1306,6 +1311,10 @@ func _ending() -> void:
 	tale = Start.new(); add_child(tale); tale.z_index = 20; tale.size = size; tale.setup(game, []); tale.tells = raid.story.ending; tale.who = {name = game.me.name}; tale.open("ending"); sound.title(true); await tale.chosen
 	raid.ended = true; _save(); sound.title(false); var t := create_tween(); t.tween_property(tale, "modulate:a", 0.0, 0.6); await t.finished; tale.queue_free(); tale = null
 	if game.unseen < 0 and not pending.is_empty(): var rep := pending; pending = {}; _returned(rep)
+
+## Once a year there is a present. It waits until nothing else is going on.
+func _present() -> void:
+	if (game.feature("newyear") as NewYear).ready() and big and inside and not front and not away_ and not _shuts() and not is_instance_valid(milestone) and not _low(get_window()): panels.open("newyear")
 
 var crown: PrestigePage.Moment
 func _crown(give: Dictionary) -> void:

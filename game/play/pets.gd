@@ -15,6 +15,7 @@ var news: Array = []                 # what the town should tell you: [title, li
 var ask := false                     # the note about it has been clicked: show the page of the pets
 var serial := 0                      # goes up when there is a new pet, another one with you, or a new level
 var rng := RandomNumberGenerator.new()
+var gold := {}                       # pets that wear gold. Only a fully grown one can
 var _clicks := -1                    # up to where your clicks have been looked at
 var _due := false                    # there is a new bonus, which counts from the next look on
 var _credit := false                 # this save knew nothing of pets: what it has earned comes all at once
@@ -23,12 +24,13 @@ var _sum := {}
 
 func _init() -> void: rng.randomize()
 func id() -> String: return "pets"
-func reset() -> void: have.clear(); fresh.clear(); news.clear(); with = ""; ask = false; serial += 1; _clicks = -1; _due = false; _credit = false; _add_up()
-func to_dict() -> Dictionary: return {have = have, fresh = fresh.keys(), with = with}
+func reset() -> void: have.clear(); fresh.clear(); news.clear(); gold.clear(); with = ""; ask = false; serial += 1; _clicks = -1; _due = false; _credit = false; _add_up()
+func to_dict() -> Dictionary: return {have = have, fresh = fresh.keys(), with = with, gold = gold.keys()}
 func from_dict(d: Dictionary) -> void:
 	reset(); _credit = not d.get("have") is Dictionary
 	if not _credit: for p: Dictionary in all: if d.have.has(p.id): have[p.id] = clampf(Game._n(d.have, p.id, 0.0), 0.0, most())
 	if d.get("fresh") is Array: for k: Variant in d.fresh: if k is String and have.has(k): fresh[k] = true
+	if d.get("gold") is Array: for k: Variant in d.gold: if k is String and grown(k): gold[k] = true
 	if d.get("with") is String and have.has(d.with): with = d.with
 	elif not have.is_empty(): with = have.keys()[0]
 	_add_up()
@@ -52,6 +54,13 @@ func level(id_: String) -> int:
 	if not have.has(id_): return 0
 	var n := 1; while n < top() and have[id_] >= marks()[n]: n += 1
 	return n
+func grown(id_: String) -> bool: return have.has(id_) and level(id_) >= top()
+## Gold on, or off again.
+func gild(id_: String) -> void:
+	if not grown(id_): return
+	if gold.has(id_): gold.erase(id_)
+	else: gold[id_] = true
+	serial += 1
 ## How far it is to the next level, from 0 to 1.
 func share(id_: String) -> float:
 	var n := level(id_); if n == 0: return 0.0
@@ -94,6 +103,7 @@ func count(p: Dictionary) -> int:
 		"clicks", "chest": return game.clicks
 		"quests", "quest": return game.shifts_worked
 		"wins": return game.road.size()
+		"fish": return (game.feature("fishing") as Fishing).caught
 		"rank": return game.rules.rank + game.rules.renewals
 		"boss": return game.road.filter(func(e: Dictionary) -> bool: return _fits(p, int(e.n))).size()
 	return 0
@@ -154,7 +164,7 @@ func sum() -> String:
 func how(p: Dictionary) -> String:
 	match p.from:
 		"open", "wins": return data.how[p.from] % int(p.n)
-		"clicks", "quests": return data.how[p.from] % Goals.count(int(p.n))
+		"clicks", "quests", "fish": return data.how[p.from] % Goals.count(int(p.n))
 		"boss": return data.how.boss % bosses(p)[0]
 	return data.how[p.from]
 ## The count at which a find comes for certain.

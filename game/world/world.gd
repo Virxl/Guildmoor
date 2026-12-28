@@ -152,8 +152,9 @@ func _crowded(p: Person) -> bool:
 	return false
 
 
+var snowed := false                  # over the holidays it is winter everywhere
 func set_week(w: Dictionary, n: int, progress: float, stage: int) -> void:
-	var land: int = maxi(0, ["plains", "desert", "mountains"].find(w.land))
+	var land: int = maxi(0, ["plains", "desert", "mountains"].find(w.land)) if not snowed else 2
 	_scenery(land, n)
 	tower.show_state(w.silhouette, progress, stage, false, n)
 

@@ -39,7 +39,7 @@ func _init() -> void:
 	for slot: String in most: ok(Wardrobe.of_slot(slot).size() == most[slot], "%s: all %d" % [slot, most[slot]])
 	for k: String in TownPass.data.looks: ok(ids.has(k), "the pass gives a look that exists: " + k)
 	for p: Dictionary in Store.products(): ok(p.id in ["banners", "pass_1"] or not Wardrobe.of_product(p.id).is_empty(), "something is in %s" % p.id)
-	ok(Sewn.MOST == most.cloak and Pet.RIGS.size() == 12, "13 trims, 12 pets"); ok(Coat.MOST == most.pet and Deck.ALL == (1 << int(most.town)) - 1 and Deck.CHEST.size() == int(most.chest) + 1 and Sewn.FRAMES == most.frame and Wardrobe.PAINTS.size() == int(most.name) + 1, "as many drawings as looks")
+	ok(Sewn.MOST == most.cloak and Pet.RIGS.size() == 13, "13 trims, 13 pets"); ok(Coat.MOST == most.pet and Deck.ALL == (1 << int(most.town)) - 1 and Deck.CHEST.size() == int(most.chest) + 1 and Sewn.FRAMES == most.frame and Wardrobe.PAINTS.size() == int(most.name) + 1, "as many drawings as looks")
 	for q: Array in [["town_fountain", Deck.FOUNTAIN], ["town_skylanterns", Deck.SKY], ["town_market", Deck.MARKET], ["town_statue", Deck.STATUE]]: ok(1 << (int(Wardrobe.look(q[0]).n) - 1) == q[1] and Deck.ALONE & int(q[1]) > 0, "%s is the bit world/deck.gd has" % q[0])
 	for i in Wardrobe.PAINTS.size(): for j in i: ok(Wardrobe.PAINTS[i] != Wardrobe.PAINTS[j], "each name colour is its own")
 	# nothing owned
