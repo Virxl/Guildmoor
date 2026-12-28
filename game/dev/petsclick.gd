@@ -14,6 +14,9 @@ func fits(tag: String) -> void:
 		ok(c.has or 54.0 + 19.0 * (c.lines.size() - 1) < c.meter.position.y - 4.0, "%s: and leave room for the bar: %s" % [tag, c.p.id]); ok(not c.has or words(c.level, 14) + 8.0 + (words(Pets.ui.full, 14) if f().level(c.p.id) >= Pets.top() else 0.0) <= w, tag + ": and the level")
 	ok((p.sum.size.x if Phone.tall_ else p.many.size.x + p.sum.size.x) <= p.size.x and p.sum.get_global_rect().end.x <= main.panels.get_global_rect().end.x, tag + ": the line on top fits")
 func _ready() -> void:
+	if Phone.on:
+		var walk := preload("res://dev/buttonclick.gd").new()
+		walk.section = "pets"; add_child(walk); return
 	for e in ["", ".bak"]: if FileAccess.file_exists("user://petsclick.json" + e): DirAccess.remove_absolute("user://petsclick.json" + e)
 	await get_tree().process_frame; (load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); get_parent().add_child(main); get_tree().current_scene = main; await wait(0.3); var g: Game = main.game; g.reset(); await wait(0.5); await awake(); g.made = true; g.me.name = "Wren"; var r := g.rules
 	ok(walker() != null and not walker().visible, "nobody follows you at first"); g.met.append("grown"); (g.feature("guild") as Guild).create("Iron Wolves", 1, 1); for k in 5: r.lv[k] = 5; 

@@ -84,12 +84,12 @@ func _raid(narrow: bool) -> void:
 	ok(raid.last.how == "spot" and raid.hits() == held - 1, "weak spot")
 	for i in 9:
 		if not raid.ready(): break
-		await press(v.buttons.attack); await _settle(v)
+		await wait(0.25); await press(v.buttons.attack); await _settle(v)
 	ok(raid.knocked_out() and raid.hits() > 0 and v.buttons.attack.disabled, "rest with attacks left")
 	await wait(0.5); await _picture("rest"); await _fits(v); ok(v.person.doing == "kneel", "down until recovered")
 	raid.passed(730, false); p.refresh(); ok(raid.ready() and not v.buttons.attack.disabled, "back at 30%")
 	raid.passed(2400, false); m.hits = 10; m.hits_at = gl.now(); p.refresh()
-	var turn := raid.fighter().turn; await press(v.toggle); await wait(0.32 if narrow else 0.15); await press(v.toggle); await _settle(v)
+	var turn := raid.fighter().turn; await press(v.toggle); await wait(0.32); await press(v.toggle); await _settle(v)
 	ok(not v.auto and raid.fighter().turn > turn, "Auto acts and stops when pressed again")
 	turn = raid.fighter().turn
 	await press(v.buttons.attack); p.open("raid"); await frames(4)

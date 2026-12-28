@@ -21,8 +21,9 @@ func _ready() -> void:
 	if "many" not in a and main.big: await snap(tag + "_quiet", 1.0); pass
 	if "many" not in a and when != "early": g.shifts_worked += 2; g.clicks += 260
 	await snap(tag + "_lit"); main._toggle("goals"); await snap(tag + "_panel"); var p: GoalsPanel = main.panels.find_children("*", "GoalsPanel", true, false)[0]
-	if p.rows[0].button.visible: p.rows[0].button.pressed.emit(); for i in 5: await snap("%s_one%d" % [tag, i], 0.05)
-	if p.all.visible: await wait(1.6); p.all.pressed.emit(); for i in 5: await snap("%s_all%d" % [tag, i], 0.05)
+	if not Phone.on and p.rows[0].button.visible: p.rows[0].button.pressed.emit(); for i in 5: await snap("%s_one%d" % [tag, i], 0.05)
+	var take: Button = p.rewards.all if Phone.on else p.all
+	if take.visible: await wait(1.6); take.pressed.emit(); for i in 5: await snap("%s_all%d" % [tag, i], 0.05)
 	p.bar.scroll_vertical = 9999; await snap(tag + "_panel_end", 1.6)
-	if main.big: g.clicks += 5000; g.shifts_worked += 30; main._go("yard"); await wait(0.6); main.tracker._press(); for i in 4: await snap("%s_take%d" % [tag, i], 0.05)
+	if main.big and not Phone.on: g.clicks += 5000; g.shifts_worked += 30; main._go("yard"); await wait(0.6); main.tracker._press(); for i in 4: await snap("%s_take%d" % [tag, i], 0.05)
 	print("DONE"); get_tree().quit()

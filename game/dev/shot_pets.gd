@@ -34,6 +34,6 @@ func _game(a: PackedStringArray) -> void:
 			you.set_job(Person.Job.REST); you.wait = 30.0; you.goal = you.position.x; await wait(3.8); im = get_viewport().get_texture().get_image(); m = main._to_ui(you.position) * main.K; im.get_region(Rect2i(int(m.x) - 150, int(m.y) - 110, 300, 150)).save_png("res://shots/p_rest_%s.png" % k)
 		await snap("town" + tag)
 	if "page" in a:
-		GoalsPanel.tab = 2; main._go("goals"); await snap("page_one" + tag, 1.0); for k: String in ["dog", "cat", "hen", "fox", "spider"]: pets.have[k] = {dog = 1400.0, cat = 200.0, hen = 0.0, fox = 10700.0, spider = 4000.0}[k]
-		pets.fresh = {spider = true}; pets._add_up(); pets.serial += 1; main._go("yard"); main._go("goals"); await snap("page_some" + tag, 1.0); for p: Dictionary in Pets.all: pets.have[p.id] = Pets.most()
+		GoalsPanel.tab = 0 if Phone.on else 2; main._go("pets" if Phone.on else "goals"); await snap("page_one" + tag, 1.0); for k: String in ["dog", "cat", "hen", "fox", "spider"]: pets.have[k] = {dog = 1400.0, cat = 200.0, hen = 0.0, fox = 10700.0, spider = 4000.0}[k]
+		pets.fresh = {spider = true}; pets._add_up(); pets.serial += 1; main._go("yard"); main._go("pets" if Phone.on else "goals"); await snap("page_some" + tag, 1.0); for p: Dictionary in Pets.all: pets.have[p.id] = Pets.most()
 		pets._add_up(); pets.serial += 1; await snap("page_all" + tag, 1.0)

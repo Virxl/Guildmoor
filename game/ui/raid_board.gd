@@ -68,7 +68,7 @@ func _preview() -> void:
 	var guild := func() -> void: panels.wants.emit("page", "company")
 	if not unlocked: _button(u.to_guild, "soft", guild)
 	elif waited > 0:
-		wait_ = _button("", "wait", Callable()); _button(u.tasks, "soft", guild)
+		wait_ = _button("", "wait", Callable()); _button(u.tasks, "soft", func() -> void: panels.wants.emit("page", "tasks" if Phone.on else "company"))
 	elif g.may_start(raid.guild().link.me, raid.guild().now()):
 		_button(u.start, "go" if not raid.lost() else "wait", func() -> void: panels.wants.emit("raid_start", n); panels.refresh()).disabled = raid.lost()
 	else:
@@ -104,7 +104,7 @@ func _show() -> void:
 	if Phone.on and hero.small: hero.add_child(row); row.position = Vector2(roundf(hero.custom_minimum_size.x * 0.415), hero.custom_minimum_size.y - 54.0)        # beside the words: below them is no room
 	else: hero.words.add_child(Kit.gap(0, 4 if not hero.small else 0)); hero.words.add_child(row)
 	if not open: var go := Kit.button(u.to_guild, "soft", 16); go.custom_minimum_size = Vector2(180, high - 8); go.pressed.connect(func() -> void: panels.wants.emit("page", "company")); row.add_child(go)
-	elif raid.next_start() > 0.0: wait_ = Kit.button("", "wait", 17); wait_.disabled = true; wait_.custom_minimum_size = Vector2(250, high); row.add_child(wait_); var go := Kit.button(u.tasks, "soft", 16); go.custom_minimum_size = Vector2(150, high); go.pressed.connect(func() -> void: panels.wants.emit("page", "company")); row.add_child(go)
+	elif raid.next_start() > 0.0: wait_ = Kit.button("", "wait", 17); wait_.disabled = true; wait_.custom_minimum_size = Vector2(250, high); row.add_child(wait_); var go := Kit.button(u.tasks, "soft", 16); go.custom_minimum_size = Vector2(150, high); go.pressed.connect(func() -> void: panels.wants.emit("page", "tasks" if Phone.on else "company")); row.add_child(go)
 	elif g.may_start(raid.guild().link.me, raid.guild().now()): var go := Kit.button(u.start, "go" if not raid.lost() else "wait", 20 if not hero.small else 17); go.disabled = raid.lost(); go.custom_minimum_size = Vector2(250, high); go.pressed.connect(func() -> void: panels.wants.emit("raid_start", n); panels.refresh()); row.add_child(go)
 	else: row.add_child(_who(g))
 	var at := -1; for i in raid.game.road.size(): if int(raid.game.road[i].n) % GuildState.bosses() == n: at = i

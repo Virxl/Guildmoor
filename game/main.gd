@@ -581,7 +581,7 @@ func _depth_hint() -> bool:
 	return not toasts.pending.has("depths") and toasts.next_unlock == 0.0
 
 func _next(action: String, line: String) -> void:
-	next_action = action
+	next_action = action; plaque.wait(false)
 	plaque.visible = not (action == "rebuild" and Phone.tall_ and stop > 0)        # the card for it is the first of the upgrades
 	plaque.put("Next   " + line, "", 0.0, false)
 
@@ -640,7 +640,7 @@ func _show_page() -> void:
 	if over_:
 		panels.due = opener; if not panels.visible or panels.kind != opener or panels.fixed != z: panels.fixed = z; panels.open(opener)
 	else: panels.close()
-	panels.shop = side.shop if not over_ else null; panels.size = z; panels.position = (Vector2(_dock(), TOP) + (room - z) / 2).round(); dim.visible = over_; closer.visible = over_ and (not Phone.tall_ or opener in ["settings", "pets", "stats", "mastery"]); closer.position = panels.position + Vector2(z.x - 21.0, -17.0); if Phone.on: closer.position = Vector2(W - Phone.edge.z - 46.0, (TOP - 38.0) / 2) if not Phone.tall_ else Vector2(W - 49.0, Phone.edge.y + 9.0); closer.move_to_front()
+	panels.shop = side.shop if not over_ else null; panels.size = z; panels.position = (Vector2(_dock(), TOP) + (room - z) / 2).round(); dim.visible = over_; closer.visible = over_ and (not Phone.tall_ or opener in ["settings", "pets", "stats", "mastery"]); closer.position = panels.position + Vector2(z.x - 21.0, -17.0); if Phone.on: closer.position = Vector2(W - Phone.edge.z - 49.0, (TOP - closer.size.y) / 2) if not Phone.tall_ else Vector2(W - 52.0, Phone.edge.y + 6.0); closer.move_to_front()
 	if Phone.tall_: top.settings.visible = not closer.visible
 	else: top.settings.visible = true
 	if top.shut != (over_ and Phone.on and not Phone.tall_): top.shut = not top.shut; top._fit()
@@ -837,7 +837,13 @@ func _place() -> void:
 func _process(d: float) -> void:
 	Store.shop().poll()
 	if big and view and not asleep and pic.visible: _paint()
-	game.greeting = panels != null and over().kind == "away"; if toasts: toasts.hold = game.greeting
+	game.greeting = panels != null and over().kind == "away"
+	if toasts:
+		toasts.hold = game.greeting
+		if not toasts.pending.is_empty():
+			if not game.settings.notes: toasts.pending.clear()
+			if game.shifts_worked > 0: toasts.visited("quests")
+			if opener == "pets" and PetsPage.part == 1: toasts.visited("trips")
 	if front: slow += d; if slow > 0.25: slow = 0.0; _doze()
 	if front or (big and not inside) or away_: return
 	if absf(game.now() - game.last_seen) > 60.0: _returned(game.advance(game.now()))        # the PC slept, or its clock was changed. Not a visit: nobody touched anything

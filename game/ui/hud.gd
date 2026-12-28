@@ -48,7 +48,7 @@ class Tap extends Button:
 
 ## The X on the corner of a page.
 class Close extends Button:
-	func _init() -> void: Hud._bare(self); focus_mode = FOCUS_NONE; size = Vector2(38, 38); tooltip_text = Hud.words.close
+	func _init() -> void: Hud._bare(self); focus_mode = FOCUS_NONE; size = Vector2.ONE * Phone.tall(38.0); tooltip_text = Hud.words.close
 	func _draw() -> void:
 		var m := size / 2; draw_circle(m, 18.0, Color("473c3f") if is_hovered() else Color("211c1d"), true, -1, true); draw_arc(m, 17.0, 0, TAU, 44, Pal.GOLD, 1.6, true); for x: float in [-1.0, 1.0]: draw_line(m + Vector2(-5.5 * x, -5.5), m + Vector2(5.5 * x, 5.5), Pal.CREAM, 2.6, true)
 
@@ -118,9 +118,10 @@ class Bar extends Control:
 		cash.add_theme_font_size_override("font_size", 28 if upright else 36); rate.add_theme_font_size_override("font_size", 14 if upright else 18); was = ""
 		purse.get_child(0).visible = not upright        # upright the number is enough: the coins are in the chest below
 	func _fit() -> void:
-		if upright: var y := Phone.edge.y; who.position = Vector2(8, y + 4); badge.position = Vector2(60, y + 6); badge.visible = false; purse.position = Vector2(70.0, y + 1); purse.size = Vector2(0, 54); settings.size = Vector2(44, 44); settings.position = Vector2(size.x - 54.0, y + 2); var x := size.x - 56.0; for q in quick: if q.visible: x -= 54.0; q.position = Vector2(x, y + 3)
+		if upright: settings.scale = Vector2(1.2, 1.2); var y := Phone.edge.y; who.position = Vector2(8, y + 4); badge.position = Vector2(60, y + 6); badge.visible = false; purse.position = Vector2(70.0, y + 1); purse.size = Vector2(0, 54); settings.size = Vector2(44, 44); settings.position = Vector2(size.x - 54.0, y + 2); var x := size.x - 56.0; for q in quick: if q.visible: x -= 54.0; q.position = Vector2(x, y + 3)
 		if upright: return
-		settings.size = settings.custom_minimum_size; settings.position = Vector2(size.x - 60.0, 9); if Phone.on: settings.position = Vector2(size.x - Phone.edge.z - (106.0 if shut else 54.0), 5); who.position = Vector2(Phone.edge.x + 8.0, 0 if Phone.on else 4); badge.position.y = 2 if Phone.on else 6
+		settings.size = settings.custom_minimum_size; settings.position = Vector2(size.x - 60.0, 9)
+		if Phone.on: settings.scale = Vector2.ONE; settings.size = Vector2(44, 44); settings.position = Vector2(size.x - Phone.edge.z - (106.0 if shut else 54.0), 2); who.position = Vector2(Phone.edge.x + 8.0, 0 if Phone.on else 4); badge.position.y = 2 if Phone.on else 6
 		purse.position = Vector2(who.position.x + who.size.x + (58.0 if badge.visible else 16.0), 2 if Phone.on else 6); purse.size = Vector2(0, 44); badge.position.x = who.position.x + who.size.x + 6.0
 	## Where the free part of the bar begins: right of the gold, and always the same while the numbers run.
 	func end() -> float: return purse.position.x + maxf(350.0, purse.size.x) + 18.0

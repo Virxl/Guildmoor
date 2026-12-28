@@ -104,12 +104,15 @@ static func give(b: BaseButton, much := 0.965) -> void:
 	b.button_up.connect(release.bind(b))
 
 static func press(b: BaseButton) -> void:
-	if not motion: return
+	if not motion:
+		if not b.has_meta("tap_tint"): b.set_meta("tap_tint", b.modulate); b.modulate = b.modulate.darkened(0.25)
+		return
 	if b.has_meta("release"): (b.get_meta("release") as Tween).kill(); b.remove_meta("release")
 	b.offset_transform_visual_only = true; b.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 	b.offset_transform_enabled = true; b.offset_transform_scale = Vector2.ONE * float(b.get_meta("press_scale", 0.965))
 
 static func release(b: BaseButton) -> void:
+	if b.has_meta("tap_tint"): b.modulate = b.get_meta("tap_tint"); b.remove_meta("tap_tint")
 	if not b.offset_transform_enabled: return
 	if not motion or not b.is_inside_tree(): b.offset_transform_scale = Vector2.ONE; b.offset_transform_enabled = false; return
 	var t := flow(b); b.set_meta("release", t)

@@ -16,6 +16,10 @@ var from := Vector2.ZERO             # where the finger came down
 var off := Vector2.ZERO              # and how far from there the button is that it means
 var on: Control                      # what is under it
 var held := 0.0
+var last_tap := -1000
+var tap_frame := -1
+var last_at := OUT
+const DOUBLE := 230
 var bar: ScrollBar                   # of the list that is being dragged
 var pos := 0.0
 var axis := 1                        # 0: the list goes sideways
@@ -32,7 +36,7 @@ var up := 0.0                        # how far everything is pushed up for the k
 static func begin(m: Control) -> void:
 	if not Phone.on: return
 	if not is_instance_valid(one): one = Fingers.new(); one.name = "Fingers"; m.get_tree().root.add_child.call_deferred(one)        # beside the game, after it: so it hears of every touch first
-	one.main = m; one._stop(); one.state = ""; one.off = Vector2.ZERO
+	one.main = m; one._stop(); one.last_tap = -1000; one.tap_frame = -1; one.state = ""; one.off = Vector2.ZERO
 
 
 # ---- what is under a finger
@@ -91,7 +95,12 @@ func _input(e: InputEvent) -> void:
 	if not is_instance_valid(main) or not main.is_inside_tree(): return
 	if own: return
 	if e is InputEventScreenTouch: _touch(e); main.last_input = Time.get_ticks_msec(); get_viewport().set_input_as_handled(); return
-	if e is InputEventScreenDrag: get_viewport().set_input_as_handled(); return
+	if e is InputEventScreenDrag:
+		if others.has(e.index) and e.position.distance_to(others[e.index][1]) > SLOP:
+			var b: Variant = others[e.index][0]
+			if is_instance_valid(b) and b is BaseButton: Kit.release(b)
+			others.erase(e.index)
+		get_viewport().set_input_as_handled(); return
 	main.last_input = Time.get_ticks_msec()
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed: _down(e)
@@ -111,10 +120,17 @@ func _down(e: InputEventMouseButton) -> void:
 	from = e.position; off = Vector2.ZERO; held = 0.0; on = null; _untip(); var ran: bool = absf(speed) > 60.0 and is_instance_valid(bar) and (bar.get_parent() as Control).get_global_rect().has_point(from); _stop(); state = "down"; last = Time.get_ticks_msec()
 	if ran: state = "gone"; _keep(); return        # a finger on a list that is still running only stops it
 	var q := meant(from); on = q[0]; off = q[1] - from
+	# The previous tap may have replaced a button with a different one in the same place.
+	# The chest accepts rapid taps. Buttons that repeat while held still do so.
+	# A slow page may take longer than the double-tap interval to build while both events wait in one frame.
+	var quick := tap_frame == Engine.get_process_frames() or ((mouse >= 0 or e.device == InputEvent.DEVICE_ID_EMULATION) and last - last_tap < DOUBLE)
+	if quick and from.distance_to(last_at) < SLOP:
+		state = "gone"; _keep(); return
+	if on is BaseButton and not on is Hud.Tap and not on.disabled: Kit.give(on)
 	var f := get_viewport().gui_get_focus_owner(); if f is LineEdit and f != on: f.release_focus()        # the keyboard goes
 	if on == null and _town() and not _chest(from): state = "town"; _keep(); return
 	bar = list(on) if not on is Slider and not on is LineEdit else null
-	if on is ScrollBar: _keep(); return
+	if on is ScrollBar or (on is BaseButton and on.disabled): _keep(); return
 	_aim(e, from + off)
 
 
@@ -141,6 +157,10 @@ func _move(e: InputEventMouseMotion) -> void:
 
 func _up(e: InputEventMouseButton) -> void:
 	var was := state; state = ""; _untip()
+	if was == "down" and is_instance_valid(on) and on is BaseButton and on.disabled:
+		_keep(); _cool.call_deferred(); return
+	if was == "down" and is_instance_valid(on) and on is BaseButton and not on is Hud.Tap:
+		last_tap = Time.get_ticks_msec(); tap_frame = Engine.get_process_frames(); last_at = from
 	match was:
 		"town": _keep(); if e.position.distance_to(from) <= SLOP and _town(): main.game.touch(); main._click_window(from)
 		"drag": _put(e, OUT); if Time.get_ticks_msec() - last > 80: speed = 0.0        # it stood still before it left
@@ -183,11 +203,14 @@ func _touch(e: InputEventScreenTouch) -> void:
 			if not main.watching.is_empty(): main._grab(e.position)
 			elif _chest(e.position): main._gather(e.position)
 		elif b is Hud.Tap: main._gather(e.position)
-		elif b is BaseButton and not b.disabled: Kit.press(b)
+		elif b is BaseButton and not b.disabled:
+			if Time.get_ticks_msec() - last_tap < DOUBLE and e.position.distance_to(last_at) < SLOP: others.erase(e.index)
+			else: Kit.press(b)
 	elif others.has(e.index):
 		var q: Array = others[e.index]; others.erase(e.index); var b: Variant = q[0]
 		if is_instance_valid(b) and b is BaseButton and not b is Hud.Tap: Kit.release(b)
-		if is_instance_valid(b) and b is BaseButton and not b is Hud.Tap and taps(b) and not (b as BaseButton).toggle_mode and e.position.distance_to(q[1]) <= SLOP and _is(meant(e.position)[0], b): (b as BaseButton).pressed.emit()
+		if is_instance_valid(b) and b is BaseButton and not b is Hud.Tap and taps(b) and not (b as BaseButton).toggle_mode and e.position.distance_to(q[1]) <= SLOP and _is(meant(e.position)[0], b):
+			last_tap = Time.get_ticks_msec(); tap_frame = Engine.get_process_frames(); last_at = q[1]; (b as BaseButton).pressed.emit()
 
 
 ## Another app in front: the phone does not always say that the fingers have left.
