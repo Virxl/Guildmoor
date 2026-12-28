@@ -67,6 +67,7 @@ func open(k: String, arg: Variant = null) -> void:
 		"credits": _credits()
 		"rebuild": var p := PrestigePage.new(); body.add_child(p); p.setup(game, self)
 		"away": AwayPage.build(game, self, arg)
+		"admin": _head(Hud.words.admin.name, Hud.words.admin.line); var p := AdminPage.new(); body.add_child(p); p.setup(self)
 		"lit": _lit(arg)
 		"sheet": _head(str(arg.title), str(arg.sub)); (arg.make as Callable).call(body, self)
 	for f in game.features: f.panel(k, body, self)
@@ -261,6 +262,7 @@ func _phone_settings(w: Dictionary) -> void:
 		var signed := Account.one.user != ""
 		if signed: links.add_child(Kit.text(o.setting_in % Account.one.shown, 15, Pal.MUTED))
 		links.add_child(_do_it(o.setting if signed else o.login, "account", null))
+		if Account.one.admin and Account.one.linked: _link(links, Hud.words.admin.name, open.bind("admin"))
 	var h := Kit.row(10); links.add_child(h)
 	var change := _do_it("Change character", "leave", null); change.size_flags_horizontal = SIZE_EXPAND_FILL; h.add_child(change)
 	_link(h, Wardrobe.word("title"), open.bind("look"))

@@ -108,6 +108,15 @@ A guild gets 1 point for a finished task and 3 for a won raid. The week ends on 
 Only add these lines when the file is there: without it systemd does not start the service. The log then says "The shop is on". To switch the shop off, remove the two lines and restart. For a key somewhere else there is `STORE_KEY=/path/to/key.json`.
 If the key has been seen by anybody, delete it in the Google Cloud console and make a new one.
 
+## Gifts, and the Admin page in the game
+
+The owner of the game can give shop items to an account, without Google: in the game under Settings, Admin, or here with `give`.
+- `admin.sh admin <login name>` gives an account that page. Only this order can do it: there is no message for it, and the server looks at every request again. `unadmin` takes it away, `admins` lists them. Whoever knows the password of such an account can give things away, so it needs a good one.
+- `admin.sh give <login name> <product>` and `take`. The products are the ids in `play/store.json`.
+- A gift stands in `purchases.json` with `gift`, belongs to one account and goes with it to every device. It needs the shop to be on, and a game from 1.4 on: older ones do not ask for it. The 30 days of a banner set count for gifts too.
+- `admin.log` says who gave what to whom.
+- Messages: `acc admin {do = "find", text}` and `{do = "give", name, product, on}`, answered with `list`. A game hears `acc gifts {gifts, admin}` when something changes, and the same two with its login.
+
 ## What it cannot do
 
 - Damage and donations are limited by the guild's rules (attacks per day, one supply at a time), but the server cannot see whether somebody really had the gold. Somebody who changes their game can help their own guild more than they should. They cannot change another guild.

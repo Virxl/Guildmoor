@@ -61,7 +61,7 @@ func hear(c: ClanServer.Conn, m: Dictionary, t: float) -> void:
 		out = call("do_" + op, c, m, t) if _may(t) else "busy"
 	elif c.user == "": s._drop(c, "unknown"); return
 	elif COST.has(op) and c.room < COST[op]: s._drop(c, "too_fast"); return
-	elif op in ["open", "get", "put", "left", "add", "drop", "logout", "others", "password", "unmake"]: out = call("do_" + op, c, m, t)
+	elif op in ["open", "get", "put", "left", "add", "drop", "logout", "others", "password", "unmake", "admin"]: out = call("do_" + op, c, m, t)
 	c.room -= COST.get(op, 0.0); if out == null: return        # the answer comes later
 	s._say(c, ({t = "acc", op = op, ok = true}.merged(out, true) if out is Dictionary else {t = "acc", op = op, ok = false, why = out, slot = m.get("slot", -1)}).merged(q))
 func _may(t: float) -> bool: room = minf(PER_SECOND, room + maxf(0.0, t - filled) * PER_SECOND) - 1.0; filled = t; return room >= 0.0 or _back()
@@ -87,7 +87,7 @@ func _pass_ok(u: String, p: String) -> bool: var a: Dictionary = all.get(u, {});
 func _enter(c: ClanServer.Conn, u: String, t: float) -> Dictionary:
 	var token := Crypto.new().generate_random_bytes(32).hex_encode(); var a: Dictionary = all[u]; a.devices[_hash(token)] = t; a.seen = t
 	while a.devices.size() > DEVICES: var old: String = a.devices.keys().reduce(func(x: String, y: String) -> String: return x if a.devices[x] <= a.devices[y] else y); a.devices.erase(old); _out(u, old)
-	c.user = u; c.token = _hash(token); return {name = a.name, token = token, chars = _list(u)}
+	c.user = u; c.token = _hash(token); return {name = a.name, token = token, chars = _list(u)}.merged(_has(u))
 func do_signup(c: ClanServer.Conn, m: Dictionary, t: float) -> Variant:
 	var n := _text(m, "name"); var u := n.to_lower(); var p := _text(m, "word"); if Login.name_wrong(n) != "": return Login.name_wrong(n)
 	if not _sealed_ok(p): return "unknown"
@@ -103,7 +103,7 @@ func do_login(c: ClanServer.Conn, m: Dictionary, t: float) -> Variant:
 func do_token(c: ClanServer.Conn, m: Dictionary, t: float) -> Variant:
 	var u := _text(m, "name").to_lower(); var h := _hash(_text(m, "token")); if not all.has(u) or not all[u].devices.has(h): return "out"
 	if t - float(all[u].devices[h]) > KEEPS: all[u].devices.erase(h); dirty = true; return "out"
-	c.user = u; c.token = h; all[u].devices[h] = t; all[u].seen = t; dirty = true; return {name = all[u].name, chars = _list(u)}
+	c.user = u; c.token = h; all[u].devices[h] = t; all[u].seen = t; dirty = true; return {name = all[u].name, chars = _list(u)}.merged(_has(u))
 func do_recover(c: ClanServer.Conn, m: Dictionary, t: float) -> Variant:
 	var u := _text(m, "name").to_lower(); var p := _text(m, "word"); if Login.name_wrong(u) != "" or not _sealed_ok(p): return "wrong_code"
 	var no := _check(u, func() -> bool: return _same(_hash(Login.plain(_text(m, "code"))), all.get(u, {}).get("spare", "0".repeat(64))), t); if no != "": return "wrong_code" if no == "wrong" else no
@@ -157,6 +157,33 @@ func _out(u: String, h: String) -> void:
 func may(id: String, key: String) -> String:
 	var u: String = s.players[id].account; if not all.has(u) or not all[u].devices.has(_hash(key)): return "key"
 	return "elsewhere" if holds.has(id) and holds[id].token != _hash(key) else ""
+
+
+# ---- the owner of the game, and what they give away
+
+## An account becomes an admin through server/admin.sh on the server itself. No message can do that.
+func boss(u: String) -> bool: return is_same(all.get(u, {}).get("admin"), true)
+func _has(u: String) -> Dictionary: return {gifts = s.store.theirs(u, true) if s.store != null else []}.merged({admin = true} if boss(u) else {})
+## do: "find" (text: part of an account or character name; nothing: whoever was here last) or "give" (name, product, on).
+func do_admin(c: ClanServer.Conn, m: Dictionary, t: float) -> Variant:
+	if not boss(c.user): return "unknown"
+	c.room -= 1.0; if _text(m, "do") == "find": return {list = _people(_text(m, "text").strip_edges().to_lower().left(40))}
+	if _text(m, "do") != "give": return "unknown"
+	var u := _text(m, "name").to_lower(); var no := give(u, _text(m, "product"), is_same(m.get("on"), true), all[c.user].name, t); return no if no != "" else {list = [_person(u)]}
+## "" or why not. Whoever is there has it at once.
+func give(u: String, product: String, yes: bool, by: String, t: float) -> String:
+	if not all.has(u): return "no_account"
+	if s.store == null: return "shop_off"
+	if not s.store.gift(u, product, yes, t): return "unknown" if product not in s.store.ids else "busy"
+	s.admin.note(s, "%s %s %s %s" % [by, "gave" if yes else "took back", product, all[u].name]); tell(u); return ""
+func tell(u: String) -> void:
+	for c: ClanServer.Conn in s.conns: if c.user == u: s._say(c, {t = "acc", op = "gifts", ok = true}.merged(_has(u)))
+	if s.store != null: for id: String in all[u].chars: s.store.greet(id)
+func _names(u: String) -> Array: return all[u].chars.filter(func(x: String) -> bool: return x != "").map(func(x: String) -> String: return str(s.players.get(x, {}).get("name", "")))
+func _person(u: String) -> Dictionary: return {name = all[u].name, chars = _names(u), seen = all[u].seen, gifts = s.store.theirs(u, true) if s.store != null else [], bought = s.store.theirs(u, false) if s.store != null else []}
+func _people(x: String) -> Array:
+	var l := all.keys().filter(func(u: String) -> bool: return x == "" or u.contains(x) or _names(u).any(func(n: String) -> bool: return n.to_lower().contains(x)))
+	l.sort_custom(func(a: String, b: String) -> bool: return all[a].seen > all[b].seen); return l.slice(0, 20).map(_person)
 
 
 # ---- the characters

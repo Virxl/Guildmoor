@@ -13,6 +13,9 @@ admin.sh ban <player>              cannot use online guilds any more
 admin.sh unban <player>
 admin.sh rename <player> <name>    gives a player another name, which stays (without a name: their own again)
 admin.sh rename-guild <guild> <name>
+admin.sh admins                    who has the Admin page in the game
+admin.sh admin <account>           gives an account that page (unadmin <account> takes it away)
+admin.sh give <account> <product>  a shop item as a gift (take <account> <product> takes it back)
 admin.sh status                    how many are there, and how many reports are open
 <player> is a name, an id, or r12 for the one report 12 is about. Names with spaces go in quotes: "Red Fox".
 H

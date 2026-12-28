@@ -4,6 +4,7 @@ class_name Account extends Node
 ## game.sync says what the copy here goes back to: rev, whether you have done something since (dirty), and the marks of the last save and the last one that was sent.
 
 signal changed                             # logged in or out, connected or not, or other characters on this device
+signal gifted                              # something from the shop has been given to this account: it stands in news until the player has read it
 signal called(what: String, with: Dictionary)        # for the game that is running: "hand" and "taken" (another device), "newer" (load again), "choose" (played on two devices), "gone", "old_game", "out"
 
 const FREE: Array[String] = ["signup", "login", "token", "recover"]
@@ -14,6 +15,7 @@ const LATE := 20.0
 static var one: Account
 static var settings := {}                  # of this device: they do not travel
 
+var gifts: Array = []; var news: Array = []; var admin := false  # what the account has as a gift, also without a connection, and whether it is one that gives them
 var plain := ""; var user := ""; var shown := ""; var token := ""        # plain: where the characters without an account are. shown: the name as you wrote it
 var ws: WebSocketPeer; var linked := false; var chars: Array = [null, null, null]; var answers := {}; var asked := {}; var number := 0; var asking := 0; var wait := 0.0; var tries := 0; var born := 0.0; var heard := 0.0; var pinged := 0.0; var asked_in := false; var ended := ""
 var game: Game; var slot := -1; var suspended := false; var holding := false; var opening := false; var fetching := false
@@ -23,7 +25,7 @@ var sent: Array = []; var put_at := -1e9; var sent_at := 0.0; var refused := 0  
 static func begin(n: Node, path: String) -> void:
 	if one or OnlineGuild.address == "": return
 	one = Account.new(); one.name = "Account"; one.plain = path; var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(one._file())) if FileAccess.file_exists(one._file()) else null
-	if d is Dictionary and Login.name_wrong(str(d.get("name", ""))) == "" and str(d.get("token", "")).length() == 64: one.shown = d.name; one.user = one.shown.to_lower(); one.token = d.token; DirAccess.make_dir_recursive_absolute(one.home().get_base_dir())
+	if d is Dictionary and Login.name_wrong(str(d.get("name", ""))) == "" and str(d.get("token", "")).length() == 64: one.shown = d.name; one.user = one.shown.to_lower(); one.token = d.token; one.gifts = _words(d.get("gifts")); DirAccess.make_dir_recursive_absolute(one.home().get_base_dir())
 	n.get_tree().root.add_child.call_deferred(one)
 func _stem() -> String: var f := plain.get_file().trim_suffix(".json"); return plain.get_base_dir().path_join("account" if f == "save" else f + "_account")
 func _file() -> String: return _stem() + ".json"
@@ -78,10 +80,11 @@ func _hear(d: Dictionary) -> void:
 	var ok: bool = d.get("ok") == true
 	match str(d.get("op", "")):
 		"token":
-			if ok: linked = true; tries = 0; _know(d); changed.emit(); _linked()
+			if ok: linked = true; tries = 0; _know(d); _has(d, true); changed.emit(); _linked()
 			elif d.get("why") == "out": _forget()
 			else: _lost()
 		"out": _forget()
+		"gifts": _has(d, true); changed.emit()
 		"hand": if holding: called.emit("hand", {})
 		"taken": holding = false; sent.clear(); if game: called.emit("taken", {})
 		"put": _put_done(d, ok)
@@ -89,6 +92,13 @@ func _hear(d: Dictionary) -> void:
 		_:        # only what was asked last: an answer that comes too late belongs to another question, and maybe to another character. A server before 0.18 says no number
 			var w: Dictionary = asked.get(d.op, {}); if not w.is_empty() and int(GuildState._n(d.get("q"), w.q)) == w.q and (not d.has("slot") or int(GuildState._n(d.slot, -1.0)) == int(GuildState._n(w.slot, -1.0))): answers[d.op] = d
 func _know(d: Dictionary) -> void: if d.get("chars") is Array: chars = d.chars.slice(0, 3).map(func(c: Variant) -> Variant: return {id = str(c.get("id", "")), rev = int(GuildState._n(c.get("rev")))} if c is Dictionary else null); chars.resize(3)
+static func _words(v: Variant) -> Array: return v.filter(func(x: Variant) -> bool: return x is String) if v is Array else []
+## A server from before 1.4 says nothing about gifts.
+func _has(d: Dictionary, say := false) -> void:
+	admin = is_same(d.get("admin"), true); if not d.get("gifts") is Array: return
+	var had := gifts; gifts = _words(d.gifts); if gifts == had: return
+	_keep(); Store.shop()._change(); if say: news.append_array(gifts.filter(func(p: String) -> bool: return p not in had)); gifted.emit()
+func _keep() -> bool: return _put_file(_file(), JSON.stringify({name = shown, token = token, gifts = gifts}))
 func _linked() -> void:
 	if game: _again()
 	else: fetch()
@@ -100,8 +110,8 @@ func _linked() -> void:
 func enter(op: String, name_: String, pass_: String, code := "") -> Dictionary:
 	name_ = name_.strip_edges(); var th := Thread.new(); th.start(Login.sealed.bind(name_, pass_)); while th.is_alive(): await get_tree().process_frame
 	tries = 0; var r := await ask(op, {name = name_, word = th.wait_to_finish(), code = code}); if not r.ok: return r
-	shown = str(r.name); user = shown.to_lower(); token = str(r.token); linked = true; tries = 0; _know(r); DirAccess.make_dir_recursive_absolute(home().get_base_dir())
-	if not _put_file(_file(), JSON.stringify({name = shown, token = token})): r.why = "disk"        # it works until the game is closed
+	shown = str(r.name); user = shown.to_lower(); token = str(r.token); linked = true; tries = 0; _know(r); gifts = []; _has(r); DirAccess.make_dir_recursive_absolute(home().get_base_dir())
+	if not _keep(): r.why = "disk"        # it works until the game is closed
 	changed.emit(); return r
 func new_pass(old: String, pass_: String) -> Dictionary:
 	var th := Thread.new(); th.start(func() -> Array: return [Login.sealed(user, old), Login.sealed(user, pass_)]); while th.is_alive(): await get_tree().process_frame
@@ -118,7 +128,8 @@ func _forget(all := false) -> void:
 	if user == "": return
 	for i in 3: var l := local(i); if not l.is_empty() and (all or not l.dirty and l.rev > 0): _clear(i)
 	if FileAccess.file_exists(_file()): DirAccess.remove_absolute(_file())
-	user = ""; shown = ""; token = ""; linked = false; holding = false; sent.clear(); chars = [null, null, null]; if ws: ws.close(); ws = null
+	user = ""; shown = ""; token = ""; linked = false; holding = false; sent.clear(); chars = [null, null, null]; admin = false; if ws: ws.close(); ws = null
+	news.clear(); if not gifts.is_empty(): gifts = []; Store.shop()._change()
 	changed.emit(); if game: called.emit("out", {})
 
 

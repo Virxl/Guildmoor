@@ -68,8 +68,10 @@ func sell_with(s: Seller) -> void:
 
 # ---- for the pages
 
-func open() -> bool: _load(); return not _own.is_empty() or (seller != null and not _price.is_empty())
-func owns(product_: String) -> bool: _load(); return _own.has(product_)
+## What the account that is logged in has as a gift, see server/accounts.gd.
+static func gifts() -> Array: return Account.one.gifts if Account.one else []
+func open() -> bool: _load(); return not _own.is_empty() or not gifts().is_empty() or (seller != null and not _price.is_empty())
+func owns(product_: String) -> bool: _load(); return _own.has(product_) or product_ in gifts()
 ## "" if it is not for sale here, or nobody knows the price yet.
 func price(product_: String) -> String: return str(_price.get(product_, "")) if seller and product(product_).get("on") == true else ""
 func state(product_: String) -> String: return "owned" if owns(product_) else "pending" if _wait.has(product_) else "buy" if price(product_) != "" else "none"
@@ -158,6 +160,7 @@ func to_hand(player: String) -> Array:
 	return out
 func heard(d: Dictionary, player: String) -> void:
 	if d.get("again") is float or d.get("again") is int: if _again.get(player) != float(d.again): _again[player] = float(d.again); _change()
+	if is_same(d.get("gift"), true): return        # nothing this device has bought
 	for b: Dictionary in _bought:
 		if b.product != str(d.get("product", "")): continue
 		if is_same(d.get("thanked"), true): b.thanked = true

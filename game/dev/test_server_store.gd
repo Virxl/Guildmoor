@@ -22,7 +22,7 @@ func go() -> void:
 	await process_frame; dir = ProjectSettings.globalize_path("user://sstore_%d" % Time.get_ticks_usec()); DirAccess.make_dir_recursive_absolute(dir); var k := Crypto.new().generate_rsa(2048); key_at = dir + "/key.json"
 	var f := FileAccess.open(key_at, FileAccess.WRITE); f.store_string(JSON.stringify({type = "service_account", client_email = "test@example.invalid", private_key_id = "k1", private_key = k.save_to_string()})); f.close(); g = GOOGLE.new(); g.start(k)
 	without(); OS.set_environment("STORE_KEY", key_at); boot()
-	for f_: Callable in [first, waiting, false_ones, whose, account, refunds, outage, thankless, limits, clan, banners, disk, catalogue, whole_way]: t0 = Time.get_ticks_msec(); await f_.call(); print("DONE ", f_.get_method(), " ", Time.get_ticks_msec() - t0, " ms")
+	for f_: Callable in [first, waiting, false_ones, whose, account, refunds, outage, thankless, limits, clan, banners, disk, gifts, catalogue, whole_way]: t0 = Time.get_ticks_msec(); await f_.call(); print("DONE ", f_.get_method(), " ", Time.get_ticks_msec() - t0, " ms")
 	ok(g.bad.is_empty(), "no strange requests: %s" % [g.bad]); g.tcp.stop(); s.tcp.stop(); wipe(dir); print("RESULT %d checks, %d failed" % [n, bad]); quit()
 func wipe(d: String) -> void:
 	for f in DirAccess.get_files_at(d): DirAccess.remove_absolute(d + "/" + f)
@@ -135,3 +135,18 @@ func whole_way() -> void:
 	f.account["supporter"] = {token = token, paid = true, thanked = false}; Store.shop().restore(); ok(Store.shop().owns("supporter"), "bought"); await turn.call(func() -> bool: return trim.call() == 1, "the guild sees it")
 	ok(g.bought[token].get("thanked") == true and Store.shop()._bought[0].thanked and f.thanks.is_empty(), "confirmed by the server, not by the game"); ok(Store.shop().to_hand(l.me).is_empty(), "and settled")
 	in_account("wren", [l.me, "", ""]); s.accounts._finish({u = "", ids = [l.me], whole = false}, s.now()); ok(x.all.is_empty(), "the character is deleted, and so is the purchase"); l.close(); Store.one = null
+
+
+## What the owner gives away counts like a purchase, and only the server itself makes somebody an admin.
+func gifts() -> void:
+	var t := s.now(); var a := s.accounts; for u: String in ["boss", "wren"]: a.all[u] = {name = u.capitalize(), salt = "", hash = "", spare = "", made = t, seen = t, chars = ["", "", ""], devices = {}}
+	var c := player("wrenchar1"); a.all.wren.chars[0] = c.who; s.players[c.who].account = "wren"; var boss := ClanServer.Conn.new(); boss.user = "boss"
+	ok(a.do_admin(boss, {do = "find"}, t) is String and a.do_admin(boss, {do = "give", name = "wren", product = "cloaks", on = true}, t) is String and x.theirs("wren", true).is_empty(), "nobody is an admin by saying so"); ok(s.admin.order(s, ["admin", "nobody"]).begins_with("No account"), "an admin needs an account")
+	ok("an admin now" in s.admin.order(s, ["admin", "boss"]) and s.admin.order(s, ["admins"]) == "boss" and a._has("boss").has("admin") and not a._has("wren").has("admin"), "the server makes one")
+	var r: Variant = a.do_admin(boss, {do = "find", text = "WREN"}, t); ok(r is Dictionary and r.list.size() == 1 and r.list[0].chars == ["wrenchar1"] and r.list[0].gifts.is_empty(), "found: %s" % [r]); r = a.do_admin(boss, {do = "find", text = "nchar"}, t); ok(r.list.size() == 1 and r.list[0].name == "Wren", "by a character too"); ok(a.do_admin(boss, {do = "find", text = ""}, t).list.size() >= 2, "nothing written: everybody")
+	ok(not x.allowed(c.who, "trim", 2), "not yet"); r = a.do_admin(boss, {do = "give", name = "Wren", product = "cloaks", on = true}, t); ok(r is Dictionary and r.list[0].gifts == ["cloaks"] and x.allowed(c.who, "trim", 2) and x.theirs("wren", false).is_empty(), "given: %s" % [r])
+	var many := x.all.size(); a.do_admin(boss, {do = "give", name = "wren", product = "cloaks", on = true}, t); ok(x.all.size() == many, "twice is once"); ok(a.do_admin(boss, {do = "give", name = "wren", product = "gold", on = true}, t) == "unknown" and a.do_admin(boss, {do = "give", name = "who", product = "cloaks", on = true}, t) == "no_account", "only shop items, only accounts")
+	var y := STORE.new(); y.s = s; y._catalogue(); y._take(JSON.parse_string(FileAccess.get_file_as_string(s.folder + "/purchases.json"))); ok(y.theirs("wren", true) == ["cloaks"], "it is on the disk"); ok("gave cloaks Wren" in FileAccess.get_file_as_string(s.folder + "/admin.log").replace("Boss ", ""), "and in the log")
+	r = a.do_admin(boss, {do = "give", name = "wren", product = "cloaks", on = false}, t); ok(r.list[0].gifts.is_empty() and not x.allowed(c.who, "trim", 2), "taken back"); a.do_admin(boss, {do = "give", name = "wren", product = "cloaks", on = true}, t); ok(x.allowed(c.who, "trim", 2) and x.all.size() == many, "and given again")
+	ok(s.admin.order(s, ["give", "wren", "banners"]) == "wren now has banners." and x.place(c.who, "guildone1", t) == "" and x.place(c.who, "guildtwo2", t) == "set_wait", "a banner set goes to one guild"); s.admin.order(s, ["take", "wren", "banners"]); s.admin.order(s, ["give", "wren", "banners"]); ok(x.place(c.who, "guildtwo2", t) == "set_wait", "taking it back and giving it again does not start the wait anew")
+	ok("no longer an admin" in s.admin.order(s, ["unadmin", "boss"]) and a.do_admin(boss, {do = "find"}, t) is String, "and no longer"); x.forget("wren", [c.who]); ok(x.theirs("wren", true).is_empty(), "a deleted account keeps nothing"); a.all.erase("wren"); a.all.erase("boss")

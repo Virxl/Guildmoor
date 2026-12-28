@@ -131,7 +131,7 @@ func _ready() -> void:
 		if held: held.store_string(str(OS.get_process_id())); held.flush()
 	Account.begin(self, game.path); base = game.path if Account.one == null else Account.one.home()
 	if Account.one:
-		for q: Array in [[Account.one.called, _account], [Account.one.changed, _refresh]]: if not q[0].is_connected(q[1]): q[0].connect(q[1])
+		for q: Array in [[Account.one.called, _account], [Account.one.changed, _refresh], [Account.one.gifted, _gift]]: if not q[0].is_connected(q[1]): q[0].connect(q[1])
 	var had := Game.retire(game.path); if base != game.path: had.merge(Game.retire(base), true)
 	if Phone.on:        # a phone has no switch for the other options any more
 		for k: String in had.keys():
@@ -157,7 +157,7 @@ func _ready() -> void:
 	Reminders.back(); _reminds(); if Reminders.here() and not Reminders.sys.is_connected("answered", _reminds): Reminders.sys.connect("answered", _reminds)
 	if big: _layout(); _icons()
 	_people(); world.set_yard(_owned(), true, game.rules.lv); _week()
-	shown = game.rules.bank; _welcome()
+	shown = game.rules.bank; _welcome(); _gift()
 
 
 ## Whether another copy has this save open. Linux lets go of files too easily, so there the lock says who holds it.
@@ -1451,6 +1451,11 @@ func _refresh() -> void:
 	if front == null: return
 	var b: String = Account.one.home(); if b != base: base = b; slot = Game.newest(base)
 	front.again(Game.characters(base, game.content))
+## Something from the shop has come as a gift.
+func _gift() -> void:
+	if front or not inside or toasts == null or Account.one == null or Account.one.news.is_empty(): return
+	sound.say("goal"); for p: String in Account.one.news: toasts.add("bags", Hud.words.admin.got, Hud.words.admin.got_line % str(Store.product(p).get("name", "")), "", 10.0)
+	Account.one.news.clear()
 func _account(what: String, with: Dictionary) -> void:
 	if front or not inside: return
 	var a := Account.one; var w: Dictionary = Hud.words.account; if what != "unsent": (game.feature("guild") as Guild).link.close()

@@ -91,6 +91,26 @@ func place(id: String, guild: String, t: float) -> String:
 func tell(id: String, _t: float) -> void: if s.here.has(id) and not _sets(id).is_empty(): _say(s.here[id], "banners", "")
 
 
+# ---- gifts: what an account has from the owner of the game instead of from Google. They stand with the purchases and count like them, under a hash of nothing
+
+## Gives it, or takes it back. False if that cannot be.
+func gift(account: String, product: String, yes: bool, t: float) -> bool:
+	if not on() or product not in ids or not s.accounts.all.has(account): return false
+	var h := _gift_of(account, product); if not yes: _gone(h); return not dirty
+	if h == "": h = Crypto.new().generate_random_bytes(32).hex_encode(); all[h] = {product = product, account = account, ids = [], moved = t, at = t, thanked = true, test = false, gift = true}; _hold("a:" + account, h)
+	all[h].ok = true; all[h].checked = t; _dirty(); save(); _again("a:" + account); return not dirty
+func _gift_of(account: String, product: String) -> String:
+	for h: String in held.get("a:" + account, []): if all[h].has("gift") and all[h].product == product: return h
+	return ""
+## The products an account has as a gift, or has bought.
+func theirs(account: String, gifts: bool) -> Array:
+	var out := []; for h: String in held.get("a:" + account, []): if all[h].ok and all[h].has("gift") == gifts and all[h].product not in out: out.append(all[h].product)
+	return out
+## Nobody hands in a token for a gift, so their game hears of a banner set without being asked.
+func greet(id: String) -> void:
+	if s.here.has(id) and _sets(id).any(func(h: String) -> bool: return all[h].has("gift")): s._say(s.here[id], {t = "store", product = "banners", ok = true, why = "", thanked = false, gift = true, again = again(id, "", s.now())})
+
+
 # ---- the messages
 
 static func token_ok(x: String) -> bool:
@@ -238,6 +258,7 @@ func _take(d: Dictionary) -> void:
 	for h: String in d.all:
 		var e: Variant = d.all[h]; if not e is Dictionary or h.length() != 64: continue
 		all[h] = {product = str(e.get("product", "")), ok = is_same(e.get("ok"), true), account = str(e.get("account", "")), ids = e.ids.filter(func(x: Variant) -> bool: return x is String) if e.get("ids") is Array else [], moved = GuildState._n(e.get("moved")), at = GuildState._n(e.get("at")), checked = GuildState._n(e.get("checked")), thanked = is_same(e.get("thanked"), true), test = is_same(e.get("test"), true)}
+		if is_same(e.get("gift"), true): all[h].gift = true
 		if GuildState._n(e.get("given")) > 0.0: all[h].given = GuildState._n(e.given); all[h].guild = str(e.get("guild", ""))
 		if all[h].account != "": _hold("a:" + all[h].account, h)
 		for id: String in all[h].ids: _hold("p:" + id, h)

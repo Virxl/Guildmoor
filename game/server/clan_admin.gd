@@ -5,7 +5,7 @@ extends RefCounted
 
 const MOST := 20000000               # bytes of reports. Then the file is put aside as reports_1.jsonl, reports_2.jsonl and so on, and a new one begins with those that are still open
 const AN_HOUR := 300                 # new reports, from everybody together
-const WORDS := {reports = 1, report = 1, done = 1, status = 0, find = 1, silence = 2, unsilence = 1, ban = 1, unban = 1, rename = 2, "rename-clan" = 2, "rename-guild" = 2}        # how many belong to an order
+const WORDS := {reports = 1, report = 1, done = 1, status = 0, find = 1, silence = 2, unsilence = 1, ban = 1, unban = 1, rename = 2, "rename-clan" = 2, "rename-guild" = 2, admins = 0, admin = 1, unadmin = 1, give = 2, take = 2}        # how many belong to an order
 var last := 0                        # the number of the last report
 var hour := 0; var in_hour := 0; var most := MOST
 
@@ -63,6 +63,10 @@ func order(s: ClanServer, a: Array) -> String:
 		"done": return _done(s, x)
 		"status": return "%s\nOpen reports: %d" % [JSON.stringify(s.stats()), _reports(s).size()]
 		"find": return _find(s, x)
+		"admins": var l := s.accounts.all.keys().filter(s.accounts.boss); return "No admins." if l.is_empty() else "\n".join(l)
+		"admin", "unadmin": return _admin(s, x.to_lower(), what == "admin")
+		"give", "take":
+			var no: String = s.accounts.give(x.to_lower(), y, what == "give", "admin.sh", s.now()); return {"": "%s now %s %s." % [x, "has" if what == "give" else "no longer has", y], "no_account": "No account \"%s\"." % x, "shop_off": "The shop is off on this server.", "unknown": "Which one? " + ", ".join(s.store.ids if s.store != null else [])}.get(no, "It could not be saved.")
 		"rename-clan", "rename-guild": return _rename_clan(s, x, y)
 		"silence", "unsilence", "ban", "unban", "rename":
 			var id := player(s, x); if id == "" or not s.players.has(id): return id if id != "" else "No player \"%s\". Use find to look for the id." % x
@@ -103,6 +107,19 @@ func _add(s: ClanServer, file: String, line: String, says: String) -> String:
 func _put(p: String, text: String, says: String) -> String:
 	var f := FileAccess.open(p + ".tmp", FileAccess.WRITE); if f == null or not f.store_string(text): return "Cannot write %s." % p
 	f.close(); return says if DirAccess.rename_absolute(p + ".tmp", p) == OK else "Cannot write %s." % p
+
+
+## Who may give things away in the game. By the login name of the account.
+func _admin(s: ClanServer, u: String, yes: bool) -> String:
+	if not s.accounts.all.has(u): return "No account \"%s\"." % u
+	if yes: s.accounts.all[u].admin = true
+	else: s.accounts.all[u].erase("admin")
+	if not s.accounts._now(): return "It could not be saved."
+	note(s, "%s is %s" % [u, "an admin" if yes else "no longer an admin"]); s.accounts.tell(u); return "%s is %s." % [s.accounts.all[u].name, "an admin now" if yes else "no longer an admin"]
+## What was given to whom, and by whom, is kept in admin.log.
+func note(s: ClanServer, what: String) -> void:
+	var p := s.folder + "/admin.log"; var f := FileAccess.open(p, FileAccess.READ_WRITE) if FileAccess.file_exists(p) else FileAccess.open(p, FileAccess.WRITE); if f == null: push_error("Cannot write " + p); return
+	f.seek_end(); f.store_line("%s  %s" % [_when(s.now()), what])
 
 
 func _silence(s: ClanServer, id: String, y: String) -> String:

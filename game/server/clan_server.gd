@@ -167,6 +167,7 @@ func _hello(c: Conn, m: Dictionary, t: float) -> void:
 	here[id] = c; c.who = id; players[id].seen = t; _name(id, m.get("profile")); c.clan = players[id].clan
 	if c.clan != "": var k: Clan = clans[c.clan]; k.g.tick(t); k.g.there_(id, t); k.g.version += 1; _touched(k)
 	_say(c, {t = "hi", now = now(), clan = c.clan, can = CAN + (["store", "banner_set"] as Array[String] if store != null else [] as Array[String])}); _you(id); _news(c, true); _mine(id)
+	if store != null: store.greet(id)
 func somebody(t: float, key := "") -> Dictionary: return {key = key.sha256_text(), name = "", clan = "", moved = 0.0, seen = t}
 ## Whether one more new player or account fits into this minute.
 func fresh(t: float) -> bool:
