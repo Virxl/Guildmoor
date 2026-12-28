@@ -17,6 +17,10 @@ func wipe() -> void:
 		var d := "user://cloud_%s" % pc; DirAccess.make_dir_recursive_absolute(d); for f in DirAccess.get_files_at(d): DirAccess.remove_absolute(d.path_join(f))
 func clan(g: Game) -> Guild: return g.feature("guild")
 
+class Device extends Account:
+	var opens := 0
+	func open(_i: int) -> Dictionary: opens += 1; return {how = "ok"}
+
 func _init() -> void:
 	wipe(); OnlineGuild.address = ""; var g := on("a"); g.made = true; g.me.name = "Rowan"; for k in 6: g.rules.lv[k] = 12 - k
 	g.clicks = 1500; g.boosts()
@@ -44,4 +48,12 @@ func _init() -> void:
 	var bad_save := {data = JSON.stringify({season = Game.SEASON, rules = {}}), rev = 3}
 	ok(not acc._write(0, bad_save) and on("a").loaded and FileAccess.file_exists(g.path + ".bak"), "keep both files if a download cannot load")
 	acc.free()
+	# Reconnecting in the background cannot take back a character from the other phone.
+	var device := Device.new(); Account.one = device; g.sync = Game.sync_of({rev = 1}); device.play(g, 0)
+	var main: Node = load("res://main.gd").new(); main.game = g; main._held("Elsewhere", "", [])
+	device._linked()
+	ok(device.opens == 0, "the other phone keeps playing until I ask")
+	device.play(g, 0); device._linked()
+	ok(device.opens == 1, "reconnecting works after I resume")
+	main.free(); device.free(); Account.one = null
 	OnlineGuild.address = was; wipe(); print("RESULT %d checks, %d failed" % [n, bad]); quit(1 if bad else 0)

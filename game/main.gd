@@ -1406,6 +1406,7 @@ func _pick(with: Dictionary, here: bool) -> void:
 	if here: game.save()
 	_here()
 func _held(title: String, line: String, ways: Array) -> void:
+	Account.one.suspended = true        # a reconnect must wait for the choice on this screen
 	if away_: away_.queue_free()
 	away_ = Start.ask_over(title, line, ways); add_child(away_); away_.z_index = 30
 
