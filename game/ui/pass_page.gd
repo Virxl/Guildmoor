@@ -285,7 +285,7 @@ class Cell extends Button:
 	func put(s: String) -> void:
 		if s == state or pic == null: return
 		state = s; var go := waits(); disabled = not go; mouse_filter = MOUSE_FILTER_STOP if go else MOUSE_FILTER_PASS; focus_mode = FOCUS_ALL if go else FOCUS_NONE; mouse_default_cursor_shape = CURSOR_POINTING_HAND if go else CURSOR_ARROW
-		if go: Kit.paint(self, "go" if s == "wait" else "pay")        # with a button for all of them these are not bright
+		if go: Kit.paint(self, "go")
 		else: var box := Kit.level("card" if s == "far" else "off"); for k in ["normal", "hover", "pressed", "disabled"]: add_theme_stylebox_override(k, box)
 		pic.modulate = Color(1, 1, 1, 0.55) if s == "done" else Color.WHITE; name_.add_theme_color_override("font_color", Pal.ON if s == "wait" else Pal.MUTED if s in ["done", "off"] else Pal.CREAM); sub.text = TownPass.ui.collect if go else ""; sub.add_theme_color_override("font_color", Pal.ON_2 if s == "wait" else Pal.EMBER); _fit(); queue_redraw()
 	func _draw() -> void: if state == "done" and pic: PassPage.tick(self, Vector2(size.x - 15.0, size.y / 2.0))
@@ -302,5 +302,5 @@ class Cap extends PanelContainer:
 		button.text = TownPass.ui.collect; button.custom_minimum_size.y = 50.0; button.pressed.connect(func() -> void: page.collect(n)); v.add_child(button)
 	func show_() -> void:
 		var t := page.of; var ui: Dictionary = TownPass.ui; var mine := t.took.has(n); var lit := n <= t.reached(); small.text = ui.yours if mine else ui.last % n; small.add_theme_color_override("font_color", Pal.GOOD if mine else PassPage.tone(TownPass.chapter(n)).lightened(0.3))
-		button.visible = t.ready(n); var k := "pay" if page.all.visible else "go"; if k != was: was = k; Kit.paint(button, k)
+		button.visible = t.ready(n); var k := "go"; if k != was: was = k; Kit.paint(button, k)
 		look.visible = look.pic != null; look.put("done" if mine else "far"); b.visible = page.paid and b.pic != null; b.put("done" if lit and t.own() else "far" if t.own() else "off"); more.visible = look.visible or b.visible

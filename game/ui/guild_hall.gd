@@ -60,11 +60,12 @@ class Give extends Button:
 	func _init(h: float, w: String) -> void: word = w; custom_minimum_size = Vector2(0, h); mouse_default_cursor_shape = CURSOR_POINTING_HAND; Kit.paint(self, "wait"); button_down.connect(func() -> void: held = 0.0; ran = false; if not Phone.on: gave.emit()); button_up.connect(func() -> void: held = -1.0); if Phone.on: pressed.connect(func() -> void: if not ran: gave.emit())        # there a tap counts when the finger leaves: it may be about to scroll
 	func put(price: String, ok: bool, share: float) -> void:
 		share = snappedf(clampf(share, 0.0, 1.0), 0.01); if price == cost and ok == can and share == near: return
-		if ok != can: Kit.paint(self, "pay" if ok else "wait")
+		disabled = not ok
+		if ok != can: Kit.paint(self, "go" if ok else "wait")
 		cost = price; can = ok; near = share; queue_redraw()
 	func _process(d: float) -> void:
 		if held < 0.0: return
-		if not is_visible_in_tree(): held = -1.0; return
+		if not can or not is_visible_in_tree(): held = -1.0; return
 		held += minf(d, 0.1); if held > 0.45: held -= 0.16; ran = true; gave.emit()
 	func _draw() -> void:
 		var c := Pal.CREAM if can else Pal.MUTED; var y := size.y / 2 + 5.5
