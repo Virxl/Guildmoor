@@ -118,7 +118,7 @@ func _slide(s: float, breath: float) -> void:
 
 ## Puts the pet that is with you beside you, whoever has just been set down in the town. Called by main.gd.
 static func join(m: Node) -> void:
-	var f: Node2D = m.world.folk; var w := f.get_node_or_null("Pet"); if w == null: w = Walker.new(); w.name = "Pet"; w.main = m; f.add_child(w)
+	var f: Node2D = m.world.folk; var w := f.get_node_or_null("Pet"); if w == null: w = Walker.new(); w.name = "Pet"; w.main = m; w.process_mode = Node.PROCESS_MODE_PAUSABLE; f.add_child(w)
 	f.move_child(w, -1)
 
 
@@ -127,13 +127,15 @@ class Walker extends Node2D:
 	const FAR := 220.0               # further away than this it is simply there
 	var main: Node; var pet: Pet; var side := -1.0; var face := 1.0; var walks := false; var golden := false; var placed := false; var next := 0.0; var seen := 0; var coat := 0; var made := ""
 	func _process(d: float) -> void:
-		var pets: Pets = main.game.feature("pets"); var w: World = main.world; if w.playing: return
+		var pets: Pets = main.game.feature("pets"); var w: World = main.world; if w.playing or not w.awake: return
+		# Pet progress and notices continue while a phone page covers the town.
+		next -= d; if next <= 0.0 and main.inside: next = 1.0; pets.look()
+		_tell(pets)
+		if not main.pic.visible: return
 		var saw := Deck.keep(main, seen); if saw != seen:
 			seen = saw; coat = (main.game.feature("wardrobe") as Wardrobe).worn("pet"); if pet: pet.wear(coat)
 			var me := str(main.game.me); if made != "" and me != made: main._people.call_deferred()        # another face, another cloak
 			made = me
-		next -= d; if next <= 0.0 and main.inside: next = 1.0; pets.look()
-		_tell(pets)
 		if pets.with != (pet.kind if pet else ""): _change(pets.with); golden = false
 		if pet and golden != pets.gold.has(pet.kind): golden = not golden; pet.gild(golden)
 		visible = pet != null and not w.people.is_empty() and not (main.game.feature("trips") as Trips).away(pet.kind); if not visible: placed = false; return

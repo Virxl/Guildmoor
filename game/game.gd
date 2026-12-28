@@ -46,7 +46,8 @@ var loaded := false             # there was a yard to come back to
 var clicks := 0
 var yard_high := -1                 # the furthest business there has been
 # who you are, and how far the first hours have got: see first.json
-var first: Dictionary = Phone.read("res://first.json")
+static var _first: Dictionary = Phone.read("res://first.json")
+var first: Dictionary = _first.duplicate(true)
 var me := {name = "", company = "", role = 0, skin = 1, hair = 1, tint = 1, hat = 0, beard = 0, cloak = 0, flame = 0}
 var made := false                   # you have made yourself
 var shifts_worked := 0
@@ -57,11 +58,12 @@ var settings := {size = 1, fps = 30, motion = true, top = true, screen = -1, fol
 # what sits on top of the yard: see play/feature.gd
 const FEATURES: Array[String] = ["improve", "crew", "orders", "perks", "events", "raid", "goals", "clicks", "hall", "guild", "armory", "collection", "pets", "trips", "achieve", "festival", "stats", "wardrobe", "pass", "talents", "depths", "fishing", "newyear"]
 var features: Array[Feature] = []
+var _index := {}
 
 
 func _init(c: Dictionary) -> void:
 	content = c
-	for f in FEATURES: if ResourceLoader.exists("res://play/%s.gd" % f): var x: Feature = load("res://play/%s.gd" % f).new(); x.game = self; features.append(x)
+	for f in FEATURES: if ResourceLoader.exists("res://play/%s.gd" % f): var x: Feature = load("res://play/%s.gd" % f).new(); x.game = self; _index[f] = features.size(); features.append(x)
 	for f in features: f.reset()
 	boosts()
 
@@ -71,6 +73,9 @@ func let_go() -> void: for f in features: f.let_go()
 
 
 func feature(name_: String) -> Feature:
+	var i: int = _index.get(name_, -1)
+	if i >= 0 and i < features.size() and features[i].id() == name_: return features[i]
+	# Simulations can remove or replace a feature.
 	for f in features: if f.id() == name_: return f
 	return null
 

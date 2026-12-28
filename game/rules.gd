@@ -170,6 +170,7 @@ var _level_prices: PackedFloat64Array = PackedFloat64Array()
 var _level_units: PackedFloat64Array = PackedFloat64Array()
 var _prices: PackedFloat64Array = PackedFloat64Array()
 var _rates: PackedFloat64Array = PackedFloat64Array()
+var _gains := PackedFloat64Array()
 var _paybacks: PackedFloat64Array = PackedFloat64Array()
 var _multiplier: float = 1.0
 var _total_rate: float = 0.0
@@ -198,6 +199,7 @@ func _init() -> void:
 	_level_units.resize(STATIONS)
 	_prices.resize(STATIONS)
 	_rates.resize(STATIONS)
+	_gains.resize(STATIONS)
 	_paybacks.resize(STATIONS)
 
 	_refresh()
@@ -414,7 +416,8 @@ func _refresh() -> void:
 			_paybacks[k] = MAX_VALUE
 			continue
 
-		var payback: float = _ratio(_prices[k], _output_gain(k, 1))
+		_gains[k] = _output_gain(k, 1)
+		var payback: float = _ratio(_prices[k], _gains[k])
 		var nearby: int = _next_doubling(level)
 
 		if level > 0 and nearby <= DOUBLE_LOOKAHEAD and nearby <= MAX_LEVEL - level:
@@ -535,7 +538,7 @@ func best_buy() -> Dictionary:
 
 		# Opening a business also unlocks its milestones. Without a limit the small
 		# first level keeps the last one out of the suggestions even when it is cheap.
-		var penalty := _ratio(TOO_SMALL * _total_rate, _output_gain(k, 1))
+		var penalty := _ratio(TOO_SMALL * _total_rate, _gains[k])
 		if lv[k] == 0: penalty = minf(1.0, penalty)
 		var score: float = _mul(_paybacks[k], 1.0 + penalty)
 		if _prices[k] > bank:
