@@ -307,9 +307,12 @@ func buy_count(bar: int) -> int:
 	return n * PACK
 
 
-func can_train(bar: int, many := PACK) -> bool: return open() and game.rules.bank >= cost(bar, many) and cost(bar, many) < Rules.MAX_VALUE and lv[bar] + many <= MOST
+func can_train(bar: int, many := PACK) -> bool:
+	if bar < 0 or bar >= BARS or many < 1 or many > MOST or not open(): return false
+	if lv[bar] + ceili(many / float(PACK)) * PACK > MOST: return false
+	var price := cost(bar, many); return price < Rules.MAX_VALUE and game.rules.bank >= price
 func train(bar: int, many := PACK) -> bool:
-	if bar < 0 or bar >= BARS or many < 1 or not can_train(bar, many): return false
+	if not can_train(bar, many): return false
 	var packs := ceili(many / float(PACK)); game.rules.bank -= cost(bar, many); lv[bar] += packs * PACK; paid[bar] += packs * PACK
 	for f in game.features: f.trained(bar, packs * PACK)
 	return true
