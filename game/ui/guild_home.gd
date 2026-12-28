@@ -13,9 +13,11 @@ func setup(p: GuildPage, z: Vector2) -> void:
 	if z.y < need or more_: custom_minimum_size.y = z.y; w -= 10.0; to = Kit.row(int(GAP)); add_child(GuildBits.scroll(p.panels, to)); z.y = maxf(z.y, need)        # with a patrol and somebody who needs materials it can be more than fits, and then the whole tab scrolls
 	var v := Kit.col(0); v.custom_minimum_size = Vector2(w, z.y); to.add_child(v); if more_: v.size_flags_vertical = SIZE_SHRINK_BEGIN
 	raid = RaidBlock.new(p, Vector2(w, z.y - low - head - GAP)); v.add_child(raid); v.add_child(Kit.gap(0, int(GAP) - 4))
-	var h := Kit.row(8); h.custom_minimum_size.y = head; h.tooltip_text = u.goal_tip; v.add_child(h); h.add_child(GuildBits.middle(Kit.text(u.tasks, Kit.HEAD, Pal.CREAM, "serif"))); h.add_child(Kit.push()); more = Kit.button("", "pay", 14); more.custom_minimum_size.y = head; for s in ["normal", "hover", "pressed"]: more.add_theme_stylebox_override(s, Kit.body("pay", s).pad(12, 1))
-	more.pressed.connect(collect); h.add_child(more); v.add_child(Kit.gap(0, 4)); var row := Kit.row(10); v.add_child(row)
-	for i in int(GuildState.num.goals_at_once): var c := Task.new(self, i, Vector2(floorf((w - 20.0) / 3.0), low)); cards.append(c); row.add_child(c)
+	if Phone.on: _tasks(v)
+	else:
+		var h := Kit.row(8); h.custom_minimum_size.y = head; h.tooltip_text = u.goal_tip; v.add_child(h); h.add_child(GuildBits.middle(Kit.text(u.tasks, Kit.HEAD, Pal.CREAM, "serif"))); h.add_child(Kit.push()); more = Kit.button("", "pay", 14); more.custom_minimum_size.y = head; for s in ["normal", "hover", "pressed"]: more.add_theme_stylebox_override(s, Kit.body("pay", s).pad(12, 1))
+		more.pressed.connect(collect); h.add_child(more); v.add_child(Kit.gap(0, 4)); var row := Kit.row(10); v.add_child(row)
+		for i in int(GuildState.num.goals_at_once): var c := Task.new(self, i, Vector2(floorf((w - 20.0) / 3.0), low)); cards.append(c); row.add_child(c)
 	var left_ := v; v = Kit.col(int(GAP)); v.custom_minimum_size = Vector2(side, z.y); to.add_child(v); notice = Notice.new(p); patrol = Patrol.new(p, false); help = Help.new(p); chest = Chest.new(p)
 	if Phone.on and more_:        # sideways the column on the right is short: who needs materials stands below the tasks
 		left_.add_child(Kit.gap(0, int(GAP))); left_.add_child(help); left_.add_child(Kit.gap(0, int(GAP))); left_.add_child(notice); v.add_child(patrol); v.add_child(chest)
@@ -26,13 +28,15 @@ func setup(p: GuildPage, z: Vector2) -> void:
 func _upright(p: GuildPage, z: Vector2) -> void:
 	var v := Kit.col(10); add_child(GuildBits.scroll(p.panels, v)); p.head.reparent(v, false)
 	var now_ := Kit.col(16); v.add_child(GuildBits.pane(now_, 12, 12)); patrol = Patrol.new(p, true); now_.add_child(patrol); chest = Chest.new(p); now_.add_child(chest)
-	var h := Kit.row(8); h.tooltip_text = u.goal_tip; v.add_child(h); h.add_child(Kit.text(u.tasks, Kit.HEAD, Pal.CREAM, "serif")); h.add_child(Kit.push()); p.coins(h)
-	more = Kit.button("", "pay", 15); more.custom_minimum_size.y = 52; more.pressed.connect(collect); v.add_child(more); var list := Kit.col(14); v.add_child(GuildBits.pane(list, 12, 12))
-	for i in int(GuildState.num.goals_at_once):
-		var c := Task.new(self, i, Vector2(0, 48)); cards.append(c); list.add_child(c)
+	var h := Kit.row(8); v.add_child(h); _tasks(h); p.coins(h)
 	help = Help.new(p); v.add_child(help); notice = Notice.new(p); v.add_child(notice)
 	log_ = GuildLog.new(p, "", u.quiet); log_.get_child(0).hide(); v.add_child(GuildBits.pane(PageBits.Fold.new("activity", Kit.text(u.lately, 16, Pal.CREAM, "bold"), log_), 12, 4))
 
+
+func _tasks(to: Container) -> void:
+	more = Kit.button("Guild tasks", "soft", 15); more.name = "Tasks"
+	more.custom_minimum_size.y = 48; more.size_flags_horizontal = SIZE_EXPAND_FILL
+	more.pressed.connect(func() -> void: page.panels.wants.emit("page", "tasks")); to.add_child(more)
 
 func collect() -> void:
 	page.panels.wants.emit("guild_collect", null); page.refresh()
@@ -40,7 +44,11 @@ func collect() -> void:
 func refresh(first := false) -> void:
 	if raid: raid.refresh(first)        # on a phone the raid is only on its own tab
 	notice.refresh(); chest.refresh(first); log_.refresh(first); var shown := 0
-	patrol.refresh(first); help.refresh(first); if patrol.pays.visible: shown += page.guild.waiting.filter(func(m: Dictionary) -> bool: return m.kind == "patrol").size()
+	patrol.refresh(first); help.refresh(first)
+	if Phone.on:
+		more.text = "Guild tasks" if page.guild.waiting.is_empty() else "View rewards"
+		return
+	if patrol.pays.visible: shown += page.guild.waiting.filter(func(m: Dictionary) -> bool: return m.kind == "patrol").size()
 	for c in cards: c.refresh(first); shown += int(c.pays.visible)
 	var n := page.guild.waiting.size() - shown; more.visible = n > 0
 	if n > 0: var sum: float = page.guild.waiting.reduce(func(x: float, m: Dictionary) -> float: return x + page.guild.goal_gold(m.minutes), 0.0); var s := "%s: +%s" % [u.waiting if n == 1 else u.waiting_many % n, Kit.cash(sum)]; if more.text != s: more.text = s
@@ -227,7 +235,7 @@ class Patrol extends PanelContainer:
 		if pic == null or pic.is_queued_for_deletion(): pic = TripsPage.View.new(n, hold.custom_minimum_size); pic.set_anchors_preset(PRESET_FULL_RECT); hold.add_child(pic)
 		GuildBits.say(day, u.patrol_day % [mini(int(g.patrol.won) + int(on), int(num.daily)), int(num.daily)]); GuildBits.say(line, u.patrol_line % GuildState.data.patrol_places[n] if on else u.patrol_done); bar.visible = on; hold.modulate = Color.WHITE if on else Color(0.55, 0.6, 0.75)
 		var mine := int(g.patrol.by.get(page.me(), 0)); var did := GuildState.total(g.patrol.by); if on: bar.put(mine / float(need), (did - mine) / float(need), u.of % [did, need], first or not page.motion())
-		var x := int(g.pat(page.me(), now) + 1e-6); var due := page.guild.waiting.any(func(m: Dictionary) -> bool: return m.kind == "patrol"); pays.visible = due; go.visible = on and not due; go.disabled = x < 1; var kind := "go" if x > 0 else "wait"; if go.get_meta("kind", "go") != kind: go.set_meta("kind", kind); Kit.paint(go, kind)
+		var x := int(g.pat(page.me(), now) + 1e-6); var due := not Phone.on and page.guild.waiting.any(func(m: Dictionary) -> bool: return m.kind == "patrol"); pays.visible = due; go.visible = on and not due; go.disabled = x < 1; var kind := "go" if x > 0 else "wait"; if go.get_meta("kind", "go") != kind: go.set_meta("kind", kind); Kit.paint(go, kind)
 		var s: String = told if Time.get_ticks_msec() < until and on else (u.patrol_hit if x == 1 else u.patrol_hits % x if x > 0 else u.patrol_next % Game.span(ceilf(g.next_pat(page.me(), now)))) if on else u.patrol_new % Game.span(ceilf(GuildState.DAY - fmod(now, GuildState.DAY))); GuildBits.say(have, s)
 		var mat := (page.game.feature("armory") as Armory).common(); tooltip_text = u.patrol_tip % [Kit.cash(page.guild.goal_gold(float(num.minutes))), int(num.mats), Armory.name_of(mat[0]).to_lower() if not mat.is_empty() else "?"]
 
@@ -264,14 +272,14 @@ class Chest extends PanelContainer:
 	func _init(p: GuildPage) -> void:
 		page = p; if Phone.tall_: _low(); return
 		var u := p.u; add_theme_stylebox_override("panel", Kit.level("card", 12, 10)); mouse_filter = MOUSE_FILTER_PASS; var all := Kit.row(12); add_child(all); pic = Box.new(); all.add_child(pic); var v := GuildBits.wide(Kit.col(3)); all.add_child(v); var h := Kit.row(8); v.add_child(h); h.add_child(Kit.text(u.chest, 17, Pal.CREAM, "serif")); h.add_child(Kit.push()); count = GuildBits.middle(Kit.text("", 14, Pal.MUTED, "bold")); h.add_child(count)
-		road = Road.new(p); v.add_child(road); var foot := Kit.col(0); foot.custom_minimum_size.y = 34; foot.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(foot); line = Kit.wrap("", 14, Pal.MUTED); line.add_theme_constant_override("line_spacing", -3); foot.add_child(line); open_ = Kit.button(u.chest_open, "pay", 15); open_.custom_minimum_size.y = 50.0 if Phone.tall_ else Phone.tall(32.0, 38.0); open_.pressed.connect(func() -> void: if page.ask("chest"): page.panels.wants.emit("sound", "bag"); page.refresh()); foot.add_child(open_)
+		road = Road.new(p); v.add_child(road); var foot := Kit.col(0); foot.custom_minimum_size.y = 34; foot.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(foot); line = Kit.wrap("", 14, Pal.MUTED); line.add_theme_constant_override("line_spacing", -3); foot.add_child(line); open_ = Kit.button(u.chest_open, "go", 15); open_.custom_minimum_size.y = 50.0 if Phone.tall_ else Phone.tall(32.0, 38.0); open_.pressed.connect(func() -> void: if page.ask("chest"): page.panels.wants.emit("sound", "bag"); page.refresh()); foot.add_child(open_)
 	func _low() -> void:
 		var u := page.u; add_theme_stylebox_override("panel", StyleBoxEmpty.new()); mouse_filter = MOUSE_FILTER_PASS; var all := Kit.row(10); add_child(all); var left := Kit.row(12)
 		var hold := Control.new(); hold.custom_minimum_size = Vector2(52, 44); pic = Box.new(); pic.size = Vector2(88, 74); pic.scale = Vector2(0.59, 0.59); hold.add_child(pic); left.add_child(GuildBits.middle(hold))
 		var v := Kit.col(6); v.alignment = BoxContainer.ALIGNMENT_CENTER; left.add_child(GuildBits.wide(v)); var h := Kit.row(8); v.add_child(h); h.add_child(GuildBits.wide(Kit.text(u.chest, 16, Pal.CREAM, "bold"))); count = Kit.text("", 14, Pal.MUTED); h.add_child(GuildBits.middle(count)); thin = PageBits.Meter.new(7.0, GuildBits.YOU); thin.motion = page.motion(); v.add_child(thin)
 		var o := PageBits.Open.new(left); o.name = "ChestMore"; o.pressed.connect(_more); all.add_child(o)
 		var aside := Kit.gap(); aside.hide(); all.add_child(aside); line = Kit.text(""); road = Road.new(page); aside.add_child(line); aside.add_child(road)
-		open_ = Kit.button(u.chest_open, "pay", 15); open_.custom_minimum_size = Vector2(96, 48); open_.pressed.connect(func() -> void: if page.ask("chest"): page.panels.wants.emit("sound", "bag"); page.refresh()); all.add_child(GuildBits.middle(open_))
+		open_ = Kit.button(u.chest_open, "go", 15); open_.custom_minimum_size = Vector2(96, 48); open_.pressed.connect(func() -> void: if page.ask("chest"): page.panels.wants.emit("sound", "bag"); page.refresh()); all.add_child(GuildBits.middle(open_))
 	func _more() -> void:
 		page.sheet(page.u.chest, func(v: VBoxContainer, pop: Panels) -> void:
 			var r := Road.new(page); v.add_child(r); r.put(int(road.to), road.got, road.due, true)

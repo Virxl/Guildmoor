@@ -23,7 +23,7 @@ func _more() -> void: if is_inside_tree() and not is_queued_for_deletion(): look
 func refresh(_first := false) -> void:
 	var calls := guild.invitations(); var mine := link.requests(); var s := str([found, calls, mine, link.online(), guild.waiting.size(), guild.muted]); if s == was: return
 	was = s; for v: Control in [owes, hold, side]: for c in v.get_children(): v.remove_child(c); c.queue_free()
-	if not guild.waiting.is_empty(): _owed()
+	if not guild.waiting.is_empty() and not Phone.on: _owed()
 	if found.is_empty(): _none()
 	else:
 		var v := Kit.col(8); hold.add_child(GuildBits.scroll(page.panels, v)); var asked := mine.map(func(c: Dictionary) -> String: return c.id)

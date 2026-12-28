@@ -22,6 +22,13 @@ func fits(tag: String) -> void:
 		ok(Rect2(Phone.edge.x, Phone.edge.y, main.W - Phone.edge.x - Phone.edge.z, main._tall() - Phone.edge.y - Phone.edge.w).grow(1.0).encloses(p.large.get_global_rect()), "%s: the planner stays inside the safe area" % tag)
 	if p.large: ok(r.encloses(p.large.get_global_rect()) and r.encloses(p.large.go.get_global_rect()), "%s: the large one too %s, button %s, page %s" % [tag, p.large.get_global_rect(), p.large.go.get_global_rect(), r])
 func pass_(s: float) -> void: main.game.skip += s; main.game.touch(); await wait(0.6)
+func press_item(c: Control) -> void:
+	var p := c.get_parent()
+	while p:
+		if p is ScrollContainer: p.ensure_control_visible(c)
+		p = p.get_parent()
+	for i in 3: await get_tree().process_frame
+	await click(mid(c))
 func _ready() -> void:
 	for e in ["", ".bak"]: if FileAccess.file_exists("user://tripsclick.json" + e): DirAccess.remove_absolute("user://tripsclick.json" + e)
 	await get_tree().process_frame; (load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); get_parent().add_child(main); get_tree().current_scene = main; await wait(0.3); var g: Game = main.game; g.reset(); await wait(0.5); await awake(); g.made = true; g.me.name = "Wren"; var r := g.rules
@@ -29,21 +36,29 @@ func _ready() -> void:
 	for q: Dictionary in g.first.goals: g.met.append(q.id)
 	r.best = 11; g.yard_high = 11; r.life = 1e11; g.boosts(); r.rate(); await wait(1.3); PetsPage.part = 0; GoalsPanel.tab = 0 if Phone.on else 2; main._go("pets" if Phone.on else "goals"); await wait(0.4); ok(one("PetsPage") != null and one("PetsPage").both.is_empty(), "no expeditions before the first raid"); main._go("yard"); await wait(0.2)
 	pets().have.cat = 0.0; pets().have.owl = 0.0; pets().have.boar = 0.0; pets().serial += 1; GoalsPanel.tab = 0; g.road.append({n = 0, star = 1, cash = 1e3, bags = 0, at = g.now(), first = true, part = 1.0, drops = [], roll = 1}); g.week_n = 1; await wait(2.6)
+	if Phone.on and main.toasts.pending.has("trips"):
+		ok(main.toasts.next_unlock > 0.0 or not main.toasts.all.is_empty(), "expedition notice waits its turn")
+		for id: String in main.toasts.pending.keys():
+			if id != "trips": main.toasts.visited(id)
+		for t: Toasts.Toast in main.toasts.all: t.left = 0.0
+		main.toasts.next_unlock = 0.0; await wait(0.4)
 	var notes: Array = main.toasts.all.filter(func(t: Toasts.Toast) -> bool: return t.title == Trips.ui.opened); ok(notes.size() == 1, "one note says that pets can go"); if notes.is_empty(): print("RESULT %d checks, %d failed" % [n, bad]); get_tree().quit(1); return
 	for o: Toasts.Toast in main.toasts.all.duplicate(): if o != notes[0]: main.toasts.all.erase(o); o.queue_free()        # on a phone only the newest is seen
-	await wait(0.2); await click(mid(notes[0])); await wait(0.9); ok((main.panels.kind == "pets" if Phone.on else main.panels.kind == "goals" and GoalsPanel.tab == 2) and page() != null and page().is_visible_in_tree(), "a click on it leads to the expeditions"); await fits("new"); await snap("new")
+	await wait(0.5); await click(mid(notes[0])); await wait(0.9)
+	if not page(): print("FAIL expedition note to ", main.opener); get_tree().quit(1); return
+	ok((main.panels.kind == "pets" if Phone.on else main.panels.kind == "goals" and GoalsPanel.tab == 2) and page() != null and page().is_visible_in_tree(), "a click on it leads to the expeditions"); await fits("new"); await snap("new")
 	ok(page().slots.size() == 3 and page().slots[0].state == "free" and page().slots[1].state == "shut", "one expedition, and two for later"); ok(page().tiles[0].open and page().tiles[1].open and not page().tiles[3].open, "some places are open")
-	await click(mid(page().tiles[3])); ok(page().large == null, "a closed place does not open"); await click(mid(page().tiles[0])); await wait(0.4); var l := page().large; ok(l != null and pets().with not in l.who and "boar" in l.who, "a place, with the pets that are good there and without your own: %s" % [l.who]); await fits("large"); await snap("large")
-	var a: String = l.pay.text; await click(mid(l.clocks[3])); await wait(0.2); ok(f().time == 3 and l.pay.text != a, "8 hours bring more: %s, %s" % [a, l.pay.text]); var chip: TripsPage.Chip = l.chips.filter(func(c: TripsPage.Chip) -> bool: return c.id == pets().with)[0]; if l.who.size() == 3: l.turn(l.who[2])
-	await click(mid(chip)); ok(pets().with in l.who and l.hint.text == Trips.ui.with % Pets.pet(pets().with).name, "your own can go, and it says what that means: %s" % l.hint.text); await fits("with your own")
-	await click(mid(l.go)); await wait(0.5); ok(f().free_slot() == -1 and page().large == null and page().slots[0].state == "way", "they are on their way"); await wait(1.0); ok(not main.world.folk.get_node("Pet").visible, "and yours does not walk in the town"); await fits("on the way"); await snap("way")
+	await press_item(page().tiles[3]); ok(page().large == null, "a closed place does not open"); await press_item(page().tiles[0]); await wait(0.4); var l := page().large; ok(l != null and pets().with not in l.who and "boar" in l.who, "a place, with the pets that are good there and without your own: %s" % [l.who]); await fits("large"); await snap("large")
+	var a: String = l.pay.text; await press_item(l.clocks[3]); await wait(0.2); ok(f().time == 3 and l.pay.text != a, "8 hours bring more: %s, %s" % [a, l.pay.text]); var chip: TripsPage.Chip = l.chips.filter(func(c: TripsPage.Chip) -> bool: return c.id == pets().with)[0]; if l.who.size() == 3: l.turn(l.who[2])
+	await press_item(chip); ok(pets().with in l.who and l.hint.text == Trips.ui.with % Pets.pet(pets().with).name, "your own can go, and it says what that means: %s" % l.hint.text); await fits("with your own")
+	await press_item(l.go); await wait(0.5); ok(f().free_slot() == -1 and page().large == null and page().slots[0].state == "way", "they are on their way"); await wait(1.0); ok(not main.world.folk.get_node("Pet").visible, "and yours does not walk in the town"); await fits("on the way"); await snap("way")
 	await click(mid(one("PetsPage").both[0])); await wait(0.3); var cards: Array = one("PetsPage").cards.filter(func(c: PetsPage.Card) -> bool: return c.gone); ok(cards.size() == f().out[0].pets.size() and cards.all(func(c: PetsPage.Card) -> bool: return not c.button.visible), "the cards of the pets say it too"); await snap("pets")
 	main._go("yard"); await pass_(8.1 * 3600.0); await wait(1.4); ok(main.toasts.all.any(func(t: Toasts.Toast) -> bool: return t.title == Trips.ui.done % "Goblin camp"), "a note when they are back"); ok(main.pet_spot.back if Phone.on else f().mark("goals"), "and a mark"); await wait(1.0); ok(main.world.folk.get_node("Pet").visible, "your pet is with you again even before you collect")
 	main._go("pets" if Phone.on else "goals"); await wait(0.6); ok(one("PetsPage").both[1].mark, "the mark leads to it"); await click(mid(one("PetsPage").both[1])); await wait(0.4); var s: TripsPage.Slot = page().slots[0]; ok(s.state == "back", "it is back"); await fits("back"); await snap("back"); var had: int = (g.feature("armory") as Armory).count("leather")
-	await click(mid(s.button)); await wait(0.4); ok(s.state == "again" and (g.feature("armory") as Armory).count("leather") > had and page().got.has(0), "one press collects: %s" % s.line); await fits("collected"); await snap("collected"); await click(mid(s.button)); await wait(0.4); ok(s.state == "way" and f().out[0].place == "camp" and f().out[0].time == 3, "one press sends the same again")
+	await press_item(s.button); await wait(0.4); ok(s.state == "again" and (g.feature("armory") as Armory).count("leather") > had and page().got.has(0), "one press collects: %s" % s.line); await fits("collected"); await snap("collected"); await press_item(s.button); await wait(0.4); ok(s.state == "way" and f().out[0].place == "camp" and f().out[0].time == 3, "one press sends the same again")
 	for k in range(1, 9): g.road.append({n = k, star = 1, cash = 1e3, bags = 0, at = g.now(), first = true, part = 1.0, drops = [], roll = 1})
 	g.week_n = 9; g.yard_high = 19; for q: Dictionary in Pets.all: pets().have[q.id] = 0.0
-	f().maps.cave = true; f().send(1, "cavern", 2, ["owl", "spider", "dragon"]) if "owl" not in f().out[0].pets else f().send(1, "cavern", 2, ["spider", "dragon"]); f().send(2, "river", 0, ["raven", "serpent"]); await pass_(1900.0); await fits("everything"); await snap("all"); await click(mid(page().tiles[1])); await wait(0.4); await fits("large with everything"); await snap("large_all"); ok(page().large.go.disabled, "nobody can be sent while all are out"); if Phone.tall_: main._back()
+	f().maps.cave = true; f().send(1, "cavern", 2, ["owl", "spider", "dragon"]) if "owl" not in f().out[0].pets else f().send(1, "cavern", 2, ["spider", "dragon"]); f().send(2, "river", 0, ["raven", "serpent"]); await pass_(1900.0); await fits("everything"); await snap("all"); await press_item(page().tiles[1]); await wait(0.4); await fits("large with everything"); await snap("large_all"); ok(page().large.go.disabled, "nobody can be sent while all are out"); if Phone.tall_: main._back()
 	else: await click(mid(page().large.back))
 	await wait(0.4); ok(page().large == null, "and back")
 	page().choose(Trips.places[1]); main.panels.refresh(); g.settings.motion = false; await wait(0.3); main._go("yard"); await wait(0.3); print("RESULT %d checks, %d failed" % [n, bad]); get_tree().quit(1 if bad else 0)

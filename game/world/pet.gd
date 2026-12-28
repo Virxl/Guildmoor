@@ -152,7 +152,10 @@ class Walker extends Node2D:
 		if pets.news.is_empty() or not main.inside or main.front != null or not main.watching.is_empty(): return
 		for q: Array in pets.news:
 			if q.size() > 2 and q[2] == "class": main.note("e:" + str(main.game.first.maker.classes[main.game.me.role].emblem), q[0], q[1], "class"); continue
-			if Phone.on: main.note("paw", q[0], q[1], "trips" if q.size() > 2 else "pets"); continue
+			if Phone.on:
+				var page := "trips" if q.size() > 2 else "pets"
+				var opened: bool = q[0] == Trips.ui.opened or (page == "pets" and pets.have.size() == 1)
+				main.note("paw", q[0], q[1], page, 6.0, page if opened else ""); continue
 			main.note("paw", q[0], q[1], "goals"); if main.toasts and not main.toasts.all.is_empty(): (main.toasts.all[-1] as Button).button_down.connect(func() -> void: pets.ask = true; (main.game.feature("trips") as Trips).ask = q.size() > 2)        # a click on it leads to the page of the pets
 		pets.news.clear(); main.sound.say("pet")
 

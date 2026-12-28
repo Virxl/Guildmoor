@@ -38,10 +38,11 @@ func _live() -> void:
 func _state() -> Array:
 	depths.refresh(); return [depths.runs, depths.best, depths.record, depths.waiting(), depths.delver().points, depths.day, depths.challenges().map(func(c: Dictionary) -> int: return c.now)]
 func _waits(k: String) -> bool:
+	if Phone.on and k == tab: return false
 	match k:
 		"climb": return depths.milestones().any(func(m: Dictionary) -> bool: return m.done and not m.got)
 		"challenges": return depths.challenges().any(func(c: Dictionary) -> bool: return c.done and not c.got)
-		"upgrades": return depths.delver().points > 0
+		"upgrades": return not Phone.on and depths.delver().points > 0
 	return false
 
 func _show(sound := "") -> void:

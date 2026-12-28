@@ -32,7 +32,53 @@ var skill: Improve                   # the fourth tab, from the fifth prestige o
 var skill_: MasteryPage
 
 
+const Rewards = preload("res://ui/rewards.gd")
+var rewards: Rewards
+
+func _phone(g: Goals, p: Panels) -> void:
+	goals = g; panels = p; found = g.game.feature("collection"); town = g.game.feature("pass")
+	grid.free(); all.free()
+	size_flags_vertical = SIZE_EXPAND_FILL; add_theme_constant_override("separation", 8)
+	var h := Kit.row(16); add_child(h)
+	for i in 3:
+		var t := Tab.new(["Rewards", Collection.ui.tab, TownPass.ui.tab][i], tab == i)
+		t.custom_minimum_size.y = 46; t.add_theme_font_size_override("font_size", 18 if g.hints or p.page.x > 480.0 else 16)
+		t.pressed.connect(show_tab.bind(i)); Kit.give(t); h.add_child(t); tabs.append(t)
+	h.move_child(tabs[2], 1)
+	if not g.hints:
+		var resume := Kit.button("Show hints", "soft", 14); resume.custom_minimum_size.y = 46
+		resume.pressed.connect(func() -> void: g.hints = true; g.game.touch(); resume.hide())
+		h.add_child(resume)
+	if Phone.tall_:
+		event = Event.new(g.game.feature("festival")); event.pressed.connect(func() -> void: g.game.touch(); panels.wants.emit("sound", "tick"); panels.open("festival")); add_child(event)
+	rewards = Rewards.new(); add_child(rewards); rewards.setup(g, p)
+	bar = rewards.bar; log_ = LogPage.new(); add_child(log_); pass_ = PassPage.new(); add_child(pass_)
+	if tab > 2 or (tab == 2 and not _has_pass()) or (tab == 1 and not found.open()): tab = 0
+	show_tab(tab)
+
+func _phone_tab(k: int) -> void:
+	tab = k
+	for i in tabs.size(): tabs[i].turn(k == i)
+	rewards.visible = k == 0; log_.visible = k == 1; pass_.visible = k == 2
+	if event: event.visible = k == 0 and event.pic != null and not event.f.on.is_empty()
+	var z := panels.page - Vector2(0, 54)
+	if k == 1 and log_.log_ == null: log_.setup(found, panels, z)
+	if k == 2 and pass_.of == null: pass_.setup(town, panels, z)
+	if k == 0: rewards.refresh(true)
+	refresh()
+
+func _phone_refresh() -> void:
+	tabs[0].put(tab != 0 and (goals.mark("goals") or not (goals.game.feature("guild") as Guild).waiting.is_empty() or (event and event.f.waiting() > 0)))
+	tabs[1].visible = found.open(); tabs[1].put(tab != 1 and found.mark("goals"))
+	tabs[2].visible = _has_pass(); tabs[2].put(tab != 2 and _has_pass() and town.mark("pass"))
+	if tab == 1: log_.refresh()
+	elif tab == 2: pass_.refresh()
+	else:
+		if event: event.put()
+		rewards.refresh()
+
 func setup(g: Goals, p: Panels) -> void:
+	if Phone.on: _phone(g, p); return
 	goals = g; panels = p; add_theme_constant_override("separation", 12); p._head(g.ui.title, " "); var head := p.body.get_child(-1); p.body.move_child(head, 0); sub = head.get_child(0).get_child(1); sub.add_theme_font_size_override("font_size", 15)
 	head.add_child(all); head.move_child(all, 1); all.pressed.connect(func() -> void: take("", all)); grid.cols = clampi(int((p.page.x + 10.0) / WIDE), 1, 4); bar = p._scroll(grid, 100.0); add_child(bar); bar.get_v_scroll_bar().custom_minimum_size.x = 5
 	var two := Kit.row(30 if p.page.x > 900.0 else 20); var names := head.get_child(0); names.get_child(0).queue_free(); names.add_child(two); names.move_child(two, 0); found = g.game.feature("collection"); pets = g.game.feature("pets"); skill = g.game.feature("improve"); town = g.game.feature("pass"); if (tab == 6 and not _has_pass()) or (tab == 2 and pets.have.is_empty()) or (tab == 3 and not skill.mastery_open()): tab = 0
@@ -76,6 +122,7 @@ func _event_room() -> float: return 64.0 if event and event.visible else 0.0
 
 
 func show_tab(k: int) -> void:
+	if Phone.on: _phone_tab(k); return
 	tab = k; if event: event.visible = k == 0 and event.pic != null and not event.f.on.is_empty()
 	bar.visible = k == 0; sub.visible = k == 0 and not Phone.on; log_.visible = k == 1; pets_.visible = k == 2; skill_.visible = k == 3; achieve_.visible = k == 4; stats_.visible = k == 5; pass_.visible = k == 6; if k == 2: pets.ask = false
 	var z := Vector2(panels.page.x - 10.0, panels.page.y - 60.0 - (16.0 if panels.fixed != Vector2.ZERO else 0.0)); if Phone.tall_: z = Vector2(panels.page.x, panels.page.y - 54.0)
@@ -101,6 +148,7 @@ func take(id_: String, from: Control) -> void:
 
 
 func refresh() -> void:
+	if Phone.on: _phone_refresh(); return
 	if pets.ask: show_tab(2); return        # the note about a new pet was clicked
 	tabs[0].put(tab != 0 and goals.mark("goals")); tabs[1].visible = found.open(); tabs[1].put(tab != 1 and (found.mark("goals") if not Phone.on else not found.waiting().is_empty())); tabs[2].visible = not pets.have.is_empty(); tabs[2].put(tab != 2 and ((not Phone.on and not pets.fresh.is_empty()) or goals.game.feature("trips").mark("goals"))); tabs[3].visible = skill.mastery_open(); tabs[3].put(tab != 3 and skill.news and not Phone.on)
 	tabs[4].put(tab != 4 and not Phone.on and not (goals.game.feature("achieve") as Achieve).fresh.is_empty())

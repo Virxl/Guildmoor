@@ -138,7 +138,7 @@ class Bar extends Control:
 	func hush(on_: bool, g: Game) -> void: if on_ != quiet_: quiet_ = on_; put(g)
 	func left() -> float: return quick.reduce(func(a: float, q: Market.Quick) -> float: return minf(a, q.position.x) if q.visible else a, settings.position.x) - 6.0
 	func put(g: Game) -> void:
-		dot.visible = g.features.any(func(f: Feature) -> bool: return f.mark("class")); dot.position = who.position + Vector2(38, 0)
+		dot.visible = not Phone.on and g.features.any(func(f: Feature) -> bool: return f.mark("class")); dot.position = who.position + Vector2(38, 0)
 		var seen := quick.map(func(q: Market.Quick) -> bool: return q.visible); for q in quick: q.put(g); q.visible = q.visible and not quiet_
 		if seen != quick.map(func(q: Market.Quick) -> bool: return q.visible): _fit()
 		var f := g.feature("collection"); var title: String = str(f.call("title")) if f and f.has_method("title") else ""; var had := badge.visible; badge.put(g); if upright: badge.visible = false        # upright your rank is in the sheet behind your face

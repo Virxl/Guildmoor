@@ -15,7 +15,7 @@ func _init() -> void:
 
 
 func put(g: Guild) -> void:
-	if not g.has() or g.game.first_raid_alone(): visible = false; return
+	if Phone.on or not g.has() or g.game.first_raid_alone(): visible = false; return
 	var w: Dictionary = Hud.words.clan_card; var s := g.state(); var now := g.now(); var all := []; lit = not g.waiting.is_empty(); var gold := 0.0
 	for q: Dictionary in s.goals:
 		var n := int(q.need); var done: bool = float(q.done) > 0.0
