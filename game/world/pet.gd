@@ -131,7 +131,7 @@ class Walker extends Node2D:
 		# Pet progress and notices continue while a phone page covers the town.
 		next -= d; if next <= 0.0 and main.inside: next = 1.0; pets.look()
 		_tell(pets)
-		if not main.pic.visible: return
+		if not main.pic.visible: visible = false; return
 		var saw := Deck.keep(main, seen); if saw != seen:
 			seen = saw; coat = (main.game.feature("wardrobe") as Wardrobe).worn("pet"); if pet: pet.wear(coat)
 			var me := str(main.game.me); if made != "" and me != made: main._people.call_deferred()        # another face, another cloak
