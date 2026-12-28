@@ -4,7 +4,7 @@ class_name Panels extends PanelContainer
 signal closed
 signal wants(what: String, arg: Variant)
 
-const PAGES: Array[String] = ["yard", "company", "raid", "depths", "gear", "goals", "settings"]
+const PAGES: Array[String] = ["yard", "company", "raid", "depths", "gear", "goals", "settings", "pets", "stats", "mastery"]
 const KEYS: Array[String] = ["yard", "company", "raid", "gear", "goals", "settings"]        # 1 to 6 on a keyboard
 var page := Vector2(952, 500)        # the room inside a page
 var fixed := Vector2.ZERO            # in the window: how large the page is. Zero for a floating panel
@@ -57,6 +57,13 @@ func open(k: String, arg: Variant = null) -> void:
 		"company": _company()
 		"settings": _settings()
 		"class": ClassPage.build(game, self)
+		"pets":
+			var p := PetsPage.new(); body.add_child(p); p.setup(game.feature("pets"), self, page); live.append(p.refresh)
+		"stats", "mastery":
+			var stats := k == "stats"
+			_head(Stats.data.tab if stats else Improve.mastery.ui.tab)
+			var p: Variant = StatsPage.new() if stats else MasteryPage.new()
+			body.add_child(p); p.setup(game.feature("stats" if stats else "improve"), self, page - Vector2(0, 50)); live.append(p.refresh)
 		"credits": _credits()
 		"rebuild": var p := PrestigePage.new(); body.add_child(p); p.setup(game, self)
 		"away": AwayPage.build(game, self, arg)
@@ -106,7 +113,8 @@ func _section() -> String:
 	match kind:
 		"company": return kind + guild_tab
 		"settings": return kind + part
-		"goals": return kind + str(GoalsPanel.tab) + (str(PetsPage.part) if GoalsPanel.tab == 2 else "")
+		"goals": return kind + str(GoalsPanel.tab)
+		"pets": return kind + str(PetsPage.part)
 		"gear": return kind + ("sets" if Phone.tall_ and GearPage.by_set else GearPage.slot)
 		"depths": return kind + str(body.get_child(0).get("tab")) if body.get_child_count() else kind
 	return kind

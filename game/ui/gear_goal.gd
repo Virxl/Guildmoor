@@ -18,10 +18,6 @@ func _init(p: GearPage) -> void:
 
 func _go(where: String) -> void:
 	page.game.touch()
-	if where == "trips":
-		(page.game.feature("pets") as Pets).ask = true
-		(page.game.feature("trips") as Trips).ask = true
-		where = "goals"
 	page.panels.wants.emit("page", where)
 
 func _link(word: String, where: String, right: float, y: float) -> float:

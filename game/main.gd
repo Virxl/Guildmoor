@@ -97,6 +97,7 @@ static var depths_page: GDScript        # kept, so the first visit to The Depths
 var plaque: StationCard.Plaque
 var tracker: GoalsTracker                 # the nearest goal, beside the quests
 var fest: FestivalSign                    # the town event, see play/festival.gd
+var pet_spot: PetSpot
 var fish: FishSpot                # and the way to the water, once there is a fishing dock
 var visits: Visits                        # what comes by on the road
 var goal_shown := ""
@@ -470,6 +471,7 @@ func _build_window() -> void:
 		else: game.put_off("guild")
 		_goals()); act.add_child(plaque); shifts = Hud.Job.new(); shifts.pressed.connect(func() -> void: _do("shifts", null)); act.add_child(shifts); tracker = GoalsTracker.new(); tracker.setup(self)
 	fest = FestivalSign.new(); fest.setup(self); fish = FishSpot.new(); fish.setup(self)
+	if Phone.on: pet_spot = PetSpot.new(); pet_spot.setup(self)
 	side = Panels.new(); side.slim = true; hud.add_child(side); side.setup(game); side.wants.connect(_do); dim = ColorRect.new(); dim.color = Color(0.022, 0.008, 0.009, 0.55); dim.visible = false; dim.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _close_page()); hud.add_child(dim)
 	panels = Panels.new(); hud.add_child(panels); panels.setup(game); panels.wants.connect(_do); opener = "yard"; closer = Hud.Close.new(); closer.visible = false; closer.pressed.connect(_close_page); hud.add_child(closer)
 	dock = Dock.new(); dock.visible = false; hud.add_child(dock); dock.setup(game.settings.motion); dock.chosen.connect(_toggle); icons = dock.items.duplicate()
@@ -507,10 +509,7 @@ func _lead() -> void:
 		match next_action:
 			"depths": _go("depths")
 			"rebuild": panels.open("rebuild")
-			"trips":
-				(game.feature("pets") as Pets).ask = true
-				(game.feature("trips") as Trips).ask = true
-				_go("goals")
+			"trips": _go("trips")
 			"shift": _do("shifts", null)
 			_: _go(next_action)
 		return
@@ -635,7 +634,7 @@ func _show_page() -> void:
 	if over_:
 		panels.due = opener; if not panels.visible or panels.kind != opener or panels.fixed != z: panels.fixed = z; panels.open(opener)
 	else: panels.close()
-	panels.shop = side.shop if not over_ else null; panels.size = z; panels.position = (Vector2(_dock(), TOP) + (room - z) / 2).round(); dim.visible = over_; closer.visible = over_ and (not Phone.tall_ or opener == "settings"); closer.position = panels.position + Vector2(z.x - 21.0, -17.0); if Phone.on: closer.position = Vector2(W - Phone.edge.z - 46.0, (TOP - 38.0) / 2) if not Phone.tall_ else Vector2(W - 49.0, Phone.edge.y + 9.0); closer.move_to_front()
+	panels.shop = side.shop if not over_ else null; panels.size = z; panels.position = (Vector2(_dock(), TOP) + (room - z) / 2).round(); dim.visible = over_; closer.visible = over_ and (not Phone.tall_ or opener in ["settings", "pets", "stats", "mastery"]); closer.position = panels.position + Vector2(z.x - 21.0, -17.0); if Phone.on: closer.position = Vector2(W - Phone.edge.z - 46.0, (TOP - 38.0) / 2) if not Phone.tall_ else Vector2(W - 49.0, Phone.edge.y + 9.0); closer.move_to_front()
 	if Phone.tall_: top.settings.visible = not closer.visible
 	else: top.settings.visible = true
 	if top.shut != (over_ and Phone.on and not Phone.tall_): top.shut = not top.shut; top._fit()
@@ -667,6 +666,16 @@ func _fit_side() -> void:
 ## Go to a page. The town with the upgrades beside it is where you come back to.
 func _go(k: String) -> void:
 	if k == "class": panels.open(k); return
+	if Phone.on and k in ["pets", "trips"]:
+		var trips: Trips = game.feature("trips")
+		PetsPage.part = int(k == "trips" and trips.open()); trips.ask = false; k = "pets"
+		if opener == k and panels.visible:
+			var page := panels.body.get_child(0) as PetsPage
+			if not page.both.is_empty(): page.show_part(PetsPage.part)
+			return
+	if Phone.on and k in ["achieve", "rewards"]:
+		GoalsPanel.tab = 0; k = "goals"
+		if opener == k and panels.visible: (panels.body.get_child(0) as GoalsPanel).show_tab(0)
 	if k == "achieve":        # a tab of the page Goals
 		k = "goals"; GoalsPanel.tab = 4; if panels.visible and opener == k: for p: Node in panels.find_children("*", "", true, false): if p is GoalsPanel: (p as GoalsPanel).show_tab(4)
 	if not big: if not panels.visible or opener != k: _toggle(k)
@@ -710,6 +719,7 @@ func _place_act() -> void:
 	if Phone.on:        # the quests and the goals stand left and right of the chest, and its sign with the next upgrade over it
 		var low := f.end.y - 63.0; var chest := 58.0 * Vista.CHEST_BIG * pic_w / seen.size.x; var side_ := minf(168.0, (f.size.x - 16.0 - chest) / 2.0); shifts.custom_minimum_size.x = maxf(152.0, side_); GoalsTracker.WIDE = maxf(136.0, side_)
 		shifts.size.x = shifts.custom_minimum_size.x; shifts.position = Vector2(x, low); tracker.position = Vector2(f.end.x - 8.0 - GoalsTracker.WIDE, low)
+	if pet_spot: pet_spot.position = Vector2(x, f.end.y - 63.0 - (64.0 if shifts.visible else 0.0))
 	if fish: fish.position = Vector2(f.end.x - 8.0 - fish.size.x, f.end.y - 63.0 - (64.0 if tracker.visible else 0.0))
 	if visits.offer.visible: clan.visible = false        # the offer takes its place until it is answered
 	if clan.visible: clan.position = Vector2(x, y).round(); y += clan.size.y + 8.0; if Phone.on and head.position.x < clan.position.x + clan.size.x + 8.0: head.position.y = maxf(head.position.y, y)        # with large text there is little sky
@@ -841,6 +851,7 @@ func _process(d: float) -> void:
 		_hints()
 		if fest: fest.tick()
 		if fish: fish.tick()
+		if pet_spot: pet_spot.tick()
 		if tracker: later = 2
 		else:
 			for i_: String in ["raid", "company", "gear", "goals"]: icons[i_].visible = _has(i_)
@@ -1155,6 +1166,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				elif not watching.is_empty() and not over().visible: world.hurry()
 				elif big and pop.visible: pop.shut()
 				elif big and visits.offer.visible: visits.offer.shut()
+				elif big and opener in ["stats", "mastery"]: _close_page(); panels.open("class")
 				elif big: _close_page()
 				else: panels.shut()
 			KEY_SPACE:
@@ -1283,10 +1295,7 @@ func _collect_all(to := "") -> void:
 	elif big and some and game.settings.motion: coins.fly(size / 2, purse.get_global_rect().position + Vector2(22, 30), 14)
 	match to:
 		"": pass
-		"trips":
-			(game.feature("pets") as Pets).ask = true
-			(game.feature("trips") as Trips).ask = true
-			_go("goals"); panels.refresh()
+		"trips": _go("trips")
 		"company":
 			panels.clan_home(); _go(to)
 		"raid", "depths": _go(to)

@@ -13,4 +13,4 @@ func _ready() -> void:
 	g.save(); (load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); add_child(main); await wait(2.0); g = main.game; s = g.feature("stats"); var now_: float = g.now()
 	s.then = s.seen.duplicate(); s.then.at = now_ - 32000.0; if s.then.has("stage"): s.then.share = maxf(0.0, s.then.share - 0.25)
 	var gl: Guild = g.feature("guild"); if gl.has(): var st := gl.state(); for id: String in st.members: st.members[id].joined = now_ - 9000.0 if id in ["p1", "p2"] else now_ - 90000.0
-	main.panels.open("away", {hours = float(a.get("hours", "9")), supplies = g.rules.rate() * 32400.0}); var tag: String = a.get("tag", ""); await snap("away" + tag, 2.0); main.pop.shut(false); GoalsPanel.tab = 5; main._go("goals"); await snap("stats" + tag); print("DONE"); get_tree().quit()
+	main.panels.open("away", {hours = float(a.get("hours", "9")), supplies = g.rules.rate() * 32400.0}); var tag: String = a.get("tag", ""); await snap("away" + tag, 2.0); main.pop.shut(false); GoalsPanel.tab = 0 if Phone.on else 5; main._go("stats" if Phone.on else "goals"); await snap("stats" + tag); print("DONE"); get_tree().quit()

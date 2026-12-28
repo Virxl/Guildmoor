@@ -1,7 +1,7 @@
 class_name PetsPage extends VBoxContainer
-## The pets, a tab of the page Goals, and as its second part the expeditions (ui/trips_page.gd). A card for each: its picture, its level, what it gives, and one button to take it along. One you do not have is a dark shape, with how to get it.
+## The pets in town, and as its second part the expeditions (ui/trips_page.gd). A card for each: its picture, its level, what it gives, and one button to take it along. One you do not have is a dark shape, with how to get it.
 
-static var HEAD := 50.0 if not Phone.on else 38.0
+static var HEAD := 50.0 if not Phone.on else 48.0
 const LEAST := 150.0                 # how tall a card is, at the least and at the most
 const MOST := 214.0
 const WIDE := 290.0                  # and about how wide
@@ -63,7 +63,7 @@ func _switch(h: Control) -> void:
 func show_part(i: int) -> void:
 	part = i; trips.ask = false; for k in 2: both[k].turn(k == i)
 	for c in mine: c.visible = i == 0
-	help_.visible = i == 1 and not Phone.tall_; if i == 1 and trips_ == null: trips_ = TripsPage.new(); add_child(trips_); trips_.setup(trips, panels, Vector2(panels.page.x if Phone.tall_ else panels.page.x - 10.0, panels.page.y - 108.0 if Phone.tall_ else grid.get_parent().get_parent().custom_minimum_size.y))
+	help_.visible = i == 1 and not Phone.tall_; if i == 1 and trips_ == null: trips_ = TripsPage.new(); add_child(trips_); trips_.setup(trips, panels, Vector2(panels.page.x if Phone.tall_ else panels.page.x - 10.0, panels.page.y - 52.0 if Phone.tall_ else grid.get_parent().get_parent().custom_minimum_size.y))
 	if trips_: trips_.visible = i == 1
 	refresh()
 
@@ -71,7 +71,7 @@ func show_part(i: int) -> void:
 func refresh() -> void:
 	if not both.is_empty():
 		if trips.ask and part == 0: show_part(1); return        # the note about an expedition was clicked
-		both[1].put(part == 0 and trips.mark("goals")); both[0].put(part == 1 and not pets.fresh.is_empty()); if part == 1: trips_.refresh(); return
+		both[1].put(part == 0 and range(trips.out.size()).any(trips.ready)); both[0].put(false); if part == 1: trips_.refresh(); return
 	var s: String = Pets.ui.count % [pets.have.size(), Pets.all.size()]; if many.text != s: many.text = s
 	s = Pets.ui.all % pets.sum(); if sum.text != s:
 		sum.text = s; var fact: Label = sum.get_parent().find_child("Fact", true, false) if Phone.tall_ else null; if fact: fact.text = pets.sum().get_slice(",", 0)

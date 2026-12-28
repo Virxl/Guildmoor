@@ -26,7 +26,7 @@ func _ready() -> void:
 				var by: Node = load("res://dev/shot_depths.gd").new(); var d: Variant = h.feature("depths"); by._far(d, 34); d.begin(); d.run.hp = 0.84; d.run.most = 1.0; d.run.rested = d.guild().now(); by._at(d, 28, false, 0); by.free(); main._go("depths")
 			"climb": var d: Variant = h.feature("depths"); d.run = {}; d._fight = null; main._go("yard"); await wait(0.3); main._go("depths")
 			"goals": GoalsPanel.tab = 0; main._go("goals")
-			"pets": main._go("goals"); await wait(0.5); main.panels.find_children("*", "GoalsPanel", true, false)[0].show_tab(2)
+			"pets": main._go("pets")
 			_: main._go(k)
 		await wait(1.3)
 		if is_instance_valid(main.milestone): main.milestone.visible = false
