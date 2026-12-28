@@ -79,7 +79,7 @@ class Row extends PanelContainer:
 			var h := Kit.row(10); h.alignment = BoxContainer.ALIGNMENT_CENTER; add_child(h); var l := Kit.text(GuildLog.line(of.page, e), 14, Pal.GOOD if e.what in ["won", "level", "chest"] else Pal.MUTED); h.add_child(l); h.add_child(when)
 			if Phone.tall_: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; GuildBits.wide(l); GuildBits.middle(when); h.custom_minimum_size.y = 32; GuildBits.middle(l)
 			return
-		var h := Kit.row(10); add_child(h); var m: Dictionary = g.members.get(e.who, {}); if joined: h.add_child(Kit.gap(36)); when.visible = false
+		var h := Kit.row(10); add_child(h); var m: Dictionary = g.members.get(e.who, {}); if joined: h.add_child(Kit.gap(36)); when.visible = false; h.add_child(when)
 		else: var f := GuildBits.face_of(of.guild, e.who, 36.0); f.size_flags_vertical = SIZE_SHRINK_BEGIN; h.add_child(f)
 		var v := Kit.col(0); h.add_child(GuildBits.middle(GuildBits.wide(v)))
 		if not joined:

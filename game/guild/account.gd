@@ -16,7 +16,7 @@ static var settings := {}                  # of this device: they do not travel
 
 var plain := ""; var user := ""; var shown := ""; var token := ""        # plain: where the characters without an account are. shown: the name as you wrote it
 var ws: WebSocketPeer; var linked := false; var chars: Array = [null, null, null]; var answers := {}; var asked := {}; var number := 0; var asking := 0; var wait := 0.0; var tries := 0; var born := 0.0; var heard := 0.0; var pinged := 0.0; var asked_in := false; var ended := ""
-var game: Game; var slot := -1; var holding := false; var opening := false; var fetching := false
+var game: Game; var slot := -1; var suspended := false; var holding := false; var opening := false; var fetching := false
 var sent: Array = []; var put_at := -1e9; var sent_at := 0.0; var refused := 0        # what the server has not answered yet: {mark, acted, taken}
 
 
@@ -134,7 +134,7 @@ static func _id(d: Dictionary) -> String: var g: Variant = d.play.get("guild") i
 func local(i: int) -> Dictionary: var d := _read(path(i)); return {} if d.is_empty() else {id = _id(d)}.merged(Game.sync_of(d.get("sync")))
 ## What came from the server, with the settings of this device.
 func _write(i: int, r: Dictionary) -> bool:
-	var d: Variant = JSON.parse_string(str(r.get("data", ""))); if not d is Dictionary or not d.get("rules") is Dictionary or GuildState._n(d.get("season"), 1.0) < Game.SEASON: return false
+	var d: Variant = JSON.parse_string(str(r.get("data", ""))); if not d is Dictionary or not Game.usable(d) or GuildState._n(d.get("season"), 1.0) < Game.SEASON: return false
 	if not settings.is_empty(): d.settings = settings
 	d.sync = {rev = int(r.rev), dirty = false, mark = "", sent = ""}; var bak := path(i) + ".bak"; if not _put_file(path(i), JSON.stringify(d, "", true, true)): return false
 	if FileAccess.file_exists(bak): DirAccess.remove_absolute(bak)        # it may be somebody else
@@ -209,13 +209,13 @@ func choose(i: int, r: Dictionary, here: bool) -> bool:
 	if here: _set_rev(i, int(r.rev)); return true
 	return _write(i, r)
 func play(g: Game, i: int) -> void:
-	game = g; sent.clear(); if slot != i: holding = false
+	game = g; suspended = false; sent.clear(); if slot != i: holding = false
 	slot = i; _arm(); if linked and not holding: _again()
 ## Its clan knows this character by the account now.
 func _arm() -> void:
 	var l := (game.feature("guild") as Guild).link; if l is OnlineGuild and game.sync.rev > 0 and l.pass_ != token: l.pass_ = token; l.why = ""; l.wait = 0.0
 func _again() -> void:
-	if opening or game == null: return
+	if suspended or opening or game == null: return
 	var g := game
 	if g.sync.rev == 0:        # made without a connection
 		opening = true; g.save(); var a := await add(slot, path(slot)); opening = false; if game != g: return
@@ -229,7 +229,7 @@ func _again() -> void:
 	called.emit("gone" if r.how == "no_character" else r.how, r.get("r", {}))
 ## After every save.
 func push(at_once := false) -> void:
-	if game == null or not linked or not holding: return
+	if suspended or game == null or not linked or not holding: return
 	var t := now(); var s := game.sync; var l: GuildLink = (game.feature("guild") as Guild).link; var got: Array = l.unsaid(); if not at_once and got.is_empty() and t - put_at < (EVERY if s.dirty else IDLE): return
 	put_at = t; sent_at = t; s.sent = ",".join((s.sent as String).split(",", false).slice(-3) + PackedStringArray([s.mark])); var base: int = s.rev + sent.size(); sent.append({acted = game.acted, taken = got}); _say({op = "put", slot = slot, base = base, data = JSON.stringify(Game.travels(game.state()), "", true, true), ver = Updater.now_(), mark = s.mark})
 func _put_done(d: Dictionary, ok: bool) -> void:

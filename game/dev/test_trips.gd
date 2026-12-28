@@ -93,6 +93,11 @@ func _clock() -> void:
 
 func _saves() -> void:
 	var g := later(); var f := t(g); f.send(0, "camp", 3, ["dog", "hen"]); f.send(2, "river", 0, ["cat"]); f.maps.cave = true; f.time = 2; pass_(g, HOUR); g.save(); g = make(); f = t(g); ok(f.away("dog") and not f.away("cat") and f.ready(2) and absf(f.out[0].left - 7 * HOUR) < 5.0 and f.maps.has("cave") and f.time == 2 and f.last[2].place == "river", "a save keeps it"); ok(f.open(), "and it is open")
+	# A pet can leave again before its previous reward has been collected.
+	var prize := f.pay(f.out[2]); f.hurry(); f.collect(0)
+	ok(f.send(0, "camp", 3, ["cat"]) and g.save(), "the cat leaves again in an earlier slot")
+	g = make(); f = t(g); var got := f.collect(2)
+	ok(f.away("cat") and got.get("n") == prize.n and f.collect(2).is_empty(), "both the new trip and the old reward survive a restart")
 	var d := read(); d.play.erase("trips"); write(d); g = make(); f = t(g); ok(f.out == [{}, {}, {}] and f.open(), "a save from before there were expeditions")
 	for x: Variant in [{}, [], 7, "x", {out = 3, last = "x", used = {}, maps = 4, time = "x"}, {out = [1, {place = "moon", pets = ["dog"]}, {place = "camp", time = 99, pets = ["dog", "dog", "unicorn", 4], left = -5, gold = "x"}, {}, {}], used = [[5, 1], [1, "x"], 3], time = 77, dry = {camp = 1e300}}, {out = [{place = "camp", time = 0, pets = ["dog"], left = 1e12}, {place = "cave", time = 0, pets = ["dog"], left = 3}]}]:
 		d.play.trips = x; write(d); g = make(); f = t(g); pass_(g, 2.0); ok(f.out.size() == 3 and f.time >= 0 and f.time < 4 and f.out.all(func(q: Dictionary) -> bool: return q.is_empty() or (q.left >= 0.0 and q.left <= 28800.0 and not q.pets.is_empty())), "damaged data is no trouble: %s" % [x]); ok(f.out.filter(func(q: Dictionary) -> bool: return not q.is_empty() and q.left > 0.0 and "dog" in q.pets).size() <= 1, "and no pet is in two places"); f.collect(0); f.collect(2)

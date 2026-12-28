@@ -21,6 +21,8 @@ func _init() -> void:
 	ok(twin.get("won", false) and twin.entry.part < 0.5, "a member with your name keeps their own damage: %s" % twin.entry.get("part", -1)); s_.act("twin", "leave", {}, g.now())
 	# training
 	r.bank = 1e4; raid.lv.assign([0, 0, 0]); var had := raid.have(0); ok(raid.train(0) and raid.have(0) > had and raid.buy_count(0) >= 5, "trained"); r.bank = 1e30; ok(raid.have(0, raid.buy_count(0)) >= had + raid.to_bonus(0) - 5 and raid.buy_count(0) <= 5, "one press goes to the next bonus")
+	raid.lv[0] = Raid.MOST - 1
+	ok(not raid.can_train(0, 1) and not raid.train(0, 1) and raid.lv[0] == Raid.MOST - 1, "even a request for one point needs room for a whole pack")
 	var odd := []; for l in range(0, 90, 3):
 		raid.lv[0] = l; var goal := raid.have(0) + raid.to_bonus(0); var n_ := raid.buy_count(0); if raid.have(0, n_) < goal or (n_ > Raid.PACK and raid.have(0, n_ - Raid.PACK) >= goal): odd.append(l)
 	ok(odd.is_empty(), "and never buys more than that takes: %s" % [odd]); raid.lv[0] = 3

@@ -260,7 +260,7 @@ class Row extends Control:
 		var x := floorf((room - 8.0) * 0.5); return [Rect2(DISC, 0, x, 0), Rect2(DISC + x + 8.0, 0, room - 8.0 - x, 0)]
 	func _fit() -> void: var h := halves(size.x, b.visible); for i in 2: var c: Cell = [a, b][i]; c.position = h[i].position; c.size = Vector2(h[i].size.x, size.y)
 	func show_() -> void:
-		var t := page.of; lit = n <= t.reached(); a.put(("many" if page.all.visible else "wait") if t.ready(n) else "done" if t.took.has(n) else "far"); b.visible = page.paid and b.name_.text != ""; b.put("done" if lit and t.own() else "far" if t.own() else "off"); _fit(); queue_redraw()
+		var t := page.of; lit = n <= t.reached(); a.put(("many" if page.all.visible else "wait") if t.ready(n) else "done" if t.took.has(n) else "far"); b.visible = page.paid and b.pic != null and b.name_.text != ""; b.put("done" if lit and t.own() else "far" if t.own() else "off"); _fit(); queue_redraw()
 	func _draw() -> void:
 		var m := Vector2(15, size.y / 2.0); var col := PassPage.tone(TownPass.chapter(n)); var i := (n - 1) % int(TownPass.num.chapter); var t := page.of; var next_ := n == t.reached() + 1
 		if i > 0: draw_line(Vector2(15, -8), m, col.lerp(Pal.CARD, 0.35) if lit else Pal.LINE, 3.0)
@@ -270,9 +270,10 @@ class Row extends Control:
 
 ## What one side of a tier gives, with its picture. The free one is a button while it waits.
 class Cell extends Button:
-	var x := {}; var state := ""; var low := false; var pic: Control; var name_ := Kit.wrap("", 14, Pal.CREAM, "bold"); var sub := Kit.text("", 14, Pal.MUTED)
+	var x := {}; var state := ""; var low := false; var pic: Control; var name_: Label; var sub: Label
 	func _init(town: TownPass, what: Dictionary, small: bool) -> void:
 		x = what; low = small; focus_mode = FOCUS_NONE; clip_contents = true; Kit.give(self); if x.is_empty(): return
+		name_ = Kit.wrap("", 14, Pal.CREAM, "bold"); sub = Kit.text("", 14, Pal.MUTED)
 		var w := TownPass.bonus_words(x.bonus) if x.has("bonus") else TownPass.gift_words(x); name_.text = w[0] if not str(x.get("look", "")).begins_with("title") else "%s: %s" % [Wardrobe.data.slots.title, w[0]]; pic = PassPage.picture(town, x, 38.0 if low else 46.0); add_child(pic); PageBits.through(pic)
 		for l: Label in [name_, sub]: l.add_theme_constant_override("line_spacing", -1); l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; add_child(l)
 		resized.connect(_fit)

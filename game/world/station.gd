@@ -75,7 +75,8 @@ class Burst extends Node2D:
 	var u := 0.0; var much := 1.0; var tall := 70.0; var dust := Node2D.new()
 	func _init() -> void: material = Daylight.shine(); dust.draw.connect(_dust); add_child(dust)
 	func _process(d: float) -> void:
-		u += d / LONG; queue_redraw(); dust.queue_redraw(); if u >= 1.0: queue_free()
+		u += d / LONG; if u >= 1.0: hide(); queue_free(); return
+		queue_redraw(); dust.queue_redraw()
 	func _dust() -> void:
 		var o := 1.0 - pow(1.0 - minf(1.0, u * 1.25), 3.0); var a := (1.0 - u) * (1.0 - u) * 0.95
 		for i in 14:
@@ -87,6 +88,7 @@ class Burst extends Node2D:
 		var y := -tall * up; draw_texture_rect(Pal.glow_tex(), Rect2(-58, y - 20, 116, 56), false, Color(c, minf(1.0, 0.95 * a)))
 		for i in 9:
 			var x := (i - 4.0) * 10.5 + 5.0 * Pal.hash1(i * 7.7); var far := (0.65 + 0.6 * Pal.hash1(i * 3.1)) * (tall + 18.0) * (1.0 - pow(1.0 - u, 2.2)); var s := (3.0 + 2.4 * Pal.hash1(i * 9.1)) * (1.0 - u); var p := Vector2(x * (1.0 + 0.25 * u), -far)
+			if s < 0.01: continue
 			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -s * 1.6), p + Vector2(s * 0.5, 0), p + Vector2(0, s * 1.6), p + Vector2(-s * 0.5, 0)]), Color("fff3c4", minf(1.0, a * 2.0)))
 
 
@@ -153,7 +155,6 @@ func _dress() -> void:
 			if top: _pulse(Vector2(8, -72), 40, Color("a08cff"), 0.6)
 		15:
 			match step:
-				0: _flag(Vector2(0, -34), 0.1, 0.1)
 				1: for x: float in [-29.0, 29.0]: _flag(Vector2(x, -46), 12, 7)
 				2: for x: float in [-31.0, 0.0, 31.0]: _flag(Vector2(x, -75 if x == 0.0 else -70), 13, 7)
 				3: for x: float in [-38.0, -14.0, 14.0, 38.0]: _flag(Vector2(x, -108 if absf(x) > 20.0 else -96), 9, 6)

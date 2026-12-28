@@ -17,6 +17,7 @@ func _run() -> void:
 	# every look can be built, moved and changed into every other
 	for k in Rules.STATIONS:
 		var s := Station.new().setup(k, 0); root.add_child(s); var count := []
+		if k == 15: ok(s.flags.is_empty(), "no flag before the castle has a flagpole")
 		for look in [1, 2, 3, 2, 1, 0, 3, 0]: s.grow(look, true); ok(s.step == look, "%d is look %d" % [k, look]); for i in 3: s._process(0.1)
 		for look in 4: s.grow(look, true); count.append(s.get_child_count())
 		s.grow(0, true); s.grow(3, true); ok(s.get_child_count() == count[3], "%d leaves nothing behind" % k); ok(s.rises == 0, "%d changes quietly" % k); s.free()
@@ -49,6 +50,7 @@ func _run() -> void:
 	g.rules.best = 3; g.save(); var o := Game.new(c); o.path = g.path; ok(o.load_save(), "it loads"); var v := World.new(); root.add_child(v); v.setup(1920); v.set_yard(o.rules.best + 1, true, o.rules.lv); ok(looks(v) == [2, 1, 0, 0] and rises(v) == 0, "after loading: %s" % [looks(v)]); v.free()
 	# the steps of the hill: every house in its own row, the next site marked, and everybody among the houses of their own step
 	var h := Vista.new(); root.add_child(h); h.setup(1280); h.fit(Rect2(0, 0, 1280, 720), Vector2i(1280, 720)); h.set_yard(20, true); var last := 0.0
+	ok(h.lot.is_inside_tree(), "the hidden building site belongs to the full town")
 	for k in 20: ok(h.stations[k].get_parent() == h.rows[h.step_of(k)], "%d stands in its row" % k)
 	for s in 4: for e in range(1, Vista.EACH): var a := h.slot(s * Vista.EACH + e - 1); var b := h.slot(s * Vista.EACH + e); ok(b.x - a.x > 90.0 and is_equal_approx(a.y, b.y), "step %d: room between %d and %d" % [s, e - 1, e])
 	var sizes: Array = range(4).map(func(s: int) -> float: return h._size(s * Vista.EACH + 1)); ok(sizes[0] > sizes[1] and sizes[1] > sizes[2] and sizes[2] > sizes[3], "smaller the farther off: %s" % [sizes]); ok(h._size(0) > sizes[0], "the chest is the largest")
@@ -59,6 +61,7 @@ func _run() -> void:
 	# a new house: one short effect, and none without motion
 	var bursts := func() -> int: return h.stations.reduce(func(sum: int, s: Station) -> int: return sum + s.get_children().filter(func(q: Node) -> bool: return q is Station.Burst and not q.is_queued_for_deletion()).size(), 0)
 	h.set_motion(true); h.stations[2].burst(1.0); ok(bursts.call() == 1, "an effect"); for i in 12: for q in h.stations[2].get_children(): if q is Station.Burst: q._process(0.1)
+	for q in h.stations[2].get_children(): if q is Station.Burst: ok(not q.visible, "expired sparks cannot draw an empty polygon")
 	ok(bursts.call() == 0, "it ends by itself"); h.set_motion(false); h.stations[2].burst(1.0); ok(bursts.call() == 0, "none without motion")
 	# the place of a fight, and back again
 	var was := [h.tower_x, h.ts, h.front0, h.town.position.x]; h._arena(true); ok(h.tower_x > was[0] and h.ts > was[1] and h.veil.visible and not h.crews[1].visible, "the fight is out on the road"); h.end_raid(); ok([h.tower_x, h.ts, h.front0, h.town.position.x] == was and not h.veil.visible and h.crews[1].visible, "all is back after it"); h.free()

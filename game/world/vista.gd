@@ -74,7 +74,7 @@ func setup(_width: float) -> void:
 	folk = Node2D.new(); add_child(folk); fx = Node2D.new(); add_child(fx)
 	flies = _motes(16, 7.0, Vector2(560, 60), Vector2(3, 10), 0.9, 1.7, [Color(1.0, 1.0, 0.85, 0), Color(1.0, 1.0, 0.85, 0.7), Color(1.0, 1.0, 0.85, 0)]); flies.position = Vector2(420, 560); flies.spread = 180; flies.gravity = Vector2(0, -0.6); fx.add_child(flies)
 	beckon = Pal.glow(slot(0) + Vector2(0, -14), 58, Pal.FIRE, 0.0); fx.add_child(beckon)
-	plot = Plot.new(); plot.visible = false; var sites := Node2D.new(); add_child(sites); move_child(sites, tower.get_index()); sites.add_child(plot); lot = Lot.new(); banner = Banner.new(); banner.position = Vector2(618, ground - 1); banner.visible = false; var signs := Node2D.new(); add_child(signs); move_child(signs, folk.get_index()); signs.add_child(banner); nudge = Nudge.new(); nudge.visible = false; fx.add_child(nudge);
+	plot = Plot.new(); plot.visible = false; var sites := Node2D.new(); add_child(sites); move_child(sites, tower.get_index()); sites.add_child(plot); lot = Lot.new(); lot.hide(); sites.add_child(lot); banner = Banner.new(); banner.position = Vector2(618, ground - 1); banner.visible = false; var signs := Node2D.new(); add_child(signs); move_child(signs, folk.get_index()); signs.add_child(banner); nudge = Nudge.new(); nudge.visible = false; fx.add_child(nudge);
 	near = Near.new(); add_child(near); square = Node2D.new(); spill = Node2D.new(); add_child(square)
 	if Phone.on: square.z_index = 4; var stand := Big.Stand.new(); stand.position = middle_of_chest(); square.add_child(stand)
 	square.add_child(spill); weather = Weather.new().setup(self); add_child(weather); day = Daylight.new().setup(self); add_child(day)
@@ -230,9 +230,8 @@ func set_plot(k: int, ready_: bool) -> void:
 func _clear_lot() -> void:
 	for s in [1, 2, 3]: airs[s].modulate.a = 0.22 + 0.78 * clampf((stations.size() - s * EACH + 2.0) / 5.0, 0.0, 1.0)        # an empty hill stays clear
 	var next := stations.size(); for k in trees.size(): trees[k].visible = k > next or (k == next and next == 0)
-	if lot.get_parent() != _row(next): if lot.get_parent(): lot.get_parent().remove_child(lot)
 	lot.visible = next > 0 and next < Rules.STATIONS
-	if lot.visible: if lot.get_parent() == null: _row(next).add_child(lot); _row(next).move_child(lot, 0)
+	if lot.visible and lot.get_parent() != _row(next): lot.reparent(_row(next), false); _row(next).move_child(lot, 0)
 	if lot.visible: lot.position = slot(next); lot.scale = Vector2.ONE * _size(next)
 
 

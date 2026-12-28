@@ -16,19 +16,24 @@ var on := {}                         # the event of now, empty before the town h
 var done: Array[int] = [0, 0, 0]     # how far its goals are
 var took: Array[bool] = [false, false, false]        # and whose reward you have
 var kept := {}                       # id: its keepsake is yours
+var recent := []                     # previous events with progress: [slot, goal 1, goal 2, goal 3], -1 for a collected goal
+const KEEP := 32
 var serial := 0
 var _from := INF; var _to := -INF; var _clicks := -1
 
 
 func id() -> String: return "festival"
-func reset() -> void: slot = -1; on = {}; kept = {}; _clicks = -1; _from = INF; _to = -INF; serial += 1; _clear()
+func reset() -> void: slot = -1; on = {}; kept = {}; recent = []; _clicks = -1; _from = INF; _to = -INF; serial += 1; _clear()
 func _clear() -> void: done.assign([0, 0, 0]); took.assign([false, false, false])
-func to_dict() -> Dictionary: return {slot = slot, done = done, took = took, kept = kept.keys()}
+func to_dict() -> Dictionary: return {slot = slot, done = done, took = took, kept = kept.keys(), recent = recent}
 func from_dict(d: Dictionary) -> void:
 	reset(); slot = int(clampf(Game._n(d, "slot", -1.0), -1.0, 1e9))
 	if d.get("done") is Array: for i in mini(3, d.done.size()): done[i] = int(clampf(Raid._num(d.done[i]), 0.0, 1e6))
 	if d.get("took") is Array: for i in mini(3, d.took.size()): took[i] = d.took[i] is bool and d.took[i]
 	if d.get("kept") is Array: for k: Variant in d.kept: if k is String and not by_id(k).is_empty(): kept[k] = true
+	if d.get("recent") is Array:
+		for r: Variant in d.recent.slice(-KEEP):
+			if r is Array and r.size() == 4: recent.append(r.map(func(x: Variant) -> int: return int(clampf(Raid._num(x), -1.0, 1e9))))
 	if slot >= 0: _look(game.last_seen, false)        # an older save hears of its first event a moment later
 
 
@@ -64,9 +69,19 @@ func _look(t: float, tell := true) -> void:
 
 func _turn(t: float, tell: bool) -> void:
 	var s := slot_of(t); _from = start_of(s); _to = start_of(s + 1); serial += 1; var was := on; var same := s == slot
-	if s > slot:
-		if not was.is_empty() and tell: var x := collect_all(); if x > 0.0: paid.emit(x)
+	if not same:
+		if s > slot and not was.is_empty() and tell: var x := collect_all(); if x > 0.0: paid.emit(x)
+		# A clock correction can revisit either side of a boundary, even after a restart.
+		if slot >= 0 and (took.has(true) or done.max() > 0):
+			var row := [slot]
+			for i in 3: row.append(-1 if took[i] else done[i])
+			recent.append(row)
 		_clear()
+		for r: Array in recent:
+			if r[0] != s: continue
+			for i in 3: took[i] = r[i + 1] < 0; done[i] = clampi(r[i + 1], 0, 1000000)
+			recent.erase(r); break
+		if recent.size() > KEEP: recent.pop_front()
 	slot = s; on = event_of(s) if active() else {}
 	for i in 3: if took[i] and not on.is_empty(): done[i] = need(i)
 	if tell: game.boosts()

@@ -901,7 +901,10 @@ func _click_sound() -> void: if game.settings.click_sound: sound.say("stone")
 ## No need to draw what nobody can see, or to draw fast behind other windows.
 func _doze() -> void:
 	var w := get_window(); var low := _low(w)
-	if low != asleep: asleep = low; world.awake = not low; view.process_mode = Node.PROCESS_MODE_DISABLED if low else Node.PROCESS_MODE_INHERIT        # Sunday waits too
+	if low != asleep: asleep = low; world.awake = not low
+	var pause := low or (Phone.on and not pic.visible)
+	var mode := Node.PROCESS_MODE_DISABLED if pause else Node.PROCESS_MODE_INHERIT
+	if view.process_mode != mode: view.process_mode = mode
 	if big and view and low: view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var still := Time.get_ticks_msec() - last_input; var show_on := not watching.is_empty() and over().kind != "lit"; var busy := show_on or (w.has_focus() and still < 6000)
 	Engine.max_fps = 5 if low else (game.settings.win_fps if busy else mini(30 if w.has_focus() and still < 60000 else 10 if Phone.on else 20, game.settings.win_fps))
@@ -1404,6 +1407,7 @@ func _pick(with: Dictionary, here: bool) -> void:
 	if here: game.save()
 	_here()
 func _held(title: String, line: String, ways: Array) -> void:
+	Account.one.suspended = true        # a reconnect must wait for the choice on this screen
 	if away_: away_.queue_free()
 	away_ = Start.ask_over(title, line, ways); add_child(away_); away_.z_index = 30
 

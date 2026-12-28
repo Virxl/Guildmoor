@@ -28,7 +28,7 @@ func press(c: Control) -> void: await reach(c); await tap(mid(c))
 func reach(c: Control) -> void:
 	if not Phone.tall_: return
 	var n := c.get_parent(); while n:
-		if n is ScrollContainer: (n as ScrollContainer).ensure_control_visible(c)
+		if n is ScrollContainer: (n as ScrollContainer).ensure_control_visible(c); await frames(1)
 		n = n.get_parent()
 	await frames(3)
 func in_strip(c: Node) -> bool:

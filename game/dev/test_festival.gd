@@ -30,7 +30,7 @@ func _init() -> void:
 		ok(["rate", "clicks", "quests", "materials"].all(func(x: String) -> bool: return float(e.get(x, 1.0)) >= 1.0) and ["price", "training"].all(func(x: String) -> bool: return float(e.get(x, 1.0)) <= 1.0), e.id + " makes nothing worse"); ok(["rate", "clicks", "quests", "materials", "price", "training"].filter(func(x: String) -> bool: return e.has(x)).size() == 1, e.id + " has one rule")
 		for w: String in ["price", "training"]: if e.has(w): var off := "%d%%" % roundi((1.0 - float(e[w])) * 100.0); ok(str(e.short).contains(off) and str(e.says).contains(off) and e.badge == "-" + off, e.id + " says what it does: " + off)
 		var g := town(slot(e.id)); var x := f(g); ok(x.on.id == e.id, e.id + " is on"); for i in 3: ok(x.says(i) != "" and not x.says(i).contains("%"), "a goal in words: " + x.says(i))
-		ok(LogArt.new().has_method("_fest_" + str(e.id)), "its keepsake has a picture"); g.let_go()
+		var art := LogArt.new(); ok(art.has_method("_fest_" + str(e.id)), "its keepsake has a picture"); art.free(); g.let_go()
 	ok(names.size() == 8 and had.size() >= 15, "most businesses have their event: %d" % had.size())
 	# what each does
 	var plain := town(slot("hunt")); var g := town(slot("harvest"))
@@ -53,6 +53,10 @@ func _init() -> void:
 	# the clock put back and forward again
 	g = town(slot("fair"), 7200.0); x = f(g); for i in 3: x._count(x.on.goals[i][0], 999)
 	x.collect_all(); go(g, -5400.0); ok(x.took == [true, true, true] and x.waiting() == 0, "a little back: still collected"); go(g, -4 * 86400.0); ok(x.took == [true, true, true] and x.collect_all() == 0.0, "days back: still collected"); go(g, 4 * 86400.0 + 5400.0); var life := g.rules.life; x.collect_all(); ok(g.rules.life == life, "and forward again pays nothing by itself")
+	go(g, -4 * 86400.0); go(g, 1.0); ok(g.save(), "saved with an earlier date")
+	var back := Game.new(data); back.path = g.path; ok(back.load_save(), "reloaded behind the clock"); back.skip = g.skip; g = back; x = f(g); go(g, 4 * 86400.0)
+	for i in 3: x._count(x.on.goals[i][0], 999)
+	ok(x.collect_all() == 0.0, "putting the clock back and forward cannot reopen the same rewards")
 	var bare := town(slot("fair")); bare.features.erase(f(bare)); var ms := Time.get_ticks_msec(); go(bare, 9.0e9); var without := Time.get_ticks_msec() - ms; ms = Time.get_ticks_msec(); go(g, 9.0e9); ms = Time.get_ticks_msec() - ms; ok(ms < without * 2 + 1000 and not x.on.is_empty(), "a clock wrong by centuries does not hang: %d ms, without events %d" % [ms, without]); print("centuries: %d ms, without events %d" % [ms, without])
 	# saves
 	g = town(slot("trade")); x = f(g); x.shifts(4); x.kept.hunt = true; ok(g.save(), "saved"); var again := Game.new(data); again.path = g.path; ok(again.load_save() and f(again).done == x.done and f(again).kept.has("hunt") and f(again).on.id == "trade" and is_equal_approx(again.rules.rate(), g.rules.rate()), "and loaded the same")

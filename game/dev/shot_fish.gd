@@ -8,7 +8,7 @@ func _ready() -> void:
 	var g := Game.new(Phone.read("res://content.json")); g.path = "user://shot_fish.json"; g.reset(); _stand(g, "late", {calm = "1"}); g.feature("events").next = 1e9; g.rules.rank = 3; g.settings.notes = false
 	var f: Fishing = g.feature("fishing"); f.xp = 530.0; f.caught = 90; f.bait = 7.4; for q: Dictionary in Fishing.all.slice(0, 15): f.have[q.id] = [3 + randi() % 20, lerpf(q.kg[0], q.kg[1], 0.6)]
 	if "year" not in only: g.feature("newyear").had = 9999
-	if "year" in only or "party" in only: g.skip = Time.get_unix_time_from_datetime_string("2027-01-01T20:00:00") - g.now()
+	if "year" in only or "party" in only: g.skip = next_year(Time.get_unix_time_from_system(), "01-01T20:00:00") - g.now()
 	var pets: Pets = g.feature("pets"); for p: String in ["dog", "cat", "wolf", "otter", "dragon"]: pets.have[p] = Pets.most() if p != "cat" else 700.0
 	pets.with = "otter"; pets.gold = {wolf = true, dragon = true}; pets.fresh.clear(); g.last_seen = g.now(); g.last_touch = g.now(); g.save()
 	(load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); add_child(main); await wait(6.0 if "year" in only else 5.0); f = main.game.feature("fishing"); main.toasts.visible = false

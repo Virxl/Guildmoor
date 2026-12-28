@@ -41,7 +41,6 @@ const HEAD_START: float = 0.0                # hours of income to begin with aft
 const FULL_HOURS: float = 24.0
 const SLOW_RATE: float = 0.25
 const SLOW_UNTIL: float = 168.0
-const FIRST_SESSION: int = 30
 
 # Small jobs. They come round quickly while you play and slowly while you are gone.
 const JOB_HERE: float = 240.0        # seconds to the next one while you play
@@ -71,8 +70,6 @@ const OLD_OPENING_UNIT: Array[float] = [0.5, 0.75, 1.25, 2.5, 5.0, 30.0, 1500.0]
 
 # Units and numerical safety limits
 const SECONDS_PER_HOUR: float = 3600.0
-const MINUTES_PER_HOUR: float = 60.0
-const SECONDS_PER_MINUTE: float = 60.0
 const MAX_VALUE: float = 1.0e300
 const MAX_LEVEL: int = 2147483647
 const MAX_COUNT: int = 9007199254740991
@@ -170,6 +167,7 @@ var _level_prices: PackedFloat64Array = PackedFloat64Array()
 var _level_units: PackedFloat64Array = PackedFloat64Array()
 var _prices: PackedFloat64Array = PackedFloat64Array()
 var _rates: PackedFloat64Array = PackedFloat64Array()
+var _gains := PackedFloat64Array()
 var _paybacks: PackedFloat64Array = PackedFloat64Array()
 var _multiplier: float = 1.0
 var _total_rate: float = 0.0
@@ -198,6 +196,7 @@ func _init() -> void:
 	_level_units.resize(STATIONS)
 	_prices.resize(STATIONS)
 	_rates.resize(STATIONS)
+	_gains.resize(STATIONS)
 	_paybacks.resize(STATIONS)
 
 	_refresh()
@@ -414,7 +413,8 @@ func _refresh() -> void:
 			_paybacks[k] = MAX_VALUE
 			continue
 
-		var payback: float = _ratio(_prices[k], _output_gain(k, 1))
+		_gains[k] = _output_gain(k, 1)
+		var payback: float = _ratio(_prices[k], _gains[k])
 		var nearby: int = _next_doubling(level)
 
 		if level > 0 and nearby <= DOUBLE_LOOKAHEAD and nearby <= MAX_LEVEL - level:
@@ -535,7 +535,7 @@ func best_buy() -> Dictionary:
 
 		# Opening a business also unlocks its milestones. Without a limit the small
 		# first level keeps the last one out of the suggestions even when it is cheap.
-		var penalty := _ratio(TOO_SMALL * _total_rate, _output_gain(k, 1))
+		var penalty := _ratio(TOO_SMALL * _total_rate, _gains[k])
 		if lv[k] == 0: penalty = minf(1.0, penalty)
 		var score: float = _mul(_paybacks[k], 1.0 + penalty)
 		if _prices[k] > bank:

@@ -241,12 +241,12 @@ class Help extends PanelContainer:
 		var g := page.guild.state(); var now := page.guild.now(); visible = g.knows() and g.members.size() > 1; if not visible: was = "-"; return
 		var who := page.guild.wanting().slice(0, MOST); var me := page.me(); var asks := g.asks(me, now); var may := g.may_wish(me, now); var got: int = g.wishes[me].by.size() if g.wishes.has(me) else 0; var key := str([who, asks, may, got, who.map(func(x: String) -> String: return g.members[x].name)]); if key == was: return
 		was = key; for c in get_children(): remove_child(c); c.queue_free()
-		var u := page.u; var num: Dictionary = GuildState.num.help; var v := Kit.col(7); add_child(v); var h := Kit.row(10); v.add_child(h); var t := GuildBits.wide(Kit.col(2))
+		var u := page.u; var num: Dictionary = GuildState.num.help; var v := Kit.col(7); add_child(v); var h := Kit.row(10); v.add_child(h)
 		if Phone.tall_:
 			var tip: String = "%s\n%s" % [u.help_line % [int(num.most), int(num.mats)], u.help_tip % [int(num.paid), int(num.coins)]]; h.add_child(PageBits.way(u.help, "" if may else u.help_wait % [got, int(num.most)] if asks else u.help_full, func() -> void: PageBits.about(page.panels, u.help, [tip])))
 			if may: h.add_child(_button("Ask", "soft", func() -> void: page.ask("wish"), "HelpAsk"))
 			_wishes(v, who, g); return
-		h.add_child(GuildBits.middle(t)); t.add_child(Kit.text(u.help, 17, Pal.CREAM, "serif")); var l := Kit.wrap(u.help_wait % [got, int(num.most)] if asks else u.help_line % [int(num.most), int(num.mats)] if may else u.help_full, 14, Pal.MUTED); l.add_theme_constant_override("line_spacing", -3); t.add_child(l)
+		var t := GuildBits.wide(Kit.col(2)); h.add_child(GuildBits.middle(t)); t.add_child(Kit.text(u.help, 17, Pal.CREAM, "serif")); var l := Kit.wrap(u.help_wait % [got, int(num.most)] if asks else u.help_line % [int(num.most), int(num.mats)] if may else u.help_full, 14, Pal.MUTED); l.add_theme_constant_override("line_spacing", -3); t.add_child(l)
 		if may: h.add_child(_button(u.help_ask, "soft", func() -> void: page.ask("wish"), "HelpAsk"))
 		_wishes(v, who, g)
 	func _wishes(v: Control, who: Array, g: GuildState) -> void:

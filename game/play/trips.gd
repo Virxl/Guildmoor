@@ -38,7 +38,9 @@ func from_dict(d: Dictionary) -> void:
 	for i in out.size():
 		if d.get("last") is Array and i < d.last.size(): last[i] = _read(d.last[i], {})
 		if not d.get("out") is Array or i >= d.out.size(): continue
-		var t := _read(d.out[i], busy); if t.is_empty(): continue
+		# A returned team can already be away again in another slot.
+		var away_ := d.out[i] is Dictionary and Game._n(d.out[i], "left", 0.0) > 0.0
+		var t := _read(d.out[i], busy if away_ else {}); if t.is_empty(): continue
 		t.left = clampf(Game._n(d.out[i], "left", 0.0), 0.0, float(times[t.time].seconds)); t.gold = maxf(0.0, Game._n(d.out[i], "gold", 0.0)); t.seed = int(Game._n(d.out[i], "seed", 1.0)); if t.left > 0.0: for p: String in t.pets: busy[p] = true
 		out[i] = t
 static func _read(x: Variant, busy: Dictionary) -> Dictionary:
