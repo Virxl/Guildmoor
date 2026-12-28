@@ -1,10 +1,24 @@
 extends SceneTree
 ## Pages must let go of their controls, including those never shown on a phone.
 var n := 0; var bad := 0
+class Glass extends Control:
+	var reads := 0
+	var K: float:
+		get: reads += 1; return 1.0
+	func _tall() -> float: return 600.0
+
 func _init() -> void: run()
 func run() -> void:
 	await process_frame
 	Phone.on = true; Phone.tall_ = true
+	var glass := Glass.new(); root.add_child(glass)
+	var fingers := Fingers.new(); fingers.main = glass; glass.add_child(fingers)
+	var field := LineEdit.new(); glass.add_child(field); field.grab_focus()
+	fingers._room(0.1)
+	n += 1; if not field.has_focus() or glass.reads != 0: bad += 1; print("FAIL measuring the keyboard every frame without one")
+	Phone.keys = 250; fingers._room(0.1)
+	n += 1; if glass.reads != 1: bad += 1; print("FAIL ignoring a simulated keyboard")
+	Phone.keys = 0; glass.free()
 	var g := Game.new(Phone.read("res://content.json")); g.reset()
 	var stand := preload("res://dev/shot_menus.gd").new(); stand._stand(g, "late", {}); stand.free()
 	g.settings.rules = true
@@ -12,6 +26,11 @@ func run() -> void:
 		var before := Node.get_orphan_node_ids()
 		var p := Panels.new(); root.add_child(p); p.setup(g); p.fixed = Vector2(430, 820) if k != "fish" else Vector2.ZERO; p.due = k; p.open(k)
 		for i in 3: await process_frame
+		if k == "company":
+			var company: GuildPage = p.body.get_child(0); company.turn("chat")
+			var row := GuildChat.Row.new(company.body, {id = 1, who = company.me(), name = "Ren", what = GuildState.SAY, text = "Hi"}, true)
+			row.put({at = company.guild.now() - 720.0}); row.free()
+		if k == "goals": PassPage.Cell.new(g.feature("pass"), {}, false).free()
 		if k == "fish":
 			var page: FishPage = p.body.get_child(0)
 			page.press(); p.shut(false); var left := page.line.left; page._process(0.05)

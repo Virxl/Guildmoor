@@ -238,7 +238,7 @@ func _untip() -> void:
 ## Everything moves up until the line you write in is above it.
 func _room(d: float) -> void:
 	var f := get_viewport().gui_get_focus_owner(); var to := 0.0
-	if f is LineEdit and f.is_visible_in_tree():
+	if f is LineEdit and f.is_visible_in_tree() and (Phone.real or Phone.keys > 0):
 		var tall: float = float(Phone.keys if Phone.keys > 0 else DisplayServer.virtual_keyboard_get_height()) / main.K
 		if tall > 0.0: var r: Rect2 = f.get_global_rect(); to = clampf(r.end.y + 12.0 - (main._tall() - tall), 0.0, maxf(0.0, r.position.y - 4.0))
 	if absf(to - up) < 0.5 and up == to: return

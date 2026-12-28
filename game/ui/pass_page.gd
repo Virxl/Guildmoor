@@ -270,9 +270,10 @@ class Row extends Control:
 
 ## What one side of a tier gives, with its picture. The free one is a button while it waits.
 class Cell extends Button:
-	var x := {}; var state := ""; var low := false; var pic: Control; var name_ := Kit.wrap("", 14, Pal.CREAM, "bold"); var sub := Kit.text("", 14, Pal.MUTED)
+	var x := {}; var state := ""; var low := false; var pic: Control; var name_: Label; var sub: Label
 	func _init(town: TownPass, what: Dictionary, small: bool) -> void:
 		x = what; low = small; focus_mode = FOCUS_NONE; clip_contents = true; Kit.give(self); if x.is_empty(): return
+		name_ = Kit.wrap("", 14, Pal.CREAM, "bold"); sub = Kit.text("", 14, Pal.MUTED)
 		var w := TownPass.bonus_words(x.bonus) if x.has("bonus") else TownPass.gift_words(x); name_.text = w[0] if not str(x.get("look", "")).begins_with("title") else "%s: %s" % [Wardrobe.data.slots.title, w[0]]; pic = PassPage.picture(town, x, 38.0 if low else 46.0); add_child(pic); PageBits.through(pic)
 		for l: Label in [name_, sub]: l.add_theme_constant_override("line_spacing", -1); l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; add_child(l)
 		resized.connect(_fit)
