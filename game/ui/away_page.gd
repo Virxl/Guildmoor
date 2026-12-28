@@ -17,7 +17,7 @@ static func build(game: Game, p: Panels, a: Dictionary) -> void:
 	var h := Kit.row(14); var v := Kit.col(-1); v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; v.add_child(Kit.text(game.content.ui.away_title, 28 if not Phone.on else 24, Pal.CREAM, "serif")); v.add_child(Kit.text(Hud.words.away.sub % Perks.about(a.hours * 3600.0), 15, Pal.MUTED)); h.add_child(v); h.add_child(Kit.push()); body.add_child(h)
 	v = Kit.col(-3); v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(v); var sum := Kit.text("+" + Kit.cash(a.supplies), 30 if not Phone.on else 26, Pal.COIN, "bold"); sum.name = "Sum"; var from := Kit.text(w.gold, 14, Pal.MUTED); v.add_child(sum); v.add_child(from); for l: Label in [sum, from]: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if a.hours > game.rules.full_hours + 0.1: body.add_child(Kit.text(w.slow % Perks.about(game.rules.full_hours * 3600.0), 14, Pal.FAINT))
-	var parts := Parts.new(game, p, wide); body.add_child(parts); body.add_child(Kit.gap(0, 12 if not low else 8))
+	var parts := Parts.new(game, p, wide); body.add_child(parts); _ask(game, p); body.add_child(Kit.gap(0, 12 if not low else 8))
 	var b := Kit.button(Hud.words.away.next, "go", 17); b.name = "Return"; b.custom_minimum_size.y = 46; b.pressed.connect(func() -> void: p.shut(); p.wants.emit("return", "")); body.add_child(b); p.live.append(parts.refresh)
 	if not game.settings.motion: return
 	_count_up(sum, float(a.supplies), p)
@@ -33,10 +33,20 @@ static func _build_tall(game: Game, p: Panels, a: Dictionary, wide: float, win_y
 	var sum := Kit.text("+" + Kit.cash(a.supplies), 24, Pal.COIN, "bold"); sum.name = "Sum"; gold_row.add_child(sum)
 	body.add_child(PageBits.box(gold_row, 14, 10))
 	if a.hours > game.rules.full_hours + 0.1: body.add_child(Kit.wrap(w.slow % Perks.about(game.rules.full_hours * 3600.0), 14, Pal.FAINT))
-	var parts := Parts.new(game, p, wide); body.add_child(parts)
+	var parts := Parts.new(game, p, wide); body.add_child(parts); _ask(game, p)
 	var b := Kit.button(Hud.words.away.next, "go", 17); b.name = "Return"; b.custom_minimum_size.y = 56; parts.collect = b; parts.refresh(); b.pressed.connect(func() -> void: p.shut(); p.wants.emit("return", "")); body.add_child(b); p.live.append(parts.refresh)
 	if not game.settings.motion: return
 	_count_up(sum, float(a.supplies), p)
+
+
+## Whether the phone may say when something is ready. Once answered it is never asked again.
+static func _ask(game: Game, p: Panels) -> void:
+	if not Reminders.asks(game): return
+	game.settings.remind_asked += 1; var w := Reminders.words; var h := Kit.row(8); var box := PageBits.box(h, 14, 8); box.name = "Remind"; var l := Kit.wrap(w.ask, 15); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(l)
+	for yes: bool in [false, true]:
+		var b := Kit.button(w.yes if yes else w.no, "soft" if yes else "quiet", 15); b.name = "Remind_yes" if yes else "Remind_no"; b.custom_minimum_size = Vector2(56, 48); h.add_child(b)
+		b.pressed.connect(func() -> void: game.settings.remind_asked = int(Reminders.num.asks); box.hide(); if yes: p.wants.emit("set", ["remind", true]))
+	p.body.add_child(box)
 
 
 ## The gold counts up once. A tap anywhere shows all of it.

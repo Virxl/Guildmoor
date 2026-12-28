@@ -1,0 +1,14 @@
+{
+	"about": "Messages from the phone while the game is closed. first: none sooner than this after you leave, gap: so far apart, both in seconds. from and to: the hours of the day they may come, by the clock of the phone. asks: how often the welcome back page asks.",
+	"numbers": {"first": 10800, "gap": 28800, "from": 9, "to": 21, "asks": 2},
+	"words": {
+		"name": "Reminders", "line": "Up to two a day, and never at night.",
+		"ask": "Want a reminder when something is ready?", "yes": "Yes", "no": "No",
+		"raid": ["Your raid attacks are ready", "All %d are back."],
+		"trips": ["Your pets are back", "They returned from the %s."],
+		"siege": ["Monsters are attacking", "%d attacks on your town are waiting for you."],
+		"fishing": ["Your bait box is full", "%d bait, ready for the dock."],
+		"quests": ["Your quests are ready", "%d are waiting to be collected."],
+		"day": ["Your town has a day of gold", "It earns slower until you come back."]
+	}
+}

@@ -28,7 +28,7 @@ window/energy_saving/keep_screen_on.android=false
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg")
+enabled=PackedStringArray("res://addons/EternaReminders/plugin.cfg", "res://addons/GodotGooglePlayBilling/plugin.cfg")
 
 [rendering]
 

@@ -255,6 +255,7 @@ func _phone_settings(w: Dictionary) -> void:
 	var controls := Kit.col(8); controls.size_flags_horizontal = SIZE_EXPAND_FILL; all.add_child(controls)
 	_slide(controls, w.music, "music_vol"); _slide(controls, w.sound_effects, "sound_vol")
 	_yes(controls, Hud.words.phone.buzz, "buzz"); _yes(controls, w.notes, "notes")
+	if Reminders.here(): _yes(controls, Reminders.words.name, "remind"); controls.add_child(Kit.wrap(Reminders.words.line, 14, Pal.MUTED))
 	var links := Kit.col(10); links.size_flags_horizontal = SIZE_EXPAND_FILL; all.add_child(links)
 	if Account.one:
 		var signed := Account.one.user != ""

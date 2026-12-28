@@ -111,7 +111,7 @@ func _button(node: Node) -> void:
 	if node is BaseButton and is_ancestor_of(node): Kit.give(node)
 
 
-const KEPT: Array[String] = ["volume", "music_vol", "sound_vol", "mute", "buzz", "notes", "rules"]
+const KEPT: Array[String] = ["volume", "music_vol", "sound_vol", "mute", "buzz", "notes", "rules", "remind", "remind_asked"]
 func _ready() -> void:
 	if Phone.on: get_tree().node_added.connect(_button)
 	theme = Kit.tips(); get_window().title = Game.display_name; Phone.words(GuildState.data)        # the server reads that file too, and knows nothing about phones
@@ -154,6 +154,7 @@ func _ready() -> void:
 	Platform.begin(get_tree()); Updater.begin(get_tree(), game.settings.updates); if Updater.one and not Updater.one.changed.is_connected(_update): Updater.one.changed.connect(_update)
 	if big and not inside: _front(); return
 	inside = true; if Account.owns(game.path): Account.one.play(game, slot)
+	Reminders.back(); _reminds(); if Reminders.here() and not Reminders.sys.is_connected("answered", _reminds): Reminders.sys.connect("answered", _reminds)
 	if big: _layout(); _icons()
 	_people(); world.set_yard(_owned(), true, game.rules.lv); _week()
 	shown = game.rules.bank; _welcome()
@@ -1289,6 +1290,7 @@ func _do(what: String, arg: Variant) -> void:
 				return
 			if arg[0] == "updates" and arg[1] and Updater.one: Updater.one.look()
 			sound.levels(); sound.say("tick"); if big and arg[0] == "ui": _measure()
+			if arg[0] == "remind" and arg[1] and Reminders.here(): Reminders.sys.ask()
 			if arg[0] == "turn": Phone.turn(int(arg[1]))
 			if arg[0] == "buzz": Phone.buzz_on = bool(arg[1]); Phone.buzz("good")
 			if big and arg[0] != "full": _apply()
@@ -1478,12 +1480,20 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: _quit()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST: _back()
 	elif what == NOTIFICATION_APPLICATION_PAUSED:        # another app is in front. The phone may close this one at any time without a word
-		held_for = -1.0; backed = -9000; if game and game.path != "" and not front and inside and not away_: _save(); if Account.one: Account.one.leave(0.4)
+		held_for = -1.0; backed = -9000; if game and game.path != "" and not front and inside and not away_: _save(); Reminders.leave(game)
+		if Account.one: Account.one.leave(0.4)
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		Store.shop().again()
 		if Account.one: Account.one.fresh()
+		if game and not front and inside: Reminders.back(); _reminds()
 		if unsaved: _save()        # what could not be saved then, and says so if it still cannot
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_OUT: slow = 1.0
+
+
+## The phone has answered, or the player comes back from its settings: the switch says what is so.
+func _reminds(_yes := false) -> void:
+	if game == null or not game.settings.remind or Reminders.on(game): return
+	game.settings.remind = false; _save(); if panels and panels.kind == "settings": panels.open("settings")
 
 
 ## The back button of a phone does what Esc does. With nothing left to close, a second press within three seconds leaves the game.
@@ -1523,6 +1533,7 @@ func _lose() -> void:
 var asked := false
 func _quit() -> void:
 	if game and not front and (inside or not big) and not away_ and not game.save() and not asked: asked = true; _lose(); return        # a second try closes all the same
+	if game and not front and inside and not away_: Reminders.leave(game)
 	if game and not front: (game.feature("guild") as Guild).link.close()
 	if Account.one: Account.one.leave()
 	if Updater.one and game and game.settings.updates: Updater.one.swap()
