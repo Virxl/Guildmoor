@@ -15,7 +15,7 @@ func hook() -> void:
 	ok(page.act.text == Fishing.ui.bite, "the button says so: " + page.act.text); await finger(mid(page.act), true); ok(page.line.state == "fight" and page.held, "a finger on the button pulls")
 func _ready() -> void:
 	for e in ["", ".bak"]: if FileAccess.file_exists(FILE + e): DirAccess.remove_absolute(FILE + e)
-	var g := Game.new(Phone.read("res://content.json")); g.path = FILE; g.reset(); _stand(g, "late", {}); g.settings.notes = false; g.feature("events").next = 1e9; g.skip = Time.get_unix_time_from_datetime_string("2027-02-01T12:00:00") - g.now(); g.last_seen = g.now(); g.last_touch = g.now(); g.save(); g.let_go()
+	var g := Game.new(Phone.read("res://content.json")); g.path = FILE; g.reset(); _stand(g, "late", {}); g.settings.notes = false; g.feature("events").next = 1e9; g.skip = next_year(Time.get_unix_time_from_system(), "02-01T12:00:00") - g.now(); g.last_seen = g.now(); g.last_touch = g.now(); g.save(); g.let_go()
 	(load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); get_parent().add_child.call_deferred(main); await wait(3.0); f = main.game.feature("fishing"); f.rng.seed = 5
 	var spot := find("FishSpot"); ok(f.told, "the town has told about it"); await tap(spot); await wait(0.5); page = find("FishPage"); if page == null: page = main.find_children("*", "FishPage", true, false)[0]
 	ok(page.is_visible_in_tree(), "the button in the town opens the water"); ok(f.bait == 10.0 and page.fact.text == Fishing.ui.count % [0, 24], "ten bait and an empty book")
@@ -44,7 +44,7 @@ func _ready() -> void:
 	# the way out in the middle of a fight, and what was kept
 	await hook(); main._notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(0.8); await finger(Vector2(5, 5), false); ok(not is_instance_valid(page) or not page.is_visible_in_tree(), "back closes it"); main._save(); var again := Game.new(Phone.read("res://content.json")); again.path = FILE; ok(again.load_save() and (again.feature("fishing") as Fishing).have.size() == 1 and (again.feature("fishing") as Fishing).caught == 1, "all of it is saved"); again.let_go()
 	# New Year
-	ok(not (main.game.feature("newyear") as NewYear).ready(), "no present in February"); main.game.skip += Time.get_unix_time_from_datetime_string("2027-12-31T20:00:00") - main.game.now(); main.game.last_seen = main.game.now(); await wait(4.0)
+	ok(not (main.game.feature("newyear") as NewYear).ready(), "no present in February"); main.game.skip += next_year(Time.get_unix_time_from_system(), "12-31T20:00:00") - main.game.now(); main.game.last_seen = main.game.now(); await wait(4.0)
 	for j in 6:
 		if find("Present"): break
 		main._notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(1.5)

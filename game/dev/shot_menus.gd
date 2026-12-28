@@ -2,6 +2,8 @@ extends Node
 ## Every menu in one run: w8.sh menus pics shot_menus --save=user://shot_menus.json at=late show=yard,gear.ring,goals,goals.1,goals.2,company.hall,settings.display,pop.rebuild [tag=960] --window=1280x720
 ## at: first (a few minutes in), early (the first raids) or late (some weeks in). After the dot: the tab, or for pop the window. "scroll" after another dot moves the page down. Writes user://m_<at>_<page><tag>.png
 var main: Node
+static func next_year(now: float, date: String) -> int:
+	return Time.get_unix_time_from_datetime_string("%04d-%s" % [Time.get_date_dict_from_unix_time(int(now)).year + 1, date])
 func wait(s: float) -> void: await get_tree().create_timer(s).timeout
 func _ready() -> void:
 	var a := {}; for x in OS.get_cmdline_user_args(): if x.contains("=") and not x.begins_with("--"): a[x.get_slice("=", 0)] = x.get_slice("=", 1)
