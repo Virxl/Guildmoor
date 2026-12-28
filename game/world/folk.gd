@@ -225,6 +225,10 @@ class Part extends Art:
 			else: oval(e, 0.08, 0.64, 0.80 if mood != "fear" else 0.95, black); dot(e + 0.2, -0.26, 0.21, Color.WHITE)
 			var up: float = {"fight": [-1.95, -1.05], "happy": [-1.9, -2.05], "fear": [-1.55, -2.25]}.get(mood, [-1.62, -1.72])[1]; var out: float = {"fight": [-1.95, -1.05], "happy": [-1.9, -2.05], "fear": [-1.55, -2.25]}.get(mood, [-1.62, -1.72])[0]
 			line(e - in_ * 0.95, out, e + in_ * 0.80, up, brow, 0.55)
+		if int(look.get("age", 0)) >= 2:        # the years: under the eyes, and beside the mouth when somebody is really old
+			var deep := skin.darkened(0.34)
+			for x: float in [-1.2, 2.3]: line(x + g - 0.75, 1.32, x + g + 0.75, 1.42, deep, 0.26)
+			if int(look.age) >= 3: line(-1.35 + g, 2.0, -1.75 + g, 3.0, deep, 0.28); line(2.55 + g, 2.0, 2.95 + g, 3.0, deep, 0.28); line(-0.5 + g, -3.0, 1.7 + g, -3.05, deep, 0.24)
 		var m := Vector2(0.55 + gaze * 1.1, 2.35)
 		match mood:
 			"happy": poly([m.x - 1.35, m.y - 0.35, m.x + 1.35, m.y - 0.35, m.x + 0.95, m.y + 0.65, m.x, m.y + 1.05, m.x - 0.95, m.y + 0.65], black); poly([m.x - 0.95, m.y - 0.3, m.x + 0.95, m.y - 0.3, m.x + 0.8, m.y + 0.08, m.x - 0.8, m.y + 0.08], Color("fff6ea"))

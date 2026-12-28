@@ -27,7 +27,7 @@ func from_dict(d: Dictionary) -> void:
 	reset(); hints = d.hints if d.get("hints") is bool else true
 	var a: Dictionary = d.top if d.get("top") is Dictionary else {}; var b: Dictionary = d.had if d.get("had") is Dictionary else {}
 	for t: Dictionary in tracks: top[t.id] = clampf(Game._n(a, t.id, 0.0), 0.0, Rules.MAX_VALUE if t.has("cash") else MOST)
-	top.rate = clampf(Game._n(a, "rate", 0.0), 0.0, game.rules.life); top.from = clampf(Game._n(a, "from", 0.0), 0.0, game.rules.life); look()
+	top.rate = clampf(Game._n(a, "rate", 0.0), 0.0, maxf(game.rules.life, game.rules.rate())); top.from = clampf(Game._n(a, "from", 0.0), 0.0, game.rules.life); look()
 	for t: Dictionary in tracks: had[t.id] = clampf(Game._n(b, t.id, 0.0), 0.0, top[t.id])        # nobody has collected what they have not reached
 	_count()
 
@@ -41,6 +41,8 @@ func bought(_k: int, n: int) -> void: top.upgrades += n; look()
 func trained(_b: int, _n: int) -> void: look()
 func raided(_e: Dictionary) -> void: look()
 func rebuilt() -> void: top.from = game.rules.life; look()
+## What rewards are worth goes by the best income of this life, or the first one would pay for all of the next.
+func reborn() -> void: top.rate = 0.0; look()
 func shifts(_n: int) -> void: look()
 
 
@@ -60,7 +62,7 @@ func _now(track: String) -> float:
 		"jobs": return game.shifts_worked
 		"clicks": return game.clicks
 		"crowbar", "luck": return (game.feature("clicks") as Clicks).level(track)
-		"cash": return r.life
+		"cash": return r.ever()
 		"guns", "tools", "horses": return raid.have(BARS[track])
 		"wins": return game.road.size()
 		"bosses": return range(GuildState.bosses()).filter(raid.beaten).size()

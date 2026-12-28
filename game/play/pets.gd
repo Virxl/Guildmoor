@@ -103,7 +103,7 @@ func count(p: Dictionary) -> int:
 		"quests", "quest": return game.shifts_worked
 		"wins": return game.road.size()
 		"fish": return (game.feature("fishing") as Fishing).caught
-		"rank": return game.rules.rank + game.rules.renewals
+		"rank": return game.ranks_ever() + game.rules.renewals
 		"boss": return game.road.filter(func(e: Dictionary) -> bool: return _fits(p, int(e.n))).size()
 	return 0
 func _fits(p: Dictionary, n: int) -> bool: return game.week_info(n).silhouette == p.boss

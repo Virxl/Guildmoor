@@ -19,9 +19,9 @@ func _ready() -> void:
 		for q: Array in [["one", 200, [-1, -1, -1, -1, -1, -1]], ["mid", 3000, [0, 1, -1, 1, -1, -1]], ["full", 14000, [0, 1, 0, 1, 0, 1]]]:
 			t.xp = q[1]; t.picks.assign(q[2]); main.panels.open("class"); await snap("n_class_" + q[0]); var s: ScrollContainer = main.pop.find_child("List", true, false); s.scroll_vertical = 9999; await wait(0.2); await snap("n_class_%s2" % q[0]); main.pop.shut(false)
 		var d: Variant = h.feature("depths"); d.record = 66; d.best = 66; d.paid = range(1, 67); d.runs = 3; main._go("depths"); await snap("n_depths"); d.begin(0, 41); main._go("yard"); await wait(0.3); main._go("depths"); await snap("n_relics"); d.finish()
-		main._go("yard"); h.rules.rank = 8; h.rules.life = Rules.star_gold(1) * 0.3; main.panels.open("rebuild"); await snap("n_star0"); main.pop.shut(false); h.rules.stars = 12; h.rules.life = Rules.star_gold(13); main.panels.open("rebuild"); await snap("n_star1"); main.pop.shut(false); await snap("n_star_town")
+		main._go("yard"); h.rules.rank = 8; h.rules.life = Rules.star_gold(1) * 0.3; main.panels.open("rebuild"); await snap("n_rebirth"); main.pop.shut(false)
 		var p: Perks = h.feature("perks"); for x: Dictionary in p.data.perks: p.levels[x.id] = x.price.size()
-		h.rules.renewals = 200; p.wealth = 3; main.panels.open("perks"); await snap("n_perks"); main.pop.shut(false); main._crown(h.prestige_gain()); await wait(1.8); await snap("n_crown")
+		h.rules.renewals = 200; p.wealth = 3; main.panels.open("perks"); await snap("n_perks"); main.pop.shut(false); h.rules.rank = 7; main._crown(h.prestige_gain()); await wait(1.8); await snap("n_crown")
 	elif "detail" in args:
 		main._go("goals"); await wait(0.5); var p: GoalsPanel = main.panels.find_children("*","GoalsPanel",true,false)[0]; p.show_tab(1); await wait(0.4)
 		for k: String in ["bosses","gear","other"]: p.log_._first(k); await snap("book_"+k)

@@ -85,9 +85,9 @@
 		]
 	},
 	"opening": [
-		"Ten years ago, the Black Dragon defeated our guild.",
-		"Monsters are back on the roads.",
-		"Help us rebuild, {name}. Start with the old chest."
+		"Your grandmother Edda built this town.",
+		"Then the Black Dragon beat her guild, and people moved away.",
+		"She left it all to you, {name}. Start with the old chest."
 	],
 	"goals": [
 		{

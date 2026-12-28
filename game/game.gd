@@ -56,7 +56,7 @@ var settings := {size = 1, fps = 30, motion = true, top = true, screen = -1, fol
 
 
 # what sits on top of the yard: see play/feature.gd
-const FEATURES: Array[String] = ["improve", "crew", "orders", "perks", "events", "raid", "goals", "clicks", "hall", "guild", "armory", "collection", "pets", "trips", "achieve", "festival", "stats", "wardrobe", "pass", "talents", "depths", "fishing", "newyear", "siege"]
+const FEATURES: Array[String] = ["family", "improve", "crew", "orders", "perks", "events", "raid", "goals", "clicks", "hall", "guild", "armory", "collection", "pets", "trips", "achieve", "festival", "stats", "wardrobe", "pass", "talents", "depths", "fishing", "newyear", "siege"]
 var features: Array[Feature] = []
 var _index := {}
 
@@ -100,25 +100,37 @@ func buy(k: int, n: int) -> bool:
 # ---- prestige. It asks for gold earned in all and for nothing else, so each rank comes once. See RANK_GOLD in rules.gd
 
 ## All the gold the next rank asks for, -1 when there is none left.
-## After the last rank come stars, without an end: see STAR_TIMES in rules.gd.
-func prestige_need() -> float: return Rules.RANK_GOLD[rules.rank] if rules.rank < Rules.RANK_GOLD.size() else Rules.star_gold(rules.stars + 1) if rules.stars < Rules.MOST_STARS else -1.0
-func can_prestige() -> bool: return Rules.rank_for(rules.life) > rules.rank or (rules.rank == Rules.RANK_GOLD.size() and Rules.stars_for(rules.life) > rules.stars)
+## After the last rank there is only the rebirth: see below.
+func prestige_need() -> float: return rules.need(rules.rank + 1) if rules.rank < Rules.RANK_GOLD.size() else -1.0
+func can_prestige() -> bool: return rules.worth() > rules.rank
 ## How near the next rank is, from 0 to 1. It goes by how often the gold has grown tenfold, as the gold itself does.
 func prestige_share() -> float:
 	if prestige_need() < 0.0: return 1.0
-	var from := 1.0e4 if rules.rank == 0 else Rules.RANK_GOLD[rules.rank - 1] if rules.stars == 0 else Rules.star_gold(rules.stars); return clampf(log(maxf(rules.life, 1.0) / from) / log(prestige_need() / from), 0.0, 1.0)
+	var from := 1.0e4 * rules.rise() if rules.rank == 0 else rules.need(rules.rank); return clampf(log(maxf(rules.life, 1.0) / from) / log(prestige_need() / from), 0.0, 1.0)
 ## What the next prestige gives. Whoever has the gold for several ranks gets them all at once, so waiting costs nothing and gains nothing.
 func prestige_gain() -> Dictionary:
-	var to := clampi(maxi(Rules.rank_for(rules.life), rules.rank + 1), 1, Rules.RANK_GOLD.size()); var p: Perks = feature("perks"); var steps := maxi(0, to - rules.rank)
-	var last := Rules.RANK_GOLD.size(); var stars := maxi(Rules.stars_for(rules.life), rules.stars + int(rules.rank == last)) if to == last else 0; stars = mini(stars, Rules.MOST_STARS)
-	return {stars = stars, times = pow(Rules.PRESTIGE_TIMES, steps) * pow(Rules.STAR_TIMES, stars - rules.stars), points = steps * int(p.data.points), rank = to, unlock = str(p.data.ranks[to - 1].unlock)}
+	var to := clampi(maxi(rules.worth(), rules.rank + 1), 1, Rules.RANK_GOLD.size()); var p: Perks = feature("perks"); var steps := maxi(0, to - rules.rank)
+	return {times = pow(Rules.PRESTIGE_TIMES, steps), points = steps * int(p.data.points), rank = to, unlock = str(p.data.ranks[to - 1].unlock)}
 func prestige() -> bool:
 	if not can_prestige(): return false
 	(feature("guild") as Guild).collect()        # what waits is paid at the income it was earned with
-	(feature("collection") as Collection).before_prestige(); var give := prestige_gain(); (feature("perks") as Perks).apply(rules, give.rank); var was := rules.rank; rules.prestige(give.rank, give.stars)
+	(feature("collection") as Collection).before_prestige(); var give := prestige_gain(); (feature("perks") as Perks).apply(rules, give.rank); var was := rules.rank; rules.prestige(give.rank)
 	if was < Rules.RANK_GOLD.size() and rules.rank == Rules.RANK_GOLD.size(): (feature("perks") as Perks).legend = road.size()
 	for f in features: f.rebuilt()
 	boosts(); return true
+
+## All the ranks your family has had. The Depths and achievements go by it, so nothing gets easier or is lost when somebody is born.
+func ranks_ever() -> int: return rules.lives * Rules.RANK_GOLD.size() + rules.rank
+func best_rank() -> int: return Rules.RANK_GOLD.size() if rules.lives > 0 else rules.rank
+## With the last rank a life may end. You become a statue in the town, and go on as your child. See play/family.gd.
+func can_rebirth() -> bool: return rules.rank == Rules.RANK_GOLD.size()
+func rebirth(child: Dictionary, trait_: String) -> bool:
+	var family: Family = feature("family"); if not can_rebirth() or not family.offers().has(trait_): return false
+	(feature("guild") as Guild).collect(); (feature("collection") as Collection).before_prestige(); family.pass_on(trait_); (feature("perks") as Perks).apply(rules, 0); rules.rebirth()
+	for k: String in me: if child.has(k) and k != "company": me[k] = child[k]
+	for f in features: f.rebuilt()
+	for f in features: f.reborn()
+	boosts(); act(); return true
 
 
 # ---- a character keeps their class through every rank.
@@ -175,7 +187,7 @@ static func height_of(gold: float) -> int:
 	return n
 ## The newest one if there is a new one, and nothing otherwise. Whoever passed several while away hears of the last.
 func reach() -> Dictionary:
-	var to := height_of(rules.life); if to <= heights: return {}
+	var to := height_of(rules.ever()); if to <= heights: return {}
 	heights = to; var x := rules.rate() * HEIGHT_PAYS; rules._credit(x); return {name = HEIGHTS[to - 1], gold = x}
 
 
@@ -191,12 +203,14 @@ func start() -> void:
 
 ## You, and then the others of your clan, ready for Kit.Face and Person. Real players only.
 func members() -> Array:
-	var out: Array = [{name = me.name if me.name != "" else "You", id = "", trade = role_name(me.role) if made else "", role = me.role, you = true, cloak = Pal.CLOAKS[me.cloak], flame = Pal.FLAMES[me.flame], look = {skin = me.skin, hair = me.hair, tint = me.tint, hat = me.hat, beard = me.beard, role = me.role, gear = (feature("armory") as Armory).gear()}}]        # gear is for drawing you, and stays here
+	var out: Array = [{name = me.name if me.name != "" else "You", id = "", trade = role_name(me.role) if made else "", role = me.role, you = true, cloak = Pal.CLOAKS[me.cloak], flame = Pal.FLAMES[me.flame], look = {skin = me.skin, hair = me.hair, tint = _family("tint"), hat = me.hat, beard = _family("beard"), age = _family("age"), role = me.role, gear = (feature("armory") as Armory).gear()}}]        # gear is for drawing you, and stays here
 	var w := feature("wardrobe") as Wardrobe; if w: out[0].look.merge(w.mine())
 	var guild := feature("guild") as Guild; if guild == null or not guild.has(): return out
 	var all: Dictionary = guild.state().members
 	for id: String in all: if id != guild.link.me: out.append(person(id, all[id]))
 	return out
+## Your hair goes grey over a life, see play/family.gd.
+func _family(k: String) -> int: var f := feature("family") as Family; return int(f.shown()[k]) if f else int(me.get(k, 0))
 ## How a member of the clan looks here, whatever the server says.
 func person(id: String, m: Dictionary) -> Dictionary:
 	var role_ := clampi(int(GuildState._n(m.get("role"))), 0, 2); var l: Dictionary = m.look if m.get("look") is Dictionary else {}; var of := func(k: String, most: int) -> int: return clampi(int(GuildState._n(l.get(k))), 0, most)
@@ -617,7 +631,7 @@ func load_save() -> bool:
 			for q: Array in [["music", "music_vol"], ["sounds", "sound_vol"]]: if d.settings.has(q[0]) and not d.settings.has(q[1]): settings[q[1]] = [0, 55, 100][clampi(int(_n(d.settings, q[0], 2)), 0, 2)]        # before 0.10: off, quiet, full
 		yard_high = clampi(int(_n(d, "yard_high", rules.best if rules.best > 0 or rules.lv[0] > 1 or rules.begun_again() else -1)), -1, Rules.STATIONS - 1)
 		primary_ok = p == path; if Account.owns(path): sync = sync_of(d.get("sync"))
-		made = d.get("made") is bool and d.made; met.clear(); shifts_worked = int(clampf(_n(d, "shifts_worked", 0), 0.0, Rules.MAX_COUNT)); heights = clampi(int(_n(d, "heights", height_of(rules.life))), 0, HEIGHTS.size())        # before 0.23 nobody counted them
+		made = d.get("made") is bool and d.made; met.clear(); shifts_worked = int(clampf(_n(d, "shifts_worked", 0), 0.0, Rules.MAX_COUNT)); heights = clampi(int(_n(d, "heights", height_of(rules.ever()))), 0, HEIGHTS.size())        # before 0.23 nobody counted them
 		if d.get("met") is Array: for id: Variant in d.met: if id is String: met.append(id)
 		if _n(d, "crew", 0) >= 3.0 and "grown" not in met: met.append("grown")        # before 0.7 this was how a guild opened
 		later = {}; if d.get("later") is Dictionary: for k: Variant in d.later: later[str(k)] = minf(_n(d.later, str(k), 0.0), last_seen + LATER)

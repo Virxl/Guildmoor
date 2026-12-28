@@ -152,9 +152,19 @@ static func keep(m: Node, was: int) -> int:
 	w.check()
 	var now := (w.serial + 1) * 1000003 + v.stations.size() * 7919 + Build.guild.to_rgba32() + v.get_instance_id(); if not v.stations.is_empty(): now += v.stations[-1].get_instance_id()
 	if not v.people.is_empty() and is_instance_valid(v.people[0]): now += v.people[0].get_instance_id()
-	var told: bool = (m.game.feature("raid") as Raid).ended; now += int(told) * 7; if now == was: return was
+	var told: bool = (m.game.feature("raid") as Raid).ended; now += int(told) * 7; var family := m.game.feature("family") as Family; now += (family.serial + 1) * 104729; if now == was: return was
 	v.wear(w.worn("town"), w.worn("chest"), w.worn("coins")); Yard.keep(v, w.worn("town") | (TROPHY if told else 0)); if not v.people.is_empty() and is_instance_valid(v.people[0]): v.people[0].sew(w.worn("cloak"))
-	return now
+	remember(v, family.parent()); return now
+
+
+# ---- the one who had the town before you
+
+const KIN := Vector2(4.0, 654.0); const KIN_BIG := 3.0
+static func kin(v: Variant) -> Statue: return v.banner.get_parent().get_node_or_null("Kin") as Statue if v is Vista else null
+static func remember(v: Vista, q: Dictionary) -> void:
+	var was := kin(v); if was and was.q == q: return
+	var signs := v.banner.get_parent(); if was: signs.remove_child(was); was.queue_free()
+	var s := Statue.new(q, KIN_BIG); s.name = "Kin"; s.position = KIN; s.z_index = 3; signs.add_child(s); signs.move_child(s, 0)
 
 
 # ---- what stands or flies by itself

@@ -98,6 +98,7 @@ var plaque: StationCard.Plaque
 var tracker: GoalsTracker                 # the nearest goal, beside the quests
 var fest: FestivalSign                    # the town event, see play/festival.gd
 var pet_spot: PetSpot
+var kin: StatueSpot
 var siege: SiegeSpot                 # monsters that attack the town, see play/siege.gd
 var fish: FishSpot                # and the way to the water, once there is a fishing dock
 var visits: Visits                        # what comes by on the road
@@ -475,7 +476,7 @@ func _build_window() -> void:
 		else: game.put_off("guild")
 		_goals()); act.add_child(plaque); shifts = Hud.Job.new(); shifts.pressed.connect(func() -> void: _do("shifts", null)); act.add_child(shifts); tracker = GoalsTracker.new(); tracker.setup(self)
 	fest = FestivalSign.new(); fest.setup(self); fish = FishSpot.new(); fish.setup(self)
-	if Phone.on: pet_spot = PetSpot.new(); pet_spot.setup(self); siege = SiegeSpot.new(); siege.setup(self)
+	if Phone.on: pet_spot = PetSpot.new(); pet_spot.setup(self); kin = StatueSpot.new(); kin.setup(self); siege = SiegeSpot.new(); siege.setup(self)
 	side = Panels.new(); side.slim = true; hud.add_child(side); side.setup(game); side.wants.connect(_do); dim = ColorRect.new(); dim.color = Color(0.022, 0.008, 0.009, 0.55); dim.visible = false; dim.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _close_page()); hud.add_child(dim)
 	panels = Panels.new(); hud.add_child(panels); panels.setup(game); panels.wants.connect(_do); opener = "yard"; closer = Hud.Close.new(); closer.visible = false; closer.pressed.connect(_close_page); hud.add_child(closer)
 	dock = Dock.new(); dock.visible = false; hud.add_child(dock); dock.setup(game.settings.motion); dock.chosen.connect(_toggle); icons = dock.items.duplicate()
@@ -737,6 +738,7 @@ func _place_act() -> void:
 		var low := f.end.y - 63.0; var chest := 58.0 * Vista.CHEST_BIG * pic_w / seen.size.x; var side_ := minf(168.0, (f.size.x - 16.0 - chest) / 2.0); shifts.custom_minimum_size.x = maxf(152.0, side_); GoalsTracker.WIDE = maxf(136.0, side_)
 		shifts.size.x = shifts.custom_minimum_size.x; shifts.position = Vector2(x, low); tracker.position = Vector2(f.end.x - 8.0 - GoalsTracker.WIDE, low)
 	if pet_spot: pet_spot.position = Vector2(x, f.end.y - 63.0 - (64.0 if shifts.visible else 0.0))
+	if kin: kin.place()
 	if fish: fish.position = Vector2(f.end.x - 8.0 - fish.size.x, f.end.y - 63.0 - (64.0 if tracker.visible else 0.0))
 	if visits.offer.visible: clan.visible = false        # the offer takes its place until it is answered
 	if clan.visible: clan.position = Vector2(x, y).round(); y += clan.size.y + 8.0; if Phone.on and head.position.x < clan.position.x + clan.size.x + 8.0: head.position.y = maxf(head.position.y, y)        # with large text there is little sky
@@ -882,6 +884,7 @@ func _process(d: float) -> void:
 		if fest: fest.tick()
 		if fish: fish.tick()
 		if pet_spot: pet_spot.tick()
+		if kin: kin.tick()
 		if siege: siege.tick()
 		if tracker: later = 2
 		else:
@@ -1132,7 +1135,7 @@ func _cheer(k: int, s: String) -> void:
 
 ## The first million, the first billion and so on: words over the town, a shower of coins, and a gift.
 func _banner_room() -> bool:
-	return big and not (siege and siege.on()) and not front and not crown and not tale and watching.is_empty() and not over().visible and opener == "yard" and not (Phone.tall_ and (stop == 2 or pulling or sheet_h > stop_tall(1) + 1.0))
+	return big and not (siege and siege.on()) and not front and not crown and not tale and not heir and watching.is_empty() and not over().visible and opener == "yard" and not (Phone.tall_ and (stop == 2 or pulling or sheet_h > stop_tall(1) + 1.0))
 
 func _height() -> void:
 	if is_instance_valid(milestone) or not _banner_room(): return        # it waits until you see the town
@@ -1202,6 +1205,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ESCAPE:
 				if crown: crown.finish()
 				elif tale: tale._leave()
+				elif heir: heir.back()
 				elif not watching.is_empty() and not over().visible: world.hurry()
 				elif big and pop.visible: pop.shut()
 				elif big and visits.offer.visible: visits.offer.shut()
@@ -1260,6 +1264,7 @@ func _do(what: String, arg: Variant) -> void:
 				sound.say("rebuild"); over().shut(); world.set_yard(0); world.set_yard(_owned(), false, game.rules.lv); shown = r.bank; _save(); Shop.left_at = 0.0; if big: opener = "yard"; game.settings.shop = true; _layout(); _icons()
 				_again(); await _crown(give)
 			if game.feature("perks").can_spend(): panels.open("perks")
+		"rebirth": _heir()
 		"found":        # a guild: name, colour, crest
 			if (game.feature("guild") as Guild).create(str(arg[0]), int(arg[1]), int(arg[2])): sound.say("goal"); _save(); _again()
 		"guild":        # any other request to the guild: what, and with what. See GuildState.OPS
@@ -1364,10 +1369,21 @@ func _ending() -> void:
 func _present() -> void:
 	if (game.feature("newyear") as NewYear).ready() and big and inside and not front and not away_ and not _shuts() and not is_instance_valid(milestone) and not _low(get_window()): panels.open("newyear")
 
+## The town goes to your child: a page each for the statue and the trait, then the maker of characters. Until the last button nothing has happened.
+var heir: Rebirth
+func _heir() -> void:
+	if heir or crown or not big or not game.can_rebirth(): return
+	over().shut(); heir = Rebirth.new(); add_child(heir); heir.set_anchors_and_offsets_preset(PRESET_FULL_RECT); heir.z_index = 20; heir.setup(game); var out: Array = await heir.done; var gain := game.rules.leaves()
+	if out[0] != "" and game.rebirth(out[1], out[0]):
+		var r := game.rules; sound.say("crown"); world.set_yard(0); world.set_yard(_owned(), false, r.lv); shown = r.bank; _save(); Shop.left_at = 0.0; opener = "yard"; game.settings.shop = true; _people(); _layout(); _icons(); _again(); if stop == 2: sheet_to(1)
+		note("gang", Family.ui.done % game.me.name, Family.ui.done_line % Goals.count(gain), "family")
+	var t := create_tween(); t.tween_property(heir, "modulate:a", 0.0, 0.35); await t.finished; heir.queue_free(); heir = null
+	if game.unseen < 0 and not pending.is_empty(): var rep := pending; pending = {}; _returned(rep)
+
 var crown: PrestigePage.Moment
 func _crown(give: Dictionary) -> void:
 	if not big or crown: return
-	var w: Dictionary = Hud.words.prestige; crown = PrestigePage.Moment.new(int(give.rank), w.rank % PrestigePage.rank_name(game, give.rank) if give.stars == 0 else w.star % give.stars, PrestigePage.times(give.times), w.new % PrestigePage.rank_(game, give.rank).title if give.points > 0 else "", game.settings.motion, give.stars); add_child(crown); crown.set_anchors_and_offsets_preset(PRESET_FULL_RECT); crown.z_index = 20; sound.say("crown"); await crown.done; crown = null
+	var w: Dictionary = Hud.words.prestige; crown = PrestigePage.Moment.new(int(give.rank), w.rank % PrestigePage.rank_name(game, give.rank), PrestigePage.times(give.times), w.new % PrestigePage.rank_(game, give.rank).title, game.settings.motion); add_child(crown); crown.set_anchors_and_offsets_preset(PRESET_FULL_RECT); crown.z_index = 20; sound.say("crown"); await crown.done; crown = null
 
 
 ## Start again in the new shape, but only once everything is safely on disk.
@@ -1382,7 +1398,7 @@ func _folded() -> bool: return not big and game.settings.folded
 var pending := {}
 func _returned(a: Dictionary) -> void:
 	if a.get("hours", 0.0) > 0.25 and not pending.is_empty(): a = a.merged({hours = a.hours + pending.hours, supplies = a.supplies + pending.supplies}, true); pending = {}
-	if not watching.is_empty() or tale:
+	if not watching.is_empty() or tale or heir:
 		if a.get("hours", 0.0) > 0.25: pending = a.duplicate(true)        # away during a raid: you hear of it afterwards
 		return
 	if game.unseen >= 0 and a.get("hours", 0.0) > 0.25: pending = a.duplicate(true)        # what you came back to can wait until the job is done
@@ -1484,7 +1500,7 @@ func _back() -> void:
 	backed = -9000; if front and front.page == "title" and not is_instance_valid(front.no_): _quit(); return
 	for down: bool in [true, false]: var e := InputEventKey.new(); e.keycode = KEY_ESCAPE; e.pressed = down; Input.parse_input_event(e)
 ## Whether something is open that Esc closes.
-func _shuts() -> bool: return crown != null or tale != null or not watching.is_empty() or pop.visible or visits.offer.visible or opener != "yard" or get_viewport().gui_get_focus_owner() is LineEdit
+func _shuts() -> bool: return crown != null or tale != null or heir != null or not watching.is_empty() or pop.visible or visits.offer.visible or opener != "yard" or get_viewport().gui_get_focus_owner() is LineEdit
 
 
 ## Says so if it did not work, once.

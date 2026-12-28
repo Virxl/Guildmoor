@@ -59,22 +59,25 @@ class Roll extends ScrollContainer:
 ## Wide, on top of everything else: the next rank. Low and quiet while you still need gold, large and lit when you can prestige.
 class Move extends Button:
 	const TALL := 72.0; const LOW := 50.0
-	var line := ""; var title := ""; var part := 0.0; var ready_ := false; var motion := true; var badge := RankBadge.new(1, 58.0); var t := 0.0
+	var line := ""; var title := ""; var part := 0.0; var ready_ := false; var motion := true; var badge := RankBadge.new(1, 58.0); var t := 0.0; var go := ""
 	func _init() -> void:
 		mouse_default_cursor_shape = CURSOR_POINTING_HAND; name = "card_move"; clip_contents = false; for s in ["normal", "pressed", "hover", "focus"]: add_theme_stylebox_override(s, StyleBoxEmpty.new())
 		for s: Signal in [mouse_entered, mouse_exited, focus_entered, focus_exited]: s.connect(queue_redraw)
 		add_child(badge); set_process(false)
 	func fit(yes: bool, w: float) -> void: ready_ = yes; size = Vector2(w, TALL if yes else LOW); var z := 60.0 if yes else 42.0; badge.custom_minimum_size = Vector2(z, z); badge.size = Vector2(z, z); badge.position = Vector2(14 if yes else 12, (size.y - z) / 2); set_process(yes and motion); queue_redraw()
 	func put(g: Game) -> void:
-		var w: Dictionary = Hud.words.prestige; var give := g.prestige_gain(); var next: String = PrestigePage.rank_name(g, give.rank); var a: String = (w.card if ready_ else w.card_next) % next if give.stars == 0 else w.star % give.stars; var b: String = (w.card_line % [PrestigePage.times(give.times), PrestigePage.rank_(g, give.rank).title] if give.points > 0 else PrestigePage.times(give.times)) if ready_ else PrestigePage.more(g)
-		var x := snappedf(g.prestige_share(), 0.002); badge.put(give.rank, give.stars); if a == title and b == line and x == part: return
+		if g.can_rebirth():        # with the last rank it leads to the rebirth
+			var u := Family.ui; badge.put(g.rules.rank, g.rules.stars); if title != u.card or line != u.card_line % Goals.count(g.rules.leaves()): title = u.card; line = u.card_line % Goals.count(g.rules.leaves()); go = u.go; queue_redraw()
+			return
+		var w: Dictionary = Hud.words.prestige; go = w.go; var give := g.prestige_gain(); var next: String = PrestigePage.rank_name(g, give.rank); var a: String = (w.card if ready_ else w.card_next) % next; var b: String = (w.card_line % [PrestigePage.times(give.times), PrestigePage.rank_(g, give.rank).title]) if ready_ else PrestigePage.more(g)
+		var x := snappedf(g.prestige_share(), 0.002); badge.put(give.rank); if a == title and b == line and x == part: return
 		title = a; line = b; part = x; queue_redraw()
 	func _process(d: float) -> void: t += d; if is_visible_in_tree(): queue_redraw()
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size); var over := is_hovered(); var y := size.y / 2
 		if ready_:
 			var u := 0.5 + 0.5 * sin(t * 2.4); if not Phone.on: for i in 3: draw_style_box(Kit.flat(Color(1.0, 0.36, 0.36, 0.05 + 0.05 * u), 9 + i * 3), r.grow(1.0 + i * 2.5))
-			var go: String = Hud.words.prestige.go; var tw := ShopCard.wide(go, true, 16) + (50.0 if size.x > 640.0 else 32.0); var most := size.x - 88 - tw - 28.0; var a := line; while a.contains(" and ") and ShopCard.wide(a, false, 15) > most: a = a.left(a.rfind(" and "))
+			var tw := ShopCard.wide(go, true, 16) + (50.0 if size.x > 640.0 else 32.0); var most := size.x - 88 - tw - 28.0; var a := line; while a.contains(" and ") and ShopCard.wide(a, false, 15) > most: a = a.left(a.rfind(" and "))
 			if ShopCard.wide(a, false, 15) > most: a = a.replace("permanent ", "")        # the narrowest phones
 			var big_ := 22; while big_ > 15 and Kit.serif().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, big_).x > most: big_ -= 1
 			var low_ := 15; while low_ > 13 and ShopCard.wide(a, false, low_) > most: low_ -= 1

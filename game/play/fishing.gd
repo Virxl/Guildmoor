@@ -46,7 +46,8 @@ func level() -> int:
 static func start_of(n: int) -> float: return float(num.step) * n * (n - 1)
 ## How far it is to the next level, from 0 to 1.
 func share() -> float: var n := level(); return 1.0 if n >= int(num.levels) else (xp - start_of(n)) / (start_of(n + 1) - start_of(n))
-func room(n := level()) -> int: return int(num.least) + n / int(num.more)
+func room(n := level()) -> int: return int(num.least) + n / int(num.more) + _patient()
+func _patient() -> int: var f := game.feature("family") as Family if game else null; return int(f.worth("patient")) if f else 0
 func full() -> bool: return bait >= room()
 ## Seconds until there is one more.
 func next() -> float: return 0.0 if full() else (1.0 - fmod(bait, 1.0)) * float(num.bait_seconds)

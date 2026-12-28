@@ -102,7 +102,7 @@ static func strength(l: int) -> float:
 	return Rules._mul(Rules._mul(x, Rules._power(float(u.step), l - first.size())), Rules._power(float(u.jump), l / int(u.every)))
 ## How likely a click is to be a lucky one, and how many times as much it pays then.
 func chance(more := 0) -> float: var u := _up("luck"); return float(u.step) * mini(level("luck") + more, int(u.most)) + _lucky()
-func _lucky() -> float: var t := game.feature("talents") as Talents; return t.worth("lucky") if t else 0.0
+func _lucky() -> float: var t := game.feature("talents") as Talents; var f := game.feature("family") as Family; return (t.worth("lucky") if t else 0.0) + (f.worth("lucky") if f else 0.0)
 func pays(more := 0) -> float:
 	var u := _up("luck"); var l := level("luck") + more; var x := 1.0
 	for q: Array in u.pays: if l >= int(q[0]): x = float(q[1])

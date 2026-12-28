@@ -41,7 +41,7 @@ func raid() -> Raid: return game.feature("raid")
 func talents() -> Talents: return game.feature("talents")
 ## Guild membership is optional. Both pages open on the same upgrade.
 func open() -> bool: return guild().open()
-func level() -> int: return game.rules.rank + extra
+func level() -> int: return game.best_rank() + extra
 func reset() -> void:
 	speed = 1
 	day = -1; runs = 0; record = 0; own = 0; picks = 0; run = {}; last = {}; thanks = ""
@@ -160,13 +160,13 @@ func _scale(total: int) -> float:
 	if total < start: return lerpf(num.weak, num.early, float(total) / start)
 	if total > end: return 1.0 + float(total - end) / end
 	return lerpf(num.early, 1.0, float(total - start) / (end - start))
-func _more() -> float: return num.perk.health * _perk("health") + (num.relic.heart if has("heart") else 0.0)
+func _more() -> float: return (game.feature("family") as Family).worth("tough") + num.perk.health * _perk("health") + (num.relic.heart if has("heart") else 0.0)
 ## Every prestige makes the climb a little harder than your equipment makes up for, about as much as the upgrades somebody has by then.
 ## Without it all 100 floors would be easy after a week. num.hard is for trying things out in dev/depth_pace.gd.
 func _harder() -> float:
 	if num.has("hard"): return num.hard
 	var all: Array = num.harder; var i := level()
-	var stars := float(num.harder_star) * mini(game.rules.stars, int(num.harder_stars))        # by then a class has its last talent for the Depths
+	var stars := float(num.harder_star) * mini(game.rules.stars + game.rules.lives * 2, int(num.harder_stars))        # by then a class has its last talent for the Depths
 	return stars + minf(num.harder_most, float(all[mini(i, all.size() - 1)]) + maxi(0, i - all.size() + 1) * float(num.harder_step))
 func _hero(gear: Array, share: float) -> Dictionary:
 	var h := Fight.hero(gear, game.me.role, share, run.potions, _more())
@@ -316,7 +316,7 @@ func from_dict(d: Dictionary) -> void:
 		for k: String in sum: sum[k] = GuildState._whole(d.sum.get(k))
 	sum.floors = maxi(sum.floors, record); sum.guards = maxi(sum.guards, record / ZONE)
 	if d.get("last") is Dictionary and not d.last.is_empty(): last = _receipt(d.last)
-	if game.rules.rank == Rules.RANK_GOLD.size(): extra = GuildState._whole(d.get("extra"), sum.guards / ZONE)
+	if game.best_rank() == Rules.RANK_GOLD.size(): extra = GuildState._whole(d.get("extra"), sum.guards / ZONE)
 	best = GuildState._whole(d.get("best"), mini(record, LIMIT))
 	# Only a shaft can leave a gap below the high-water mark.
 	var floors: Array = d.paid.slice(0, LIMIT).map(func(x: Variant) -> int: return GuildState._whole(x, LIMIT)) if d.get("paid") is Array else []        # json makes them 6.0
@@ -333,7 +333,7 @@ func from_dict(d: Dictionary) -> void:
 		if d.get("progress") is Dictionary:
 			for c: Dictionary in _tasks: progress[c.id] = GuildState._whole(d.progress.get(c.id), int(c.of) + 1)
 	xp = GuildState._whole(d.get("xp"), 10000000)
-	bonus = GuildState._whole(d.get("bonus"), game.rules.rank + game.rules.stars + extra + int(best == LIMIT))
+	bonus = GuildState._whole(d.get("bonus"), game.ranks_ever() + game.rules.lives * Rules.MOST_STARS + game.rules.stars + extra + int(best == LIMIT))
 	if d.get("learned") is Dictionary:
 		var left := int(delver().points)
 		for u: Dictionary in data.upgrades:
@@ -439,7 +439,7 @@ func _clear(kind: String) -> Dictionary:
 	run.at += 2 if kind == "shaft" else 1
 	if f == LIMIT:
 		_end(words.won, false)
-		if game.rules.rank == Rules.RANK_GOLD.size(): extra += 1; best = 0; paid = []
+		if game.best_rank() == Rules.RANK_GOLD.size(): extra += 1; best = 0; paid = []
 	else: _arrive()
 	beaten.emit(f)
 	return loot

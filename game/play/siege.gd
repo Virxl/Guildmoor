@@ -44,7 +44,8 @@ static func title(n: int) -> String: var s: String = data.monsters[kind_of(n)].n
 static func who(k: String) -> String: return "Golden goblin" if k == "runner" else data.monsters[k].name
 static func hp_of(n: int) -> float: return float(num.hp) * pow(num.grow, mini(n, int(num.waves)) - 1) * (float(num.boss_hp) if big(n) else 1.0)
 ## What one tap does: more with everything you have made and every animal you have found.
-func power() -> float: return 1.0 + float(num.per_item) * (game.feature("armory") as Armory).own.size() + float(num.per_pet) * (game.feature("pets") as Pets).have.size() + float(num.per_rank) * mini(20, game.rules.rank)
+func power() -> float: return (1.0 + (game.feature("family") as Family).worth("hunter")) * _power()
+func _power() -> float: return 1.0 + float(num.per_item) * (game.feature("armory") as Armory).own.size() + float(num.per_pet) * (game.feature("pets") as Pets).have.size() + float(num.per_rank) * mini(20, game.best_rank())
 func begin() -> Battle: return Battle.new(self, wave()) if ready() else null
 
 

@@ -229,6 +229,7 @@ func _sure(i: int) -> void:
 
 # ---- a new character
 
+var heir := false                    # the child of somebody, in the middle of the game: ui/rebirth.gd
 var step := 0                        # of making somebody: the class, the look, the name
 var part := "skin"                   # what of the look is being chosen
 var picks: Array[Little] = []        # the faces to choose from, and the colours below them
@@ -316,10 +317,10 @@ static func _cell(w: float, n: int) -> Vector2: return Little.Z * minf(1.0, (w -
 ## The choice of this step.
 func _fill() -> void:
 	for c in box_.get_children(): box_.remove_child(c); c.queue_free()
-	var m: Dictionary = words.maker; littles.clear(); picks.clear(); shades.clear(); name_edit = null; head_.text = m.steps[step]; count_.text = m.count % (step + 1); again_.visible = step == 1; go.text = m.go if step == STEPS - 1 else m.next; var w := area.size.x; var h := area.size.y
+	var m: Dictionary = words.maker; littles.clear(); picks.clear(); shades.clear(); name_edit = null; head_.text = (Family.ui.steps if heir else m.steps)[step]; count_.text = m.count % (step + 1); again_.visible = step == 1; go.text = (Family.ui.start if heir else m.go) if step == STEPS - 1 else m.next; var w := area.size.x; var h := area.size.y
 	match step:
 		0:
-			var warning := Kit.text(m.later, 15, Pal.CREAM); warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			var warning := Kit.text(Family.ui.later if heir else m.later, 15, Pal.CREAM); warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			h -= 30.0; _in(warning, 0, h + 6.0, Vector2(w, 24))
 			for i in 3:
 				var z := Vector2(w, floorf((h - 20.0) / 3.0)) if Phone.tall_ else Vector2(floorf((w - 20.0) / 3.0), minf(h, 190.0)); var b := Role.new(m.classes[i], z); b.pressed.connect(func() -> void: Phone.buzz("turn"); who.role = i; _show()); _in(b, 0.0 if Phone.tall_ else i * (z.x + 10.0), i * (z.y + 10.0) if Phone.tall_ else 0.0, z); if Phone.tall_: b.wide()
@@ -371,6 +372,7 @@ func _next() -> void:
 func _step_back() -> void:
 	if page != "maker" or busy: return
 	if step > 0: step -= 1; _fill()
+	elif heir: page = "gone"; chosen.emit("back", who)
 	else: open("title")
 
 
@@ -378,6 +380,7 @@ func _step_back() -> void:
 func _set_out() -> void:
 	if page != "maker" or busy or who.role < 0 or not named(): return
 	who.name = GuildState.clean(who.name)
+	if heir: page = "gone"; chosen.emit("heir", who); return
 	who.slot = slot
 	if keep: page = "gone"; chosen.emit("keep", who)
 	else: open("opening")
@@ -386,7 +389,8 @@ func _set_out() -> void:
 # ---- why you came
 
 func _opening() -> void:
-	told = Kit.wrap("", 27, Color("fff3d6"), "serif"); told.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; told.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.8)); told.add_theme_constant_override("shadow_outline_size", 8); told.modulate.a = 0; var s := stage.size; _at(told, 120 if not low else 30, 250 if not low else s.y / 2 - 80.0, s.x - (240 if not low else 60), 120)
+	told = Kit.wrap("", 27, Color("fff3d6"), "serif"); told.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; told.add_theme_color_override("font_shadow_color", Color(0.022, 0.008, 0.009, 0.8)); told.add_theme_constant_override("shadow_outline_size", 8); told.modulate.a = 0; var s := stage.size; _at(told, 120 if not low else 30, (250 if not low else s.y / 2 - 80.0) + (70.0 if page == "opening" else 0.0), s.x - (240 if not low else 60), 120)
+	if page == "opening": var tall := 250.0; var old := Statue.Stand.new(Family.founder(), Vector2(200, tall), 3.9, 14.0); _at(old, s.x / 2 - 100.0, told.position.y - tall - 14.0, 200, tall); old.modulate.a = 0.0; create_tween().tween_property(old, "modulate:a", 1.0, 0.8)        # whoever built the town
 	var next := Kit.text(words.ui.next, 14, Pal.MUTED); next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _at(next, s.x / 2 - 200, 640 if not low else s.y - 34, 400, 22); var skip := Kit.button(words.ui.skip, "quiet", 14); skip.pressed.connect(_leave); _at(skip, 1130 if not low else s.x - 110.0, 632 if not low else s.y - 52.0, 0.0 if not low else 100.0, 44.0); _say_next()
 
 

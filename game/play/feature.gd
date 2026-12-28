@@ -34,6 +34,8 @@ func passed(_seconds: float, _here: bool) -> void: pass
 func bought(_k: int, _n: int) -> void: pass        # _k is the business, or -1 for the Lockpick and Lucky clicks
 func shifts(_count: int) -> void: pass
 func rebuilt() -> void: pass
+## You go on as your child: called after rebuilt, when the new life has begun.
+func reborn() -> void: pass
 ## Training for the raids was bought: many levels of bar 0 guns, 1 tools or 2 horses.
 func trained(_bar: int, _many: int) -> void: pass
 ## A boss has fallen and you had a part in it. e is its entry in game.road: {n, cash, first, part, drops}. Put what you found into e.drops as {id, n}; the page after the raid shows it.

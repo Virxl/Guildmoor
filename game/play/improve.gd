@@ -139,7 +139,7 @@ static func marks() -> Array:
 	return _need
 static func top() -> int: return marks().size()
 static func most() -> float: return marks()[-1]
-func mastery_open() -> bool: return game.rules.rank >= int(mastery.rank)
+func mastery_open() -> bool: return game.best_rank() >= int(mastery.rank)
 func star(k: int) -> int:
 	var n := 0; while n < top() and points[k] >= marks()[n]: n += 1
 	return n

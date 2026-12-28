@@ -111,7 +111,7 @@ func _back() -> void:
 
 # ---- the grid
 
-func _now() -> Array: return [0 if not game.prestige_shown() else 2 if game.can_prestige() else 1 if game.prestige_need() > 0.0 else 0, (game.feature("raid") as Raid).open(), goods.businesses(cols, jump != null), game.rules.begun_again(), game.training_open(), first_]
+func _now() -> Array: return [0 if not game.prestige_shown() else 2 if game.can_prestige() or game.can_rebirth() else 1 if game.prestige_need() > 0.0 else 0, (game.feature("raid") as Raid).open(), goods.businesses(cols, jump != null), game.rules.begun_again(), game.training_open(), first_]
 
 
 ## Puts every card in its place. Sections that fit beside each other share a row.

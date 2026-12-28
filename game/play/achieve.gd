@@ -58,7 +58,7 @@ func now_(a: Dictionary) -> float:
 	var goals: Goals = game.feature("goals"); var log_: Collection = game.feature("collection"); var gear: Armory = game.feature("armory"); var g: Guild = game.feature("guild")
 	match a.count:
 		"open", "level", "upgrades", "jobs", "clicks", "cash", "wins", "bosses": return goals.value(goals.track(a.count))
-		"rank": return game.rules.rank
+		"rank": return game.best_rank()
 		"clan": return 1.0 if g.has() or not game.road.is_empty() or log_.have.keys().any(func(k: String) -> bool: return k.begins_with("level:") or k.begins_with("hall:")) else 0.0
 		"clan_level": return maxf(g.state().level() if g.has() else 0, _kept(log_, "level:", int(a.need)))
 		"hall":

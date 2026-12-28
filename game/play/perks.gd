@@ -93,6 +93,7 @@ func value(id_: String) -> float: return float(perk(id_).value[int(levels[id_])]
 ## rank: which unlocks count, if not those you have now.
 func apply(r: Rules, rank := -1) -> void:
 	r.full_hours = float(data.away_hours) if has("away", rank) else Rules.FULL_HOURS; var town := game.feature("pass") as TownPass if game else null; if town: r.full_hours += town.away()
+	var family := game.feature("family") as Family if game else null; if family: r.full_hours += family.worth("away")
 	r.start_open = int(data.open_first) if has("open", rank) else 0
 	r.start_hours = value("start") / 60.0; r.shift_room = value("room") + (town.worth("room") if town else 0.0) + _talent_room(); r.start_built = int(value("built")); r.keep_share = value("keep") / 100.0
 
@@ -118,6 +119,8 @@ func _marks(r: Rules) -> Vector2i:
 func bought(k: int, n: int) -> void: if _count() or (k >= 0 and game.rules.lv[k] == n and value("second") > 0.0): game.boosts()
 func rebuilt() -> void:
 	worked = 0.0; apply(game.rules); _count()
+## Perks belong to one life: the points came with its ranks.
+func reborn() -> void: legend = game.road.size(); _all_back(); apply(game.rules); _count()
 
 
 func fresh_left() -> float: return maxf(0.0, value("fresh") * 60.0 - worked)
@@ -126,7 +129,7 @@ func fresh_left() -> float: return maxf(0.0, value("fresh") * 60.0 - worked)
 func passed(seconds: float, here_: bool) -> void:
 	var here := clampf(float(data.here_seconds) - (game.last_seen - game.last_touch), 0.0, seconds)        # only the first minutes after you last did something
 	if here > 0.0: at_work(here)
-	if here_ and game.rules.rank > 0: _by_itself()
+	if here_ and (game.rules.rank > 0 or has("chest")): _by_itself()
 
 
 ## Time you spend at the yard yourself.
@@ -140,7 +143,7 @@ func at_work(here: float) -> void:
 # ---- what the ranks unlock. The words are in perks.json, in the order of the ranks
 
 func has(unlock: String, rank := -1) -> bool:
-	for i in mini(rank if rank >= 0 else game.rules.rank, data.ranks.size()): if data.ranks[i].unlock == unlock: return true
+	var family := game.feature("family") as Family; for i in mini(maxi(rank if rank >= 0 else game.rules.rank, family.taught() if family else 0), data.ranks.size()): if data.ranks[i].unlock == unlock: return true
 	return false
 ## What is done for you while you play.
 func _by_itself() -> void:
@@ -156,7 +159,7 @@ func way_back() -> float:
 	var r := Rules.new(); r.from_dict(game.rules.to_dict()); r.plan2 = game.rules.plan2; var goal := game.rules.rate(); var a := PackedFloat64Array(); var c := game.rules._cheaper
 	for k in Rules.STATIONS: a.append(game.rules._boost[k] / _factor(k, _wide, _deep))        # what the other features give stays
 	var m := Vector2i(-1, -1); var give := game.prestige_gain(); var to: int = give.rank; apply(r, to); r.set_boosts(game.rules._boost, c)
-	if not r.prestige(to, give.stars): return -1.0
+	if not r.prestige(to): return -1.0
 	var t := 0.0; var good := value("fresh") * 60.0; var more := float(data.fresh_factor)
 	for i in 6000:
 		var now := _marks(r)

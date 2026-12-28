@@ -188,6 +188,10 @@ static func glyph(on: CanvasItem, kind: String, m: Vector2, k: float, c: Color) 
 			for x: float in [-1.0, 1.0]: on.draw_colored_polygon(p.call([4.0 * x, -8.0, 9.6 * x, -3.0, 13.6 * x, -13.0]), c2)
 			on.draw_circle(Vector2(0, -2.5), 9.4, c, true, -1, true); on.draw_rect(Rect2(-5.4, 3.0, 10.8, 8.6), c); for x: float in [-3.8, 3.8]: on.draw_circle(Vector2(x, -1.6), 2.5, d, true, -1, true)
 			for x: float in [-1.8, 1.8]: on.draw_line(Vector2(x, 7.6), Vector2(x, 11.6), d, 1.4, true)
+		"moon":
+			var v := PackedVector2Array(); for i in 19: v.append(Vector2.from_angle(0.55 + i * (TAU - 1.9) / 18.0) * 12.5)
+			for i in 15: v.append(Vector2(6.2, -3.4) + Vector2.from_angle(TAU - 1.52 - i * (TAU - 3.2) / 14.0) * 9.6)
+			on.draw_colored_polygon(v, c)
 		"paw":
 			on.draw_colored_polygon(p.call([0, -1.6, 4.4, 0.6, 8.4, 6.0, 8.0, 10.4, 4.2, 11.8, 0, 10.2, -4.2, 11.8, -8.0, 10.4, -8.4, 6.0, -4.4, 0.6]), c); for q: Array in [[-10.2, -1.6, 3.0], [-4.2, -8.0, 3.5], [4.2, -8.0, 3.5], [10.2, -1.6, 3.0]]: on.draw_circle(Vector2(q[0], q[1]), q[2], c, true, -1, true)
 		"moves":        # the shield of a rank

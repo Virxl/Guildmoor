@@ -76,19 +76,13 @@ func data_(role: int, id_: String) -> String:
 func _stars() -> void:
 	var g := make(0); var r := g.rules; var p: Perks = g.feature("perks"); var last := Rules.RANK_GOLD.size()
 	r.life = Rules.RANK_GOLD[-1] * 0.99; ok(g.prestige() and r.rank == last - 1 and r.stars == 0, "one before the last")
-	r.life = Rules.star_gold(2) * 1.01; var give := g.prestige_gain(); ok(give.rank == last and give.stars == 2 and is_equal_approx(give.times, 40.0), "the last rank and two stars together"); ok(g.prestige() and r.rank == last and r.stars == 2, "had")
-	ok(not g.can_prestige() and is_equal_approx(g.prestige_need(), Rules.star_gold(3)), "the next one"); ok(g.prestige_share() > 0.0 and g.prestige_share() < 0.1, "share")
-	r.life = Rules.star_gold(3); ok(g.can_prestige() and g.prestige_gain().points == 0 and g.prestige_gain().times == 2.0, "a star gives no points")
-	r.lv[0] = 40; g.boosts(); var x := r.rate(); var y := Rules.new().from_dict(r.to_dict()); y.stars = 3; y.set_boosts(r._boost, r._cheaper); ok(is_equal_approx(y.rate(), x * 2.0), "twice the income"); ok(g.prestige() and r.stars == 3 and r.lv[0] <= 10, "and begins again")
-	ok(not r.prestige(last, 3) and not r.prestige(last, 0) and not r.prestige(3) and not r.prestige(last, 1000), "never the same or fewer")
-	ok(g.save(), "saved"); var h := Game.new(g.content); h.path = g.path; h.start(); ok(h.rules.stars == 3 and h.rules.rank == last, "loaded")
+	r.life = Rules.star_gold(2) * 1.01; var give := g.prestige_gain(); ok(give.rank == last and not give.has("stars") and is_equal_approx(give.times, 10.0), "the last rank, however much gold there is"); ok(g.prestige() and r.rank == last and r.stars == 0 and not g.can_prestige() and g.prestige_need() < 0.0, "had, and no more of them")
+	# stars from before 1.3 stay as they were until the next rebirth
+	r.stars = 3; g.boosts(); var x := r.rate(); ok(g.save(), "saved"); var h := Game.new(g.content); h.path = g.path; h.start(); ok(h.rules.stars == 3 and h.rules.rank == last and is_equal_approx(h.rules.rate(), x), "stars are loaded, and still double the income"); ok(h.rules.longer() == 3 and h.rules.leaves() == Rules.LIFE_TIMES * 8.0, "and the family gets their worth")
 	for junk: Variant in [-3, 1e9, "x", NAN, null]: ok(Rules.new().from_dict({rank = 8, stars = junk}).stars in range(0, Rules.MOST_STARS + 1), "broken stars")
 	ok(Rules.new().from_dict({rank = 5, stars = 9}).stars == 0, "no stars before the last rank"); ok(Rules.new().from_dict({rank = 8}).stars == 0, "a save from before")
-	r.life = 1e299; ok(g.prestige() and r.stars == Rules.MOST_STARS and not g.can_prestige() and g.prestige_need() < 0.0 and is_finite(r.rate()), "an end far away")
-	# Legend without a raid won, then thirty: the first star keeps their points
-	var l := make(1); var q_: Perks = l.feature("perks"); l.rules.rank = last - 1; l.rules.life = Rules.RANK_GOLD[last - 1]; ok(l.prestige() and l.rules.rank == last and q_.legend == 0, "a Legend who never raided")
-	for i in 30: l.road.append({n = i % 12, star = 1, cash = 1.0, bags = 0, at = 1.0, first = false, part = 1.0, drops = [], roll = 1})
-	l.rules.life = Rules.star_gold(1); ok(l.prestige() and l.rules.stars == 1 and q_.legend == 0, "the first star does not count the raids anew: %d" % q_.legend); l.let_go()
+	# Legend without a raid won: only those after it count
+	var l := make(1); var q_: Perks = l.feature("perks"); l.rules.rank = last - 1; l.rules.life = Rules.RANK_GOLD[last - 1]; ok(l.prestige() and l.rules.rank == last and q_.legend == 0, "a Legend who never raided"); l.let_go()
 	# points
 	ok(not p.can_wealth(), "first every perk"); for q: Dictionary in p.data.perks: p.levels[q.id] = q.price.size()
 	r.renewals = 200; ok(p.can_wealth() and p.can_spend(), "then income"); var left := p.left(); x = p.rate_factor(0); ok(p.more_wealth() and p.more_wealth() and p.left() == left - 10, "ten points"); ok(is_equal_approx(p.rate_factor(0) / x, 1.1), "ten percent")

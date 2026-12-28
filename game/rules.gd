@@ -23,7 +23,13 @@ const BULK_BANK_FRACTION: float = 0.05
 # Prestige. It asks for gold earned in all, ever. That never falls, so every rank comes once.
 const RANK_GOLD: Array[float] = [1.0e11, 3.0e15, 3.0e19, 3.0e23, 3.0e26, 3.0e28, 1.0e32, 1.0e35]
 const PRESTIGE_TIMES: float = 10.0           # each rank multiplies all income by this, for good
-# After the last rank: a star for every tenfold of all gold ever earned.
+# After the last rank a life can end: see Game.rebirth. Your child begins at no rank, with all income LIFE_TIMES as large, and the ranks ask for LIFE_RISE as much.
+# Whoever stays longer leaves more: twice as much for every tenfold beyond the last rank.
+static var LIFE_TIMES: float = 100.0         # not constants, so that dev/late.gd can try others
+static var LIFE_RISE: float = 1.0e5
+const LIFE_STEPS: int = 44                   # so many lives make the ranks dearer, and no more: there is an end to numbers
+const MOST_LIVES: int = 100000
+# Until 1.3 there were stars instead, one for every tenfold. Whoever has some keeps them until the next rebirth.
 const STAR_TIMES: float = 2.0
 const STAR_STEP: float = 10.0
 const MOST_STARS: int = 200
@@ -107,6 +113,18 @@ var stars: int = 0:                          # prestiges after the last rank
 	set(value):
 		stars = clampi(value, 0, MOST_STARS)
 		_dirty = true
+
+var lives: int = 0:                          # how many of your family came before you
+	set(value):
+		lives = clampi(value, 0, MOST_LIVES)
+		_dirty = true
+
+var legacy: float = 1.0:                     # what they left you: times all income
+	set(value):
+		legacy = clampf(value, 1.0, MAX_VALUE) if is_finite(value) else 1.0
+		_dirty = true
+
+var past: float = 0.0                        # the gold they earned in all. life is only what you have earned yourself
 
 var tools: int = 0:
 	set(value):
@@ -374,7 +392,7 @@ func _refresh() -> void:
 	_normalise_levels()
 
 	_multiplier = _mul(
-		_mul(1.0 + INSIGHT_BONUS * insight, _mul(_power(PRESTIGE_TIMES, rank), _power(STAR_TIMES, stars))),
+		_mul(1.0 + INSIGHT_BONUS * insight, _mul(legacy, _mul(_power(PRESTIGE_TIMES, rank), _power(STAR_TIMES, stars)))),
 		_power(1.0 + TOOL_BONUS, tools)
 	)
 
@@ -631,7 +649,7 @@ func use_charges() -> Dictionary:
 
 ## Whether this is not the first town any more: it has been prestiged, or moved in an old save.
 func begun_again() -> bool:
-	return rank > 0 or renewals > 0
+	return rank > 0 or renewals > 0 or lives > 0
 
 
 ## How many ranks this much gold is worth.
@@ -640,6 +658,44 @@ static func rank_for(gold: float) -> int:
 	while out < RANK_GOLD.size() and gold >= RANK_GOLD[out]:
 		out += 1
 	return out
+
+
+## The same in the life you are living: what rank n asks for, and which one your gold is worth.
+func rise() -> float: return pow(LIFE_RISE, mini(lives, LIFE_STEPS))
+func need(n: int) -> float: return _mul(RANK_GOLD[n - 1], rise())
+func worth() -> int: return rank_for(life / rise())
+## All the gold there ever was, yours and your family's.
+func ever() -> float: return _add(past, life)
+## How often what you leave has doubled by staying longer, and the gold for the nth time.
+func longer() -> int: return maxi(stars, stars_for(life / rise())) if rank == RANK_GOLD.size() else 0
+func longer_gold(n: int) -> float: return _mul(star_gold(n), rise())
+## What a rebirth would multiply all income by.
+func leaves() -> float: return _mul(LIFE_TIMES, _power(STAR_TIMES, longer()))
+
+
+## The town goes to your child: gold, businesses and ranks begin again. Ask Game.rebirth for all of it.
+func rebirth() -> bool:
+	if rank < RANK_GOLD.size():
+		return false
+	legacy = _mul(legacy, leaves())
+	past = ever()
+	lives += 1
+	life = 0.0
+	rank = 0
+	stars = 0
+	plan = PLAN_NONE
+	plan2 = PLAN_NONE
+	lv.fill(0)
+	for k: int in range(maxi(1, start_open)):
+		lv[k] = 1 if start_open == 0 else OPEN_LEVEL
+	_scale.fill(1.0)
+	_quoted_lv.fill(-1)
+	best = 0
+	bank = 0.0
+	charges = 0.0
+	_dirty = true
+	_refresh()
+	return true
 
 
 ## All the gold the nth star asks for, and how many this much gold is worth.
@@ -698,6 +754,9 @@ func to_dict() -> Dictionary:
 		"renewals": renewals,
 		"rank": rank,
 		"stars": stars,
+		"lives": lives,
+		"legacy": legacy,
+		"past": past,
 		"tools": tools,
 		"best": best,
 		"marks": marks,        # gold bars, from before raids gave stars. Kept, but nothing uses them
@@ -721,6 +780,9 @@ func from_dict(d: Variant) -> Rules:
 	renewals = _read_count(data.get("renewals", 0))
 	rank = _read_count(data.get("rank", 0), RANK_GOLD.size())
 	stars = _read_count(data.get("stars", 0), MOST_STARS) if rank == RANK_GOLD.size() else 0
+	lives = _read_count(data.get("lives", 0), MOST_LIVES)
+	legacy = maxf(1.0, _read_number(data.get("legacy", 1.0))) if lives > 0 else 1.0
+	past = _read_number(data.get("past", 0.0)) if lives > 0 else 0.0
 	tools = _read_count(data.get("tools", 0))
 	marks = _read_number(data.get("marks", 0.0))
 	charges = _read_number(data.get("charges", 0.0))

@@ -4,7 +4,7 @@ extends SceneTree
 ## dev/late.sh runs all six at once. The table has a row for each point in time; below it are the stretches without anything new and what every kind of upgrade was worth.
 const VISITS := {active = [[9.0, 60.0], [19.0, 60.0]], normal = [[8.0, 10.0], [13.0, 10.0], [20.0, 10.0]], light = [[19.0, 10.0]], heavy = [[7.0, 5.0], [8.4, 5.0], [9.8, 5.0], [11.2, 5.0], [12.6, 5.0], [14.0, 5.0], [15.4, 5.0], [16.8, 5.0], [18.2, 5.0], [19.6, 5.0], [21.0, 5.0], [22.9, 5.0]]}
 const ROWS: Array[float] = [1.0, 24.0, 72.0, 168.0, 336.0, 720.0, 1440.0, 2160.0]        # hours
-const BIG: Array[String] = ["business", "rank", "boss", "item", "pet", "page", "mastery"]        # what counts as something new. Levels of the hall and the clan, entries in the log and goals are counted apart
+const BIG: Array[String] = ["life", "business", "rank", "boss", "item", "pet", "page", "mastery"]        # what counts as something new. Levels of the hall and the clan, entries in the log and goals are counted apart
 var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content.json"))
 var a_ := OS.get_cmdline_user_args(); var g: Game; var raid: Raid; var gl: Guild; var h: Hall; var arm: Armory; var log_: Collection; var ups: Clicks; var imp: Improve
 var dice := 5
@@ -25,6 +25,8 @@ func _init() -> void:
 	var who := a_[0] if a_.size() > 0 else "normal"; var many := maxi(1, int(a_[1])) if a_.size() > 1 else 1; var five := many > 1; var days := float(a_[2]) if a_.size() > 2 else 90.0
 	for x in a_: if x.begins_with("seed="): dice = int(x.trim_prefix("seed="))        # another run of luck, to see how much of a difference is chance
 	for x in a_: if x.begins_with("raid."): GuildState.num.raid[x.get_slice("=", 0).trim_prefix("raid.")] = JSON.parse_string(x.get_slice("=", 1))        # another number for the raids: raid.rise=1.4 or raid.hp=[450,26000,...]
+	for x in a_: if x.begins_with("rise="): Rules.LIFE_RISE = float(x.trim_prefix("rise="))        # what the ranks ask of the next life, and what it gets
+	for x in a_: if x.begins_with("times="): Rules.LIFE_TIMES = float(x.trim_prefix("times="))
 	seed(dice); g = Game.new(data); g.path = "user://late_%s_%d%s.json" % [who, many, "".join(a_).md5_text().left(6)]; g.reset(); g.made = true; g.me.role = 1 if "mage" in a_ else 2 if "knight" in a_ else 0; raid = g.feature("raid"); gl = g.feature("guild"); h = g.feature("hall"); arm = g.feature("armory"); log_ = g.feature("collection"); ups = g.feature("clicks"); imp = g.feature("improve"); arm.rng.seed = dice; log_.rng.seed = dice; (g.feature("pets") as Pets).rng.seed = dice; arm.gathered.connect(func(x: Dictionary) -> void: for m: String in x: mats_ += int(x[m])); log_.rng.seed = dice; (g.feature("pets") as Pets).rng.seed = dice
 	if "noevents" in a_: g.features.erase(g.feature("festival"))        # to compare
 	if five: var l := Five.new(); l.me = gl.link.me; gl.link = l; l.weak = "mixed" in a_; for i in many - 1: l.OTHERS.append("x%d" % i)
@@ -58,6 +60,7 @@ func play(long: float, day: int) -> void:
 		if c > few: var more := g.click_worth() * ups.average() * (c - few); clicked += more; g.rules._credit(more); g.clicks += c - few
 		_clock("time"); (g.feature("pets") as Pets).look(); goals(); _clock("goals"); buy(); _clock("buy"); clan(); _clock("clan"); craft(); extra(); trips(stop); for id_: String in log_.waiting(): log_.collect(id_); tell("page", id_)
 		if g.can_prestige(): var was := g.rules.rate(); g.prestige(); perks(); tell("rank", "%d (%s a second before)" % [g.rules.rank, Game.fmt(was)])
+		if g.can_rebirth() and not "stay" in a_ and (not "later" in a_ or g.rules.longer() >= 1): var fam: Family = g.feature("family"); var was_ := g.rules.rate(); var times_ := g.rules.leaves(); g.rebirth(fam.child(), fam.offers()[0]); perks(); tell("life", "%d (x%s, %s a second before)" % [g.rules.lives + 1, Game.fmt(times_), Game.fmt(was_)])
 		_clock("rest"); look(); _clock("look")
 var cash_ := {}                      # day: how many times the goal for gold in all was collected
 var spent := {}; var _at := 0
@@ -156,7 +159,7 @@ func done(who: String, many: int, began: int) -> void:
 		last = x[0]; name_ = x[1] + " " + x[2]
 	print("Nothing new for: ", "; ".join(gaps) if not gaps.is_empty() else "never too long")
 	for kind in BIG:
-		var l := news.filter(func(x: Array) -> bool: return x[1] == kind); if not l.is_empty(): print("%s: %d, on day %s" % [kind, l.size(), " ".join(l.map(func(x: Array) -> String: return ("%s@" % x[2].get_slice(" (", 0) if kind in ["pet", "page", "rank"] else "") + "%.1f" % ((x[0] - start_()) / 86400.0)))])
+		var l := news.filter(func(x: Array) -> bool: return x[1] == kind); if not l.is_empty(): print("%s: %d, on day %s" % [kind, l.size(), " ".join(l.map(func(x: Array) -> String: return ("%s@" % x[2].get_slice(" (", 0) if kind in ["pet", "page", "rank", "life"] else "") + "%.1f" % ((x[0] - start_()) / 86400.0)))])
 	print("raids (boss.level@day: days it took, your attacks, share of the supplies there on average, supplies you brought): ", "  ".join(raids.map(func(x: Array) -> String: return "%d.%d@%.1f: %.1fd %da %d%% %ds" % [x[1] + 1, x[6], (x[0] - start_()) / 86400.0, x[2], x[3], x[4] * 100.0, x[5]])))
 	print("gold from raids beside all other gold, by week: ", " ".join(paid.keys().map(func(w: int) -> String: return "%d:%.0f%%" % [w + 1, 100.0 * paid[w] / maxf(1.0, life[w] - life.get(w - 1, 0.0) - paid[w])])), "; patrols a day: %.1f" % (patrols.values().reduce(func(a: int, b: int) -> int: return a + b, 0) / maxf(1.0, (t - start_()) / 86400.0)), ", by day ", patrols.values())
 	print("strengths by row, for the raid simulation: ", curve)

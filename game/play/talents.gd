@@ -42,6 +42,8 @@ func shifts(n: int) -> void:
 	var m := mini(n, int(data.quests) - quests); if m > 0: quests += m; earn("quest", m)
 func raided(_e: Dictionary) -> void: earn("win")
 func rebuilt() -> void: earn("prestige")
+## Your child may have another class, so its talents are picked again. The level stays.
+func reborn() -> void: picks.fill(-1); _room()
 
 
 # ---- the picks

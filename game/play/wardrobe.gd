@@ -80,7 +80,8 @@ func wear(slot: String, id_: String) -> void:
 ## Skin, hair and the rest of what you were made with.
 func change(key: String, v: int) -> void:
 	if not BASE.has(key) or int(game.me[key]) == posmod(v, BASE[key]): return
-	game.me[key] = posmod(v, BASE[key]); serial += 1; game.act()
+	game.me[key] = posmod(v, BASE[key]); serial += 1; if key == "tint": (game.feature("family") as Family).dye = true        # whoever dyes grey hair keeps the colour
+	game.act()
 
 
 ## Something may have been bought, given back or reached since the last look.
