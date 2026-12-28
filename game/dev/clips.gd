@@ -1,7 +1,7 @@
 extends "res://dev/shot_menus.gd"
 ## Films one scene of the real game for a short upright clip:
 ## godot --path . --write-movie <folder>/x.png --fixed-fps 30 --resolution 1080x1920 res://dev/clips.tscn -- --offscreen --save=user://clips.json --phone --window=1080x1920 --dpi=420 scene=chest
-## Prints MARK <name> <picture>: the captions are laid over it later, by these names. scene: chest, grow, dragon, depths, gear, prestige, siege, goblin
+## Prints MARK <name> <picture>: the captions are laid over it later, by these names. scene: chest, grow, dragon, depths, gear, prestige, siege, goblin, rebirth
 var dot: Node2D; var scene := "chest"; var g: Game
 class Dot extends Node2D:        # where the finger is
 	var a := 0.0
@@ -13,7 +13,7 @@ func tap(at: Vector2) -> void: dot.position = at * main.K; dot.a = 1.0; await to
 func mid(c: Control) -> Vector2: return c.get_global_rect().get_center()
 func quiet() -> void:
 	main.toasts.visible = false; main.plaque.visible = false; if is_instance_valid(main.milestone): main.milestone.modulate.a = 0.0 if scene in ["siege", "goblin"] else 1.0; main.milestone.visible = false
-	if scene in ["grow", "prestige"]: for c: Node in main.get_children(): if c is Label: c.visible = false
+	if scene in ["grow", "prestige", "rebirth"]: for c: Node in main.get_children(): if c is Label: c.visible = false
 func _process(_d: float) -> void: if main and main.get("toasts"): quiet()
 func _ready() -> void:
 	for x in OS.get_cmdline_user_args(): if x.begins_with("scene="): scene = x.trim_prefix("scene=")
@@ -24,7 +24,8 @@ func _ready() -> void:
 	if scene == "grow": for q: Dictionary in g.first.goals: g.met.append(q.id)
 	if scene == "prestige": g.rules.life = float(Rules.RANK_GOLD[5]) * 1.01
 	if scene == "dragon": _lair()
-	g.settings.motion = true; g.settings.floats = scene not in ["grow", "prestige"]; g.settings.music_vol = 0; g.settings.sound_vol = 70; g.settings.hush = false; g.settings.notes = false; g.save(); g.let_go()
+	if scene == "rebirth": g.me.name = "Bram"; g.rules.rank = 8; g.rules.life = float(Rules.RANK_GOLD[-1]) * 1.5
+	g.settings.motion = true; g.settings.floats = scene not in ["grow", "prestige", "rebirth"]; g.settings.music_vol = 0; g.settings.sound_vol = 70; g.settings.hush = false; g.settings.notes = false; g.save(); g.let_go()
 	(load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); add_child(main); g = main.game
 	var over := CanvasLayer.new(); over.layer = 95; add_child(over); dot = Dot.new(); over.add_child(dot)
 	Engine.time_scale = 6.0; await wait(1.5 if scene == "chest" else 13.0); Engine.time_scale = 1.0; AudioServer.set_bus_mute(0, false); g.feature("goals").hints = false; await call("_" + scene); mark("end"); get_tree().quit()
@@ -111,3 +112,12 @@ func _goblin() -> void:
 	var s: Siege = g.feature("siege"); s.told = true; s.won = 3; s.charge = 0.0; await wait(0.8); mark("go"); s.runner = 0.0; while not is_instance_valid(main.siege.runner): await get_tree().process_frame
 	var r: SiegeSpot.Runner = main.siege.runner; await wait(1.6); mark("see"); for i in 5: await tap(mid(r)); await wait(0.42)
 	mark("got"); await wait(2.4)
+## The old one says goodbye, the child picks a trait and a look, and takes over the town with the statue in it.
+func _rebirth() -> void:
+	main._go("yard"); main.sheet_to(0); await wait(1.0); quiet(); mark("go"); await wait(1.6); main.panels.open("rebuild"); await wait(0.6)
+	var go: Array = main.find_children("Go", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree()); if go.is_empty(): print("FAIL no page"); return
+	mark("cut"); await tap(mid(go[0])); await wait(0.7); if main.heir == null: print("FAIL no heir"); return
+	mark("old"); await wait(2.8); await tap(mid(main.heir.next_)); await wait(0.5); mark("trait"); await wait(1.3); await tap(mid(main.heir.cards[1])); await wait(0.9); await tap(mid(main.heir.next_)); await wait(0.6)
+	var m: Start = main.heir.maker; mark("child"); await wait(0.8); await tap(mid(m.littles[2])); await wait(0.9); await tap(mid(m.go)); await wait(1.0); await tap(mid(m.go)); await wait(0.9); await tap(mid(m.go)); await wait(0.7); if main.pop.visible: main.pop.shut(false)
+	main._go("yard"); main.sheet_to(0); await wait(0.5); mark("town"); await wait(1.2); for k in range(1, 20): await _open(k, 0.12)
+	await wait(2.0)
