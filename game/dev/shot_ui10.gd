@@ -25,7 +25,7 @@ func _ready() -> void:
 	elif "detail" in args:
 		main._go("goals"); await wait(0.5); var p: GoalsPanel = main.panels.find_children("*","GoalsPanel",true,false)[0]; p.show_tab(1); await wait(0.4)
 		for k: String in ["bosses","gear","other"]: p.log_._first(k); await snap("book_"+k)
-		p.log_._open_sheet(); await snap("logitem"); main.pop.shut(false); p.show_tab(2); await wait(0.4); p.pets_.show_part(1); await wait(0.5); p.pets_.trips_.tiles[0].pressed.emit(); await snap("trip"); main.pop.shut(false)
+		p.log_._open_sheet(); await snap("logitem"); main.pop.shut(false); main._go("trips"); await wait(0.9); (main.panels.body.get_child(0) as PetsPage).trips_.tiles[0].pressed.emit(); await snap("trip"); main.pop.shut(false)
 		main._go("gear"); await wait(0.5); var gp: GearPage = main.panels.find_children("*","GearPage",true,false)[0]
 		for k: String in ["weapon","helmet","boots","armor","amulet"]: gp.look_at_place(k); await snap("gear_"+k)
 		gp.track(gp.arm.closest()); await snap("gear_goal"); gp.ask_melt(); await snap("melt"); main._go("raid"); await wait(0.5)
@@ -41,7 +41,7 @@ func _ready() -> void:
 		for k: String in ["requests","invites"]:
 			find.page.sheet(find.u[k], find._details.bind(k)); await snap(k); main.pop.shut(false); await wait(0.35)
 		main._go("yard"); await wait(0.35); main.panels.open("look",{tab="name"}); await wait(0.45); var look: LookPage = main.pop.find_children("*","LookPage",true,false)[0]; look.bar.scroll_vertical = 9999; await snap("frames"); main.pop.shut(false)
-		main._go("goals"); await wait(0.5); var p: GoalsPanel = main.panels.find_children("*","GoalsPanel",true,false)[0]; p.show_tab(6); await wait(0.5); p.pass_.bar.scroll_vertical = 9999; await snap("pass_offer")
+		main._go("goals"); await wait(0.5); var p: GoalsPanel = main.panels.find_children("*","GoalsPanel",true,false)[0]; p.show_tab(2 if Phone.on else 6); await wait(0.5); p.pass_.bar.scroll_vertical = 9999; await snap("pass_offer")
 		main._go("yard"); await wait(0.45); var local := OnlineGuild.new(); local.me = l.me; local.wait = 1e12; OnlineGuild.address = "ws://127.0.0.1:20952"; gl.link = local; main.game.settings.rules = false; main._go("company"); await snap("rules"); OnlineGuild.address = ""; gl.link = l
 	elif "extra" in args:
 		var gl: Guild = main.game.feature("guild"); var l: GuildLink = load("res://dev/shot_guild_link.gd").new(); l.me = gl.link.me; l.guild = gl.state(); gl.link = l; main._go("company"); await wait(0.6)
@@ -50,7 +50,7 @@ func _ready() -> void:
 			pg.turn(k.get_slice(":",0)); await wait(0.3); var b := pg.find_child(k.get_slice(":",1),true,false) as BaseButton
 			if b: b.pressed.emit(); await snap(k.get_slice(":",1)); main.pop.shut(false)
 		pg.turn("members"); await wait(0.3); pg.body.open_("p1"); await snap("member"); main.pop.shut(false)
-		main._go("goals"); await wait(0.5); var p: GoalsPanel = main.panels.find_children("*","GoalsPanel",true,false)[0]; p.show_tab(2); await wait(0.4); p.pets_.show_part(1); await snap("trips"); p.show_tab(3); await snap("mastery"); p.show_tab(6); await snap("premium"); p.pass_.how.pressed.emit(); await snap("ways")
+		main._go("trips"); await snap("trips"); main._go("mastery"); await snap("mastery"); main._go("goals"); await wait(0.5); var p: GoalsPanel = main.panels.find_children("*","GoalsPanel",true,false)[0]; p.show_tab(2 if Phone.on else 6); await snap("premium"); p.pass_.how.pressed.emit(); await snap("ways")
 	else:
 		main.sheet_to(2); await wait(0.6)
 		for k: String in ["business","gear","clicks","perks"]: main.shop_()._jump(k); await snap("town_" + k)

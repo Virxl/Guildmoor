@@ -85,7 +85,7 @@ static func amount(s: String, z := 16, c := Pal.CREAM) -> HBoxContainer: var h :
 ## kind: "go" (bright gold, the one main action), "soft" (outlined), "quiet" (text only), "wait" (not yet); "print" and "note" are older names for "go" and "quiet"
 static func button(s: String, kind := "soft", size := 14) -> Button:
 	var b := Button.new(); b.text = s; b.focus_mode = Control.FOCUS_ALL; b.add_theme_font_override("font", sans(true)); b.add_theme_font_size_override("font_size", size); b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	if Phone.on: b.custom_minimum_size.y = 40.0        # at least what a finger needs
+	if Phone.on: b.custom_minimum_size.y = 44.0        # at least what a finger needs
 	paint(b, kind); give(b); return b
 
 
@@ -104,12 +104,15 @@ static func give(b: BaseButton, much := 0.965) -> void:
 	b.button_up.connect(release.bind(b))
 
 static func press(b: BaseButton) -> void:
-	if not motion: return
+	if not motion:
+		if not b.has_meta("tap_tint"): b.set_meta("tap_tint", b.modulate); b.modulate = b.modulate.darkened(0.25)
+		return
 	if b.has_meta("release"): (b.get_meta("release") as Tween).kill(); b.remove_meta("release")
 	b.offset_transform_visual_only = true; b.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 	b.offset_transform_enabled = true; b.offset_transform_scale = Vector2.ONE * float(b.get_meta("press_scale", 0.965))
 
 static func release(b: BaseButton) -> void:
+	if b.has_meta("tap_tint"): b.modulate = b.get_meta("tap_tint"); b.remove_meta("tap_tint")
 	if not b.offset_transform_enabled: return
 	if not motion or not b.is_inside_tree(): b.offset_transform_scale = Vector2.ONE; b.offset_transform_enabled = false; return
 	var t := flow(b); b.set_meta("release", t)
@@ -159,7 +162,7 @@ static func body(kind: String, state := "normal") -> Plate:
 		"quiet": if state != "normal": s.bg = Color(1.0, 0.84, 0.84, 0.09)
 		"wait": s.bg = Color(0.034, 0.016, 0.018, 0.45); s.frame = Color(Pal.LINE, 0.55)
 	if state == "disabled": s.bg = Color("181515"); s.frame = Color("332d2e"); s.up = Color(1, 1, 1, 0); s.down = Color(0, 0, 0, 0); s.shade = 0
-	if Phone.on:        # flat, and only the one main button of a page is red
+	if Phone.on:        # flat plates for the phone
 		s.frame = Color.TRANSPARENT; s.shade = 0
 		match kind:
 			"soft": s.bg = Color("3a3235") if state in ["hover", "pressed"] else Color("2a2427")
@@ -266,6 +269,7 @@ class Buy extends Button:
 	var a := ""; var b := ""; var kind := ""; var gold := false
 	func _init() -> void: custom_minimum_size = Vector2(162, 40); size_flags_vertical = SIZE_SHRINK_CENTER; mouse_default_cursor_shape = CURSOR_POINTING_HAND; put("", "", "wait")
 	func put(word: String, cost: String, k: String, in_gold := false) -> void:
+		disabled = k == "wait"
 		if word == a and cost == b and k == kind and in_gold == gold: return
 		if k != kind: Kit.paint(self, k); kind = k
 		a = word; b = cost; gold = in_gold; queue_redraw()

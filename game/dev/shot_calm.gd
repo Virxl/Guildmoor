@@ -17,7 +17,7 @@ func _ready() -> void:
 	for p: String in ["dog", "cat", "hen", "goat", "boar", "owl", "wolf", "fox", "raven", "spider"]: pets.have[p] = [2700.0, 1700.0, 900.0, 1250.0, 700.0, 400.0, 2100.0, 200.0, 90.0, 380.0][n]; n += 1
 	pets.with = "wolf"; g.save()
 	(load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); add_child(main); await wait(5.0); main.toasts.visible = false; var h: Game = main.game
-	for k: String in ["town", "guild", "raid", "depths", "climb", "gear", "goals", "pets", "hall", "settings"]:
+	for k: String in ["town", "guild", "raid", "depths", "climb", "gear", "goals", "pets", "hall", "settings", "portrait", "note", "log"]:
 		if not only.is_empty() and k not in only: continue
 		match k:
 			"town": main._go("yard")
@@ -26,7 +26,10 @@ func _ready() -> void:
 				var by: Node = load("res://dev/shot_depths.gd").new(); var d: Variant = h.feature("depths"); by._far(d, 34); d.begin(); d.run.hp = 0.84; d.run.most = 1.0; d.run.rested = d.guild().now(); by._at(d, 28, false, 0); by.free(); main._go("depths")
 			"climb": var d: Variant = h.feature("depths"); d.run = {}; d._fight = null; main._go("yard"); await wait(0.3); main._go("depths")
 			"goals": GoalsPanel.tab = 0; main._go("goals")
-			"pets": main._go("goals"); await wait(0.5); main.panels.find_children("*", "GoalsPanel", true, false)[0].show_tab(2)
+			"pets": main._go("pets")
+			"portrait": main._go("yard"); main.panels.open("class")
+			"log": main._go("log")
+			"note": main._go("yard"); main.pop.shut(false); main.toasts.visible = true; h.settings.notes = true; main.note("bags", Hud.words.toast.found, "Silver ring", "log")
 			_: main._go(k)
 		await wait(1.3)
 		if is_instance_valid(main.milestone): main.milestone.visible = false

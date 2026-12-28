@@ -26,7 +26,6 @@ func mid(c: Control) -> Vector2: return Fingers.seen(c).get_center()
 ## Pulls the lists it lies in first, as anybody would who cannot see it.
 func press(c: Control) -> void: await reach(c); await tap(mid(c))
 func reach(c: Control) -> void:
-	if not Phone.tall_: return
 	var n := c.get_parent(); while n:
 		if n is ScrollContainer: (n as ScrollContainer).ensure_control_visible(c); await frames(1)
 		n = n.get_parent()
@@ -163,7 +162,9 @@ func one_page(k: String) -> void:
 				var p := guild()
 				for t: String in p._tabs(): await press(p.words[t]); await wait(0.3); ok(p.tab == t, "the tab %s opens" % t); await look("guild, " + t); await pulls("guild, " + t)
 				p.turn("members"); await frames(); main._go("yard"); await wait(0.8); main._go("company"); await wait(0.3); p = guild()
-				ok(p.tab == "members", "the guild keeps its tab"); p.turn("clan"); await wait(0.3); await behind(p, ["PatrolMore", "ChestMore", "TaskMore"], "guild")
+				ok(p.tab == "members", "the guild keeps its tab"); p.turn("clan"); await wait(0.3); await behind(p, ["PatrolMore", "ChestMore"], "guild")
+				await press(p.find_child("Tasks", true, false)); await wait(0.4); ok(main.opener == "goals" and GoalsPanel.tab == 0, "tasks lead to rewards")
+				await press(main.icons.company); await wait(0.4); p = guild()
 				if Phone.tall_:
 					var fold := p.find_child("Fold_guild", true, false) as BaseButton; await press(fold); await wait(0.2); await look("guild, unfolded"); await press(fold); p.turn("hall"); await wait(0.3); await behind(p, ["HallMore"], "guild hall")
 				p.turn("members"); await frames(); (p.body as GuildMembers)._invite(true); await over("guild, invite"); (p.body as GuildMembers).open_("p1"); await over("guild, somebody else"); p.editing = true; p._build(); await look("guild, edit"); await pulls("guild, edit"); p.editing = false; p._build()
@@ -181,11 +182,16 @@ func one_page(k: String) -> void:
 			"goals":
 				var p: GoalsPanel = (page(GoalsPanel) as GoalsPanel)
 				if Phone.tall_:
-					ok(not main.tracker.is_visible_in_tree(), "no box with goals over the town"); p.show_tab(0); await wait(0.3); await behind(p, ["More"], "goals"); p.show_tab(2); await wait(0.3); await behind(p, ["PetsMore"], "pets"); await behind(p.pets_, ["More"], "a pet")
-				for i in 6: p.show_tab(i); await wait(0.3); await look("goals, tab %d" % i); await pulls("goals, tab %d" % i)
+					ok(not main.tracker.is_visible_in_tree(), "no box with goals over the town"); p.show_tab(0); await wait(0.3); await behind(p, ["More"], "goals")
+				for i in 3: p.show_tab(i); await wait(0.3); await look("goals, tab %d" % i); await pulls("goals, tab %d" % i)
 				if Phone.tall_: p.show_tab(1); await wait(0.3); await press(p.log_.rows[1]); await over("goals, a set of the log")
-				await trips(p)
+				await press(main.icons.yard); await wait(0.6); await press(main.pet_spot); await wait(0.4)
+				ok(main.opener == "pets", "Pets opens from town")
+				var pets := page(PetsPage) as PetsPage
+				await behind(pets, ["PetsMore"], "pets"); await behind(pets, ["More"], "a pet")
+				await trips(pets)
 func settings() -> void:
+	if main.opener == "pets": await press(main.closer); await wait(0.5)        # its x stands where the settings are
 	await press(main.icons.settings); await wait(0.5)
 	await look("settings"); await pulls("settings")
 	var p: Panels = main.panels
@@ -206,14 +212,14 @@ func windows() -> void:
 
 
 ## The expeditions: with one on its way, one that is back and one ready to go, then a place, also with all twelve pets.
-func trips(p: GoalsPanel) -> void:
+func trips(p: PetsPage) -> void:
 	var f: Trips = main.game.feature("trips"); ok(f.open(), "there are expeditions"); for k in range(3, 9): main.game.road.append({n = k, star = 1, cash = 1.0, bags = 0, at = 0.0, first = true, part = 1.0, drops = [], roll = 1})
 	for q: Dictionary in Pets.all: f.pets().have[q.id] = 0.0
-	p.show_tab(2); f.send(0, "village", 3, ["dog", "fox", "wolf"]); f.send(1, "cavern", 0, ["owl", "spider", "dragon"]); f.out[1].left = 0.0; f.send(2, "camp", 0, ["hen"]); f.out[2].left = 0.0; f.collect(2)
-	for i in 2: p.pets_.show_part(i); await wait(0.3); await look("pets, part %d" % i); await pulls("pets, part %d" % i)
-	var t := p.pets_.trips_; await wait(1.5 if Phone.tall_ else 0.0); await press(t.tiles[5]); await wait(0.4); ok(t.large != null, "a tap opens a place"); if t.large: await look("expedition, a place", main.pop if Phone.tall_ else null); if t.large and t.large.back: await press(t.large.back)
+	p.show_part(0); f.send(0, "village", 3, ["dog", "fox", "wolf"]); f.send(1, "cavern", 0, ["owl", "spider", "dragon"]); f.out[1].left = 0.0; f.send(2, "camp", 0, ["hen"]); f.out[2].left = 0.0; f.collect(2)
+	for i in 2: p.show_part(i); await wait(0.3); await look("pets, part %d" % i); await pulls("pets, part %d" % i)
+	var t := p.trips_; await wait(1.5 if Phone.tall_ else 0.0); await press(t.tiles[5]); await wait(0.4); ok(t.large != null, "a tap opens a place"); if t.large: await look("expedition, a place", main.pop if Phone.tall_ else null); if t.large and t.large.back: await press(t.large.back)
 	else: main._back(); await wait(0.4)
-	await wait(0.2); ok(t.large == null, "and Back closes it"); await press(t.slots[1].button); ok(f.out[1].is_empty(), "a tap collects"); f.maps.cavern = true; await look("expeditions, collected"); p.pets_.show_part(0)
+	await wait(0.2); ok(t.large == null, "and Back closes it"); await press(t.slots[1].button); ok(f.out[1].is_empty(), "a tap collects"); f.maps.cavern = true; await look("expeditions, collected"); p.show_part(0)
 
 
 ## The clan page of a clan that has been going for a while: every kind of task, finished ones, long names, a won raid, more income for an hour, and the button to edit.
@@ -249,7 +255,7 @@ func came_back() -> void:
 	await look("away", main.pop); ok(fits(main.pop.get_global_rect()), "all of it is on the glass %s" % main.pop.get_global_rect()); ok(long_lists(main.pop).is_empty(), "without scrolling")
 	var b: Button = main.pop.find_child("Way_company", true, false); ok(b != null, "the chest is offered"); if b: await press(b); await wait(0.6); ok(main.opener == "company" and not main.pop.visible, "a tap leads to it")
 	(main.game.feature("guild") as Guild).waiting.append({kind = "quest", minutes = 30.0, at = 0.0, coins = 0, mats = 0}); main.panels.open("rebuild"); await wait(0.5); var p: PrestigePage = main.pop.find_children("*", "", true, false).filter(func(c: Node) -> bool: return c is PrestigePage)[0]; if main.game.can_prestige(): p.asks = true; p.refresh(); await wait(0.3); await look("prestige, are you sure", main.pop); ok(fits(main.pop.get_global_rect()), "the question is on the glass %s" % main.pop.get_global_rect())
-	main.pop.shut(false); await press(main.icons.goals); await wait(0.6); (page(GoalsPanel) as GoalsPanel).show_tab(5); await wait(0.4); await look("statistics"); await pulls("statistics")
+	main.pop.shut(false); await press(main.top.who); await wait(0.6); await press(main.pop.find_child("Stats", true, false)); await wait(0.4); await look("statistics"); await pulls("statistics")
 
 
 func touches() -> void:
@@ -333,10 +339,10 @@ func depths() -> void:
 	await wait(0.6)
 	ok(main.next_action == "depths" and main.plaque.visible, "town suggests the unlocked descent after guidance: %s / %s" % [main.goal_shown, main.next_action])
 	if main.next_action == "depths":
-		for t: Toasts.Toast in main.toasts.all: t.left = 0.0        # the notes lie over it for a moment
-		await wait(0.2)
+		var hit: Control = Fingers.pick(main, mid(main.plaque))
+		ok(hit == main.plaque, "the town shortcut is clear of " + (words(hit) if hit else "nothing"))
 		await press(main.plaque); await wait(0.5)
-		ok(main.panels.kind == "depths", "the town shortcut opens the same page")
+		ok(main.panels.kind == "depths", "the town shortcut opens the same page, got %s (%s)" % [main.panels.kind, main.next_action])
 	deep.runs = before; deep.record = was
 	var road: Array = main.game.road.duplicate(true); main.game.road.clear(); await wait(0.4); ok(main.icons.depths.visible, "there without a raid won"); main.game.road.assign(road); main._go("yard"); await wait(0.4)
 	await press(main.icons.depths); await wait(0.6); ok(main.panels.kind == "depths", "The Depths have their own tab")
@@ -378,13 +384,16 @@ func depth_shot(n_: String) -> void:
 
 func _ready() -> void:
 	var a := {}; for x in OS.get_cmdline_user_args(): if x.contains("=") and not x.begins_with("--"): a[x.get_slice("=", 0)] = x.get_slice("=", 1)
+	await run_phone(a, FILE)
+
+func run_phone(a: Dictionary, file: String) -> void:
 	if a.has("only"): only = str(a.only).split(",")
 	if not Phone.on: print("FAIL run it with --phone"); print("RESULT 1 checks, 1 failed"); get_tree().quit(1); return
 	for i in SIZES.size():
 		if a.has("size") and int(a.size) != i: continue
 		var z: Array = SIZES[i]; Phone.dpi = z[2]; Phone.hole = Vector4(z[3], 0, 0, 0); glass = Vector2i(z[0], z[1]); for stage: String in str(a.get("stage", "fight,prepare,pick,solo" if i == 0 else "fight")).split(","):
-			for q in 3: for e in ["", ".bak", ".deleted"]: var f: String = Game.slot_path(FILE, q) + e; if FileAccess.file_exists(f): DirAccess.remove_absolute(f)
-			var g := Game.new(JSON.parse_string(FileAccess.get_file_as_string("res://content.json"))); g.path = Game.slot_path(FILE, 0); g.reset(); var by: Node = load("res://dev/shot_menus.gd").new(); by._stand(g, "late", {stage = stage} if stage != "solo" else {solo = "1"}); by.free(); g.save(); (load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); add_child(main); get_window().size = glass; await wait(1.6); if a.has("ui"): main._do("set", ["ui", int(a.ui)]); await wait(0.6)
+			for q in 3: for e in ["", ".bak", ".deleted"]: var f: String = Game.slot_path(file, q) + e; if FileAccess.file_exists(f): DirAccess.remove_absolute(f)
+			var g := Game.new(JSON.parse_string(FileAccess.get_file_as_string("res://content.json"))); g.path = Game.slot_path(file, 0); g.reset(); var by: Node = load("res://dev/shot_menus.gd").new(); by._stand(g, "late", {stage = stage} if stage != "solo" else {solo = "1"}); by.free(); g.save(); (load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); add_child(main); get_window().size = glass; await wait(1.6); if a.has("ui"): main._do("set", ["ui", int(a.ui)]); await wait(0.6)
 			tag = "%dx%d %s" % [main.W, main._tall(), stage]; print("RESULT at ", tag, ", scale %.2f" % main.K)
 			var part: String = a.get("part", "")
 			if stage in ["prepare", "pick", "solo"]:

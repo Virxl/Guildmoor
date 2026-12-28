@@ -31,7 +31,7 @@ func _in_picture(c: Node) -> bool:
 	return false
 func buying(p: PassPage) -> bool: return p.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.is_visible_in_tree() and (b.text.contains("€") or b.text == TownPass.ui.pending)) or p.offer.is_visible_in_tree() or p.cap.b.is_visible_in_tree() or p.rows.any(func(r: PassPage.Row) -> bool: return r.b.is_visible_in_tree())
 func save_pic(state: String) -> void: await wait(0.5); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("user://pass_%s%s.png" % [state, pics])
-func show_pass() -> void: main._go("goals"); await wait(0.3); goals().show_tab(6); await wait(0.4)
+func show_pass() -> void: main._go("goals"); await wait(0.3); goals().show_tab(2 if Phone.on else 6); await wait(0.4)
 func into(p: PassPage, c: Control) -> void: p.bar.ensure_control_visible(c); await wait(0.15)
 
 
@@ -53,7 +53,7 @@ func _ready() -> void:
 
 func _free(g: Game, t: TownPass) -> void:
 	# a tab beside the goals, with its mark
-	ok(g.features.any(func(x: Feature) -> bool: return x.mark("goals")), "something waits"); GoalsPanel.tab = 0; main._go("goals"); await wait(0.5); var gp := goals(); ok(seen(gp.tabs[6]) and gp.tabs[6].get_index() == 1 and gp.tabs[6].mark, "the tab stands beside the goals and has its mark"); await click(mid(gp.tabs[6])); await wait(0.5); var p := page(); ok(p != null and GoalsPanel.tab == 6 and not gp.tabs[6].mark, "a click opens it"); whole(p, "no shop")
+	ok(g.features.any(func(x: Feature) -> bool: return x.mark("goals")), "something waits"); GoalsPanel.tab = 0; main._go("goals"); await wait(0.5); var gp := goals(); ok(seen(gp.tabs[2 if Phone.on else 6]) and gp.tabs[2 if Phone.on else 6].get_index() == 1 and gp.tabs[2 if Phone.on else 6].mark, "the tab stands beside the goals and has its mark"); await click(mid(gp.tabs[2 if Phone.on else 6])); await wait(0.5); var p := page(); ok(p != null and GoalsPanel.tab == (2 if Phone.on else 6) and not gp.tabs[2 if Phone.on else 6].mark, "a click opens it"); whole(p, "no shop")
 	ok(not buying(p) and not p.paid, "without a shop nothing about buying is shown"); ok(p.step.text == TownPass.ui.step % [6, 60] and p.next.text == TownPass.ui.next % [700 - t.points, 7], "where you are: %s, %s" % [p.step.text, p.next.text]); ok(p.today.text == TownPass.ui.today % t.left(), p.today.text)
 	# how points are earned
 	if not p.beside: await click(mid(p.how)); await wait(0.2); ok(p.ways.is_visible_in_tree() and not p.bar.is_visible_in_tree(), "how points are earned"); whole(p, "ways"); await click(mid(p.how)); await wait(0.2)

@@ -20,7 +20,7 @@ func setup(p: Perks, to: Panels) -> void:
 	to._head(mine.perk_head, " "); var head := to.body.get_child(-1); to.body.move_child(head, 0); sub = head.get_child(0).get_child(1)
 	if Phone.tall_: grid.cols = 2 if to.page.x >= 640.0 else 1; grid.tall = 174.0
 	bar = to._scroll(grid, 0.0); add_child(bar); _wealth(); ready_ = p.game.can_prestige(); var h := Kit.row(8); add_child(h)
-	if ready_: var back := Kit.button(w.back_rebuild, "soft", 14); back.custom_minimum_size.y = 44 if Phone.tall_ else 36; back.pressed.connect(func() -> void: to.open("rebuild")); h.add_child(back)
+	if ready_: var back := Kit.button(w.back_rebuild, "soft", 14); back.custom_minimum_size.y = Phone.tall(36.0); back.pressed.connect(func() -> void: to.open("rebuild")); h.add_child(back)
 	h.add_child(Kit.push()); refund = Kit.button("", "quiet", 14); if Phone.tall_: refund.custom_minimum_size.y = 44
 	refund.pressed.connect(func() -> void: if perks.refund(): refresh()); h.add_child(refund); h.visible = ready_
 	refresh(); to.live.append(refresh)
@@ -54,7 +54,7 @@ class Card extends PanelContainer:
 	func _init(of: PerksPanel, perk: Dictionary) -> void:
 		page = of; p = perk; set_process(false); mouse_filter = MOUSE_FILTER_PASS; add_theme_stylebox_override("panel", Kit.level("card", 12, 11)); var v := Kit.col(0); add_child(v); var h := Kit.row(11); v.add_child(h); var pic := Thumb.new(p.id, Vector2(72, 54)); pic.radius = 3.0; h.add_child(pic)
 		var t := Kit.col(4); t.size_flags_horizontal = SIZE_EXPAND_FILL; t.size_flags_vertical = SIZE_SHRINK_CENTER; h.add_child(t); var name_ := Kit.wrap(p.name, 15, Pal.CREAM, "bold"); name_.add_theme_constant_override("line_spacing", -2); t.add_child(name_); pips = Pips.new(p.price.size()); t.add_child(pips); v.add_child(Kit.gap(0, 7)); line = Kit.wrap("", 14, Pal.MUTED); line.add_theme_constant_override("line_spacing", -1); v.add_child(line); v.add_child(PageBits.down())
-		buy.custom_minimum_size = Vector2(0, 44 if Phone.tall_ else 34); buy.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_child(buy); done = PageBits.mark(Hud.words.move.perk_spent, true); v.add_child(done); buy.pressed.connect(_take)
+		buy.custom_minimum_size = Vector2(0, Phone.tall(34.0)); buy.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_child(buy); done = PageBits.mark(Hud.words.move.perk_spent, true); v.add_child(done); buy.pressed.connect(_take)
 	func _take() -> void:
 		if not page.perks.learn(p.id): return
 		Phone.buzz("good"); page.panels.wants.emit("sound", "goal"); if page.perks.game.settings.motion: shine = 1.0; set_process(true)

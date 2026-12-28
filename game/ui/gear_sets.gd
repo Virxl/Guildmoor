@@ -64,7 +64,7 @@ class Set extends Control:
 		var s := Kit.level("off" if small else "card"); draw_style_box(s, Rect2(Vector2.ZERO, size)); draw_style_box(Kit.flat(Color(c, 0.35 if far else 0.95), 2), Rect2(0, 10, 4, size.y - 20))
 		var says := u.pieces % count as String; var ready := count == 6; if small and far: says = u.beat % Armory.boss_name(mini(Armory.half_boss(tier, 0), Armory.half_boss(tier, 1)))
 		var sw := bold.get_string_size(says, left, -1, 14).x; var y := 29.0 if small else 27.0; draw_string(bold, Vector2(size.x - 14.0 - sw, y), says, left, -1, 14, Pal.MUTED if not ready else Pal.GOLD_L); if ready: _tick(Vector2(size.x - 28.0 - sw, y - 5.0), Pal.GOLD_L)
-		if small and can and head: draw_circle(Vector2(22.0 + bold.get_string_size(t.set, left, -1, 16).x, y - 11.0), 3.5, Color("e8383f"), true, -1, true)
+		if not Phone.on and small and can and head: draw_circle(Vector2(22.0 + bold.get_string_size(t.set, left, -1, 16).x, y - 11.0), 3.5, Color("e8383f"), true, -1, true)
 		draw_string(bold, Vector2(14, y), Kit.cut(t.set, size.x - sw - 60.0, 16, true), left, -1, 16, Pal.MUTED if far else c.lerp(Pal.CREAM, 0.45)); if small: return
 		var half := size.x / 2.0
 		for i in 2:
@@ -97,4 +97,4 @@ class Piece extends Button:
 		if key[5] > 0: GearPage.badge(self, "+%d" % key[5], Vector2(size.x - 2.0, size.y - 2.0), 14)
 		if not key[4]:        # a small lock
 			var m := Vector2(size.x - 12.0, size.y - 11.0); draw_circle(m, 10.0, Color("100e0e"), true, -1, true); draw_arc(m + Vector2(0, -2.0), 3.4, PI, TAU, 12, Pal.MUTED, 1.8, true); draw_rect(Rect2(m.x - 5.0, m.y - 2.0, 10.0, 7.0), Pal.MUTED)
-		if key[3]: draw_circle(Vector2(size.x - 4, 4), 6.5, Pal.INK, true, -1, true); draw_circle(Vector2(size.x - 4, 4), 5, Color("e8383f"), true, -1, true)
+		if not Phone.on and key[3]: draw_circle(Vector2(size.x - 4, 4), 6.5, Pal.INK, true, -1, true); draw_circle(Vector2(size.x - 4, 4), 5, Color("e8383f"), true, -1, true)

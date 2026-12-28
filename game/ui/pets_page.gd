@@ -1,7 +1,7 @@
 class_name PetsPage extends VBoxContainer
-## The pets, a tab of the page Goals, and as its second part the expeditions (ui/trips_page.gd). A card for each: its picture, its level, what it gives, and one button to take it along. One you do not have is a dark shape, with how to get it.
+## The pets in town, and as its second part the expeditions (ui/trips_page.gd). A card for each: its picture, its level, what it gives, and one button to take it along. One you do not have is a dark shape, with how to get it.
 
-static var HEAD := 50.0 if not Phone.on else 38.0
+static var HEAD := 50.0 if not Phone.on else 48.0
 const LEAST := 150.0                 # how tall a card is, at the least and at the most
 const MOST := 214.0
 const WIDE := 290.0                  # and about how wide
@@ -24,16 +24,14 @@ func _notification(what: int) -> void: if what == NOTIFICATION_PREDELETE: for c:
 func setup(of: Pets, p: Panels, z: Vector2) -> void:
 	pets = of; panels = p; add_theme_constant_override("separation", 10 if not Phone.tall_ else 8)
 	var h := Kit.row(20 if not Phone.tall_ else 12); h.custom_minimum_size.y = 44.0 if Phone.tall_ else HEAD; add_child(h); _switch(h)
-	var a := Kit.col(0); a.alignment = ALIGNMENT_CENTER; a.size_flags_horizontal = SIZE_EXPAND_FILL; if not Phone.tall_: a.add_child(many)
-	var help := Kit.text(Pets.ui.help, 14, Pal.MUTED); RaidBits.short(help); help.tooltip_text = Pets.ui.help; a.add_child(help)
 	sum.size_flags_vertical = SIZE_SHRINK_CENTER
 	if Phone.tall_:
 		var row1 := Kit.row(8); row1.add_child(many); many.size_flags_horizontal = SIZE_EXPAND_FILL
-		sum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sum.custom_minimum_size.x = 100.0        # with all twelve pets this takes two lines
+		sum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; sum.custom_minimum_size.x = 100.0        # with all pets this takes two lines
 		var top_info := Kit.col(2); top_info.add_child(row1); top_info.add_child(sum)
 		var fact := Kit.text("", 14, Pal.MUTED); fact.name = "Fact"; row1.add_child(GuildBits.middle(fact)); row1.add_child(PageBits.Chev.new()); sum.visible = false; many.add_theme_font_override("font", Kit.sans(true)); many.add_theme_font_size_override("font_size", 16)
 		top_info.remove_child(row1); var line := PageBits.Open.new(row1); line.name = "PetsMore"; line.pressed.connect(func() -> void: PageBits.about(panels, many.text, [sum.text, Pets.ui.help])); top_info.add_child(line)
-		a.free(); add_child(top_info); move_child(top_info, 1 if not both.is_empty() else 0); h.visible = not both.is_empty()
+		add_child(top_info); move_child(top_info, 1 if not both.is_empty() else 0); h.visible = not both.is_empty()
 		if not both.is_empty(): var pad_h := Kit.pad(h, 0, 0, 14, 0); h.reparent(pad_h); add_child(pad_h); move_child(pad_h, 0)
 		grid.cols = 2 if z.x >= 640.0 else 1; grid.tall = 80.0; grid.gap = 8.0
 		var tall_ := z.y - (52.0 if not both.is_empty() else 0.0) - 56.0
@@ -43,6 +41,8 @@ func setup(of: Pets, p: Panels, z: Vector2) -> void:
 		if trips.open(): show_part(1 if trips.ask else part)
 		else: refresh()
 		return
+	var a := Kit.col(0); a.alignment = ALIGNMENT_CENTER; a.size_flags_horizontal = SIZE_EXPAND_FILL; a.add_child(many)
+	var help := Kit.text(Pets.ui.help, 14, Pal.MUTED); RaidBits.short(help); help.tooltip_text = Pets.ui.help; a.add_child(help)
 	h.add_child(a); h.add_child(sum)
 	grid.cols = clampi(int((z.x + 10.0) / WIDE), 2, 4); var rows := ceilf(Pets.all.size() / float(grid.cols)); var tall := z.y - HEAD - 10.0; grid.tall = clampf(floorf((tall - grid.gap * (rows - 1.0)) / rows), LEAST, MOST)
 	var bar := p._scroll(grid, tall); add_child(bar); mine = [a, sum, bar]; bar.get_v_scroll_bar().custom_minimum_size.x = 5; bar.get_child(0).add_theme_constant_override("margin_right", 10 if rows * (grid.tall + grid.gap) - grid.gap > tall + 1.0 else 0)
@@ -63,7 +63,7 @@ func _switch(h: Control) -> void:
 func show_part(i: int) -> void:
 	part = i; trips.ask = false; for k in 2: both[k].turn(k == i)
 	for c in mine: c.visible = i == 0
-	help_.visible = i == 1 and not Phone.tall_; if i == 1 and trips_ == null: trips_ = TripsPage.new(); add_child(trips_); trips_.setup(trips, panels, Vector2(panels.page.x if Phone.tall_ else panels.page.x - 10.0, panels.page.y - 108.0 if Phone.tall_ else grid.get_parent().get_parent().custom_minimum_size.y))
+	help_.visible = i == 1 and not Phone.tall_; if i == 1 and trips_ == null: trips_ = TripsPage.new(); add_child(trips_); trips_.setup(trips, panels, Vector2(panels.page.x if Phone.tall_ else panels.page.x - 10.0, panels.page.y - 52.0 if Phone.tall_ else grid.get_parent().get_parent().custom_minimum_size.y))
 	if trips_: trips_.visible = i == 1
 	refresh()
 
@@ -71,7 +71,7 @@ func show_part(i: int) -> void:
 func refresh() -> void:
 	if not both.is_empty():
 		if trips.ask and part == 0: show_part(1); return        # the note about an expedition was clicked
-		both[1].put(part == 0 and trips.mark("goals")); both[0].put(part == 1 and not pets.fresh.is_empty()); if part == 1: trips_.refresh(); return
+		both[1].put(part == 0 and range(trips.out.size()).any(trips.ready)); both[0].put(false); if part == 1: trips_.refresh(); return
 	var s: String = Pets.ui.count % [pets.have.size(), Pets.all.size()]; if many.text != s: many.text = s
 	s = Pets.ui.all % pets.sum(); if sum.text != s:
 		sum.text = s; var fact: Label = sum.get_parent().find_child("Fact", true, false) if Phone.tall_ else null; if fact: fact.text = pets.sum().get_slice(",", 0)
@@ -119,9 +119,9 @@ class Card extends Control:
 		return Pets.ui.next_tip % [n + 1, Perks.about(f.left(p.id) * 60.0), f.says(p, n + 1)]
 	func _low() -> void:
 		var x := _left(); var w := size.x - x - SIDE - (116.0 if button.visible else 0.0); var left := HORIZONTAL_ALIGNMENT_LEFT; draw_style_box(Kit.level("raised" if on else "card" if has else "off"), Rect2(Vector2.ZERO, size))
-		var side: String = Pets.ui.new if new_ else Pets.ui.with if on else Trips.ui.on_way if gone else "" if has else says; var sw := Kit.sans(true).get_string_size(side, left, -1, 14).x
+		var side: String = Pets.ui.new if new_ else Pets.ui.with if on else Trips.ui.on_way if gone else level if has else says; var sw := Kit.sans(true).get_string_size(side, left, -1, 14).x
 		draw_string(Kit.sans(true), Vector2(x, 27), Kit.cut(p.name, w - sw - 8.0, 16, true), left, -1, 16, Pal.CREAM if has else Pal.MUTED); draw_string(Kit.sans(true), Vector2(x + w - sw, 27), side, left, -1, 14, Pal.BEST if new_ else Pal.GOOD if on else Pal.MUTED)
-		var y := 49.0; if has: draw_string(Kit.sans(), Vector2(x, y), Kit.cut("%s, %s" % [level, says], w, 14), left, -1, 14, Pal.MUTED)
+		var y := 49.0; if has: draw_string(Kit.sans(), Vector2(x, y), Kit.cut(says if side == level else "%s, %s" % [level, says], w, 14), left, -1, 14, Pal.MUTED)
 		else: draw_string(Kit.sans(), Vector2(x, y), Kit.cut(page.pets.how(p), w, 14), left, -1, 14, Pal.MUTED)
 	func _draw() -> void:
 		if Phone.tall_: _low(); return

@@ -641,8 +641,8 @@ func set_up(from: Dictionary) -> void:
 		var v: Variant = from[k]
 		if settings[k] is bool and v is bool: settings[k] = v
 		elif settings[k] is int and (v is float or v is int) and is_finite(float(v)):
-			if k == "win_fps" and v not in [30, 60, 120]: continue
-			if k == "fps" and v not in [15, 30, 60]: continue
+			if k == "win_fps" and int(v) not in [30, 60, 120]: continue
+			if k == "fps" and int(v) not in [15, 30, 60]: continue
 			settings[k] = int(v)
 
 

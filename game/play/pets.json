@@ -31,6 +31,6 @@
 	"ui": {
 		"tab": "Pets", "count": "%d of %d pets", "all": "Total pet bonus: %s", "help": "All pets give bonuses. Only the pet with you gains levels over time and from quests.",
 		"level": "Level %d", "full": "Fully grown", "next": "Next level: %s", "next_tip": "Level %d in about %s. Quests speed this up.\nNext bonus: %s", "take": "Take along", "with": "With you", "new": "New", "of": "%s of %s",
-		"toast": "New pet: %s", "toast_many": "You have %d pets", "toast_line": "Open Pets in Goals", "grown": "%s is fully grown", "grown_line": "It can wear gold now. Look in Pets.", "gold": "Wear gold", "plain": "Take off the gold"
+		"toast": "New pet: %s", "toast_many": "You have %d pets", "toast_line": "Tap Pets in town", "grown": "%s is fully grown", "grown_line": "It can wear gold now. Look in Pets.", "gold": "Wear gold", "plain": "Take off the gold"
 	}
 }

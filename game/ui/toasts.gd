@@ -6,6 +6,25 @@ const WIDE := 262.0
 const STAY := 6.0
 signal chosen(page: String)
 var all: Array[Toast] = []
+var pending := {}
+var next_unlock := 0.0
+const GAP := 75.0
+
+## A page is usable immediately. Only its announcement waits, and visiting it cancels the reminder.
+func announce(id: String, glyph: String, title: String, line: String, page: String, stay: float) -> void:
+	pending[id] = [glyph, title, line, page, stay]
+	_offer()
+
+func _offer() -> void:
+	if hold or pending.is_empty() or next_unlock > 0.0 or not all.is_empty(): return
+	var id: String = pending.keys()[0]; var q: Array = pending[id]
+	pending.erase(id); next_unlock = GAP; add.callv(q)
+
+func visited(id: String) -> void:
+	pending.erase(id)
+	if id == "trips": pending.erase("pets")
+	if id in ["achieve", "rewards", "log"]: pending.erase("goals")
+
 var motion := true
 var hold := false                    # something lies over them: they wait until they can be read
 var quiet := false                   # the list of upgrades covers the sky: those that lead to a page wait until it is down again
@@ -30,6 +49,9 @@ func place(at: Vector2, one: bool) -> void:
 
 
 func _process(d: float) -> void:
+	if not hold:
+		next_unlock = maxf(0.0, next_unlock - d)
+		_offer()
 	if all.is_empty(): return
 	for t in all: t.age += d; t.left -= 0.0 if hold or waits(t) or t.is_hovered() else d; t.modulate.a = minf(clampf(t.age / 0.2, 0.0, 1.0), clampf(t.left / 0.4, 0.0, 1.0)) if motion else 1.0
 	for t: Toast in all.filter(func(x: Toast) -> bool: return x.left <= 0.0): all.erase(t); t.queue_free()

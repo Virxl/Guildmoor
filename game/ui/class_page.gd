@@ -26,6 +26,13 @@ func _show() -> void:
 	list.add_child(_wrap("%s. %s." % [c.raid, c.daily] + (" +%d %s." % [talents.extra(), u.strengths[game.me.role]] if talents.extra() > 0 else ""), 16, Pal.CREAM))
 	list.add_child(_wrap(u.where if talents.rows() < Talents.ROWS else u.after % u.strengths[game.me.role], 14, Pal.MUTED))
 	if Phone.tall_ and game.prestige_shown(): var r := PageBits.way("Your rank", PrestigePage.mine(game), func() -> void: panels.open("rebuild")); r.name = "Rank"; list.add_child(r)
+	if Phone.on and game.page_open("goals"):
+		var links := Kit.row(8); list.add_child(links)
+		for k: String in ["stats", "mastery"]:
+			if k == "mastery" and not (game.feature("improve") as Improve).mastery_open(): continue
+			var b := Kit.button(Stats.data.tab if k == "stats" else Improve.mastery.ui.tab)
+			b.name = k.capitalize(); b.custom_minimum_size.y = 48; b.size_flags_horizontal = SIZE_EXPAND_FILL
+			b.pressed.connect(func() -> void: panels.open(k)); links.add_child(b)
 	for i in Talents.ROWS: list.add_child(_row(i))
 	_fit()
 ## As tall as what it says, as long as there is room.

@@ -158,7 +158,7 @@ class Row extends Button:
 		draw_string(Kit.sans(on), Vector2(12, y), s.name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 66.0, 14, Pal.GOOD if done else Pal.CREAM if on or n > 0 else Pal.MUTED); var x := size.x - 12.0
 		if done: draw_polyline(PackedVector2Array([Vector2(x - 12, y - 5), Vector2(x - 8, y - 1), Vector2(x, y - 10)]), Pal.GOOD, 2.0, true); x -= 22.0
 		else: var w := "%d/%d" % [n, most]; var z := Kit.sans().get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x; draw_string(Kit.sans(), Vector2(x - z, y), w, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.CREAM if on else Pal.FAINT); x -= z + 10.0
-		if waits or news: draw_circle(Vector2(x, size.y / 2), 3.5, Color("e8383f") if waits else Pal.BEST, true, -1, true)
+		if waits or (news and not Phone.on): draw_circle(Vector2(x, size.y / 2), 3.5, Color("e8383f") if waits else Pal.BEST, true, -1, true)
 
 
 ## One thing: its picture, its name, and below that how to get it or how often you have. A dark shape while it is missing.

@@ -12,6 +12,9 @@ func fits(tag: String) -> void:
 	var last := goals().tabs[4]; ok(last.get_global_rect().end.x < main.panels.get_global_rect().end.x - 40.0, tag + ": the tabs fit")
 func updates_shown() -> bool: return main.panels.find_children("*", "Label", true, false).any(func(l: Label) -> bool: return l.text == Hud.words.update.auto)
 func _ready() -> void:
+	if Phone.on:
+		var walk := preload("res://dev/buttonclick.gd").new()
+		walk.section = "achievements"; add_child(walk); return
 	var arg := ""; for a in OS.get_cmdline_user_args(): if a.begins_with("--save="): arg = a.trim_prefix("--save=")
 	for e in ["", ".bak"]: if FileAccess.file_exists(arg + e): DirAccess.remove_absolute(arg + e)
 	await get_tree().process_frame; (load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); get_parent().add_child(main); get_tree().current_scene = main; await wait(0.8); ok(Platform.tried and not Platform.here() and get_tree().root.get_node_or_null("Platform") == null, "without Steam nothing is added")

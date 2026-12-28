@@ -10,6 +10,9 @@ func fits(w: GoalsPanel.Row) -> bool:
 func marked() -> bool: return main.icons.goals.mark or (main.big and main.icons.goals.status != "")
 func on_town_clear() -> bool: return on_town().all(func(c: Control) -> bool: return c == main.tracker or not c.get_global_rect().intersects(main.tracker.get_global_rect()))
 func _ready() -> void:
+	if Phone.on:
+		var walk := preload("res://dev/buttonclick.gd").new()
+		walk.section = "rewards"; add_child(walk); return
 	for e in ["", ".bak"]: if FileAccess.file_exists("user://goalsclick.json" + e): DirAccess.remove_absolute("user://goalsclick.json" + e)
 	await get_tree().process_frame; (load("res://main.gd") as GDScript).set("inside", true); main = load("res://main.tscn").instantiate(); get_parent().add_child(main); get_tree().current_scene = main; await wait(0.3); var g: Game = main.game; g.reset(); await wait(0.7); var r := g.rules; g.made = true; g.me.name = "Wren"; var tr: GoalsTracker = main.tracker
 	ok(not tr.visible and not main.icons.goals.visible, "no goals while you are alone"); await key(KEY_5); ok(not main.panels.visible, "nor by the key")

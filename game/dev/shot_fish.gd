@@ -18,7 +18,7 @@ func _ready() -> void:
 			main._go("yard"); main.sheet_to(0); if k == "gold": main.game.feature("pets").take("wolf")
 			if k == "party": main.vista.day.stand(0.88); main.vista.day.show_(); await wait(3.5)
 			await wait(1.2); main.plaque.visible = false; await snap(k); continue
-		if k == "pets": main._go("goals"); await wait(0.5); main.panels.find_children("*", "GoalsPanel", true, false)[0].show_tab(2); await wait(1.0); await snap(k); main._go("yard"); continue
+		if k == "pets": main._go("pets"); await wait(1.0); await snap(k); main._go("yard"); continue
 		if k == "year": await wait(3.0); await snap(k); continue
 		f.water = {lake = 1, sea = 2, cave = 3}.get(k, 0); f.bait = 7.4; main.panels.open("fish"); await wait(0.5); var p: FishPage = main.find_children("*", "FishPage", true, false)[0]
 		if k == "book": p._book(true); await wait(0.6); await snap(k); continue

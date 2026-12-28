@@ -21,7 +21,7 @@ func offer(k: String, yes: bool) -> bool:
 	var b: Item = items[k]; if b.visible == yes: return false
 	b.visible = yes; place()
 	if not yes or not settled: return false
-	if Phone.tall_: b.shine(); return true
+	if Phone.on: return true
 	b.shine(); if motion: Kit.arrive(b, 0.0, 0.0, -12.0)
 	return true
 ## Under each other at the left, or side by side along the foot. On a phone that is turned round the camera hole is on the other side.

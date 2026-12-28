@@ -133,7 +133,7 @@ class Buy extends Held:
 	func put(word: String, price: String, ok: bool, share: float) -> void:
 		share = snappedf(clampf(share, 0.0, 1.0), 0.01); if word == a and price == b and ok == can and share == near: return
 		if ok != can: Kit.paint(self, "go" if ok else "wait")
-		a = word; b = price; can = ok; near = share; mouse_default_cursor_shape = CURSOR_POINTING_HAND if ok else CURSOR_ARROW; queue_redraw()
+		a = word; b = price; disabled = not ok; can = ok; near = share; mouse_default_cursor_shape = CURSOR_POINTING_HAND if ok else CURSOR_ARROW; queue_redraw()
 	func _draw() -> void:
 		var c := Pal.ON if can else Pal.MUTED; var y := size.y / 2 + 6; var z := 17 if size.y > 40.0 else 16; draw_string(Kit.sans(true), Vector2(16, y), a, HORIZONTAL_ALIGNMENT_LEFT, -1, z, c); Kit.priced(self, Vector2(size.x - 16, y), b, z, c, 1.0 if can else 0.6)
 		if not can: draw_rect(Rect2(8, size.y - 6, size.x - 16, 2), Color("0d0b0b")); draw_rect(Rect2(8, size.y - 6, (size.x - 16) * near, 2), MINE)
@@ -147,7 +147,7 @@ class Hit extends Held:
 		var ring := Kit.flat(Color(0, 0, 0, 0), 8, Pal.CREAM); ring.draw_center = false; ring.set_border_width_all(2); ring.set_expand_margin_all(3.0); add_theme_stylebox_override("focus", ring); mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
 	func put(ok: bool, under: String, share: float, motion: bool) -> void:
 		share = snappedf(share, 0.002); if ok == can and under == line and share == v and motion == moves: return
-		can = ok; line = under; v = share; moves = motion; mouse_default_cursor_shape = CURSOR_POINTING_HAND if ok else CURSOR_ARROW; queue_redraw()
+		disabled = not ok; can = ok; line = under; v = share; moves = motion; mouse_default_cursor_shape = CURSOR_POINTING_HAND if ok else CURSOR_ARROW; queue_redraw()
 	func bump() -> void: if moves: down = 1.0; queue_redraw()
 	func _process(d: float) -> void: super(d); if can and moves or down > 0.0: t += d; down = maxf(0.0, down - d * 6.0); queue_redraw()
 	func _draw() -> void:
@@ -172,7 +172,7 @@ class Skill extends Held:
 		var ring := Kit.flat(Color(0, 0, 0, 0), 8, Pal.CREAM); ring.draw_center = false; ring.set_border_width_all(2); ring.set_expand_margin_all(3.0); add_theme_stylebox_override("focus", ring); mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw); act.connect(func() -> void: if moves: down = 1.0)
 	func put(which: int, ok: bool, have: int, room: int, motion: bool) -> void:
 		if which == role and ok == can and have == n and room == most and motion == moves and tooltip_text != "": return
-		role = which; can = ok; n = have; most = room; moves = motion; tooltip_text = RaidBits.u.skills[role].tip % most; mouse_default_cursor_shape = CURSOR_POINTING_HAND if ok else CURSOR_ARROW; queue_redraw()
+		role = which; disabled = not ok; can = ok; n = have; most = room; moves = motion; tooltip_text = RaidBits.u.skills[role].tip % most; mouse_default_cursor_shape = CURSOR_POINTING_HAND if ok else CURSOR_ARROW; queue_redraw()
 	func _process(d: float) -> void: super(d); if can and moves or down > 0.0: t += d; down = maxf(0.0, down - d * 5.0); queue_redraw()
 	func _draw() -> void:
 		var r := Rect2(Vector2(0, 3.0 * down), size - Vector2(0, 3.0 * down)); var f := Kit.sans(true); var tall := size.y > 74.0; var w: Dictionary = RaidBits.u.skills[role]; var full := n >= most; var g := 0.5 - 0.5 * cos(t * 2.8) if moves else 0.6

@@ -32,7 +32,7 @@ var card := Vector2(300, 420); var high := 196.0        # how large a character 
 func _exit_tree() -> void:
 	for g: Game in cast: if g: g.let_go()
 func setup(g: Game, all: Array) -> void:
-	game = g; cast = all; words = g.first; set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP
+	game = g; cast = all; words = g.first; mouse_filter = MOUSE_FILTER_STOP
 	veil.set_anchors_preset(PRESET_FULL_RECT); veil.mouse_filter = MOUSE_FILTER_IGNORE; veil.color = Color(0.028, 0.012, 0.013, 0.0); add_child(veil); stage.size = Vector2(1280, 720); stage.mouse_filter = MOUSE_FILTER_PASS; add_child(stage); resized.connect(_fit)
 
 
