@@ -8,9 +8,12 @@ signal chosen(page: String)
 var all: Array[Toast] = []
 var motion := true
 var hold := false                    # something lies over them: they wait until they can be read
+var quiet := false                   # the list of upgrades covers the sky: those that lead to a page wait until it is down again
 
 
 func _init() -> void: mouse_filter = MOUSE_FILTER_IGNORE
+func waits(t: Toast) -> bool: return quiet and t.page != ""
+func shown() -> Array: return all.filter(func(t: Toast) -> bool: return not waits(t))
 ## glyph is one of PageBits.glyph, or "e:sword" for an emblem. page is where a click leads, "" for nowhere.
 func add(glyph: String, title: String, line := "", page := "", stay := STAY) -> void:
 	for t in all: if t.title == title and t.line == line: t.left = stay; t.many += 1; t.queue_redraw(); return
@@ -20,15 +23,15 @@ func add(glyph: String, title: String, line := "", page := "", stay := STAY) -> 
 
 ## Where they are: under each other from this point, or one alone in a slot of the bar on top.
 func place(at: Vector2, one: bool) -> void:
-	var y := at.y
-	for i in all.size():
-		var t := all[i]; t.visible = not one or i == all.size() - 1; if not t.visible: continue
+	var y := at.y; var now := shown()
+	for t in all:
+		t.visible = t in now and (not one or t == now[-1]); if not t.visible: continue
 		t.fit(2 if one else 9); var to := Vector2(at.x, y); t.position = to if not motion or t.age < 0.02 or absf(to.x - t.position.x) > 1.0 else t.position.lerp(to, 0.25); y += t.size.y + 6.0
 
 
 func _process(d: float) -> void:
 	if all.is_empty(): return
-	for t in all: t.age += d; t.left -= 0.0 if hold or t.is_hovered() else d; t.modulate.a = minf(clampf(t.age / 0.2, 0.0, 1.0), clampf(t.left / 0.4, 0.0, 1.0)) if motion else 1.0
+	for t in all: t.age += d; t.left -= 0.0 if hold or waits(t) or t.is_hovered() else d; t.modulate.a = minf(clampf(t.age / 0.2, 0.0, 1.0), clampf(t.left / 0.4, 0.0, 1.0)) if motion else 1.0
 	for t: Toast in all.filter(func(x: Toast) -> bool: return x.left <= 0.0): all.erase(t); t.queue_free()
 
 

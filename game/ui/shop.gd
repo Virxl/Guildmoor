@@ -38,6 +38,7 @@ var top_y := -2.0
 var pill: Kit.Pill               # beside the town: what to buy next, with one click or Space
 var key_: Label
 var full := 0.0                  # how tall everything together would be
+var picked := ""                 # the section that was chosen there, until a finger scrolls
 var jump: ShopBits.Jump          # beside the town: the sections, to go straight to one
 var line_ := HEAD                # where the grid begins
 var first_ := ""                 # the business of the best value: it stands before the others
@@ -84,7 +85,8 @@ func _foot() -> bool: return pill != null and (game.rules.best >= 1 or game.rule
 func need() -> float: return HEAD + _jumps() + full + (FOOT if _foot() else 0.0)
 func _jumps() -> float: return 38.0 if jump and not Phone.on and bands.size() > 1 and _foot() else 0.0
 func _jump(kind: String) -> void:
-	for b: Dictionary in bands: if b.heads[0].kind == kind: roll.go(0.0 if b == bands[0] else b.y + 1.0)
+	picked = kind; for b: Dictionary in bands: if b.heads[0].kind == kind: roll.go(0.0 if b == bands[0] else b.y + 1.0)
+	jump.at(_top())
 
 
 ## What the button at the foot and the space bar buy, on its own card if that is here.
@@ -211,6 +213,7 @@ func _fill(c: ShopCard) -> void:
 	if (Phone.on and c.button_pressed and _down_now()) or (c.id == offer and waiting): return
 	c.motion = game.settings.motion; goods.fill(c); c.stamp = tick
 func _rolled(_v: float) -> void:
+	if not roll.is_processing() and absf(roll.scroll_vertical - roll.to) > 2.0: picked = ""        # a finger took over
 	for c: ShopCard in cards.values(): if c.stamp != tick and _shown(c): _fill(c)
 	sky.position.y = 0.0; left_at = roll.scroll_vertical; over.queue_redraw(); var y: float = _top().get("y", -1.0); if y != top_y: top_y = y; if jump: jump.at(_top())
 	if jump == null: head.queue_redraw(); sheet.queue_redraw()
@@ -293,6 +296,8 @@ func _draw_head() -> void:
 
 
 func _top() -> Dictionary:
+	if jump and picked != "": for b: Dictionary in bands: if b.heads[0].kind == picked: return b
+	if jump and bands.size() > 1 and roll.most() > 2.0 and roll.scroll_vertical >= roll.most() - 2.0: return bands[-1]        # the last ones are too short to reach the top
 	var on := {}; for b: Dictionary in bands: if b.first or b.y <= roll.scroll_vertical: on = b
 	return on
 

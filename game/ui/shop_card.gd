@@ -177,7 +177,7 @@ func _calm() -> void:
 		if money: Kit.coin(self, Vector2(PAD + 6.0, y - 5.0), 6.5); x += COIN
 		draw_string(bold if as_[0] else Kit.sans(), Vector2(x, y), a, left, in_ - g - (x - PAD), as_[1], Pal.FAINT if state == LATER else Pal.MUTED)
 		if g > 0.0: draw_string(bold, Vector2(w - PAD - g, y), gain, left, -1, 14, GAIN if state != LATER else Pal.FAINT)
-	_price(Rect2(6.0, size.y - 38.0, w - 12.0, 32.0), press)
+	_price(Rect2(6.0, size.y - 37.0, w - 12.0, 31.0), press)
 func _draw() -> void:
 	if Phone.on: _calm(); return
 	var w := size.x; var r := Rect2(Vector2.ZERO, size); var over := is_hovered() and state != LATER; var in_ := w - PAD * 2.0; var sans := Kit.sans(); var bold := Kit.sans(true); var left := HORIZONTAL_ALIGNMENT_LEFT; var how := look()
@@ -215,15 +215,19 @@ func _price(b: Rect2, over: bool) -> void:
 		var x := b.get_center().x - wide(cost, state == DONE) / 2.0
 		if state == DONE: x += 9.0; draw_style_box(box("quiet", Color("4d8f5c", 0.30), 6), b); draw_polyline(PackedVector2Array([Vector2(x - 19, y - 5), Vector2(x - 14, y), Vector2(x - 6, y - 10)]), Pal.GOOD, 2.2, true)
 		draw_string(bold if state == DONE else Kit.sans(), Vector2(x, y), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.GOOD if state == DONE else Pal.FAINT); return
-	if can: draw_style_box(Kit.plate("go" if best or not Phone.on else "soft", "hover" if over else "normal"), b)        # on a phone only the best one is red
-	elif not Phone.on:
+	if can: draw_style_box(Kit.plate("go", "hover" if over else "normal"), b)        # whatever you can pay for is red
+	elif Phone.on:        # the same bar, dark, and it fills while you save up
+		draw_style_box(box("empty", Color("120f10"), 6), b); if fill > 0.03: draw_style_box(box("filling", Color("3a2126"), 6), Rect2(b.position, Vector2(maxf(12.0, b.size.x * fill), b.size.y)))
+	else:
 		var soon := look() == "soon"; draw_style_box(box("soon_" if soon else "wait_", Pal.DEEP, 6, Color("6b4347") if soon else Color("332c2e")), b)
 		if fill > 0.03:
 			var x := maxf(8.0, (b.size.x - 2.0) * fill); draw_style_box(box("fill_soon", Color("47242a"), 5) if soon else box("fill", Color("383132"), 5), Rect2(b.position + Vector2(1, 1), Vector2(x, b.size.y - 2.0)))
-	var c := DARK if can else Color("eadfc4") if look() == "soon" else Color("c9d0e2"); draw_string(Kit.sans(), Vector2(b.position.x + 10.0, y - 0.5), many if not Phone.on or n > 1 or not many.begins_with("+") else "", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.ON_2 if can and (best or not Phone.on) else Pal.MUTED)
-	if Phone.on: c = DARK if can and best else Pal.CREAM if can else Pal.MUTED
+	var c := DARK if can else Color("eadfc4") if look() == "soon" else Color("c9d0e2"); draw_string(Kit.sans(), Vector2(b.position.x + 10.0, y - 0.5), many if not Phone.on or many != "+1" else "", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Pal.ON_2 if can else Pal.MUTED)
+	if Phone.on and not can: c = Pal.MUTED
 	if kind == "perks": draw_string(bold, Vector2(b.position.x, y - 0.5), cost, HORIZONTAL_ALIGNMENT_RIGHT, b.size.x - 10.0, 14, c)
-	else: Kit.priced(self, Vector2(b.end.x - 10.0, y - 0.5), cost, 15, c, 1.0 if can else 0.75)
+	else:
+		var right := b.end.x - 10.0; if Phone.on and many in ["", "+1"]: right = b.get_center().x + (wide(cost, true, 15) + COIN) / 2.0        # alone on the bar it stands in the middle
+		Kit.priced(self, Vector2(right, y - 0.5), cost, 15, c, 1.0 if can else 0.75)
 
 
 ## Rounded at the top only, like the picture under it.
