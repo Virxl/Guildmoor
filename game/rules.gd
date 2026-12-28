@@ -41,7 +41,6 @@ const HEAD_START: float = 0.0                # hours of income to begin with aft
 const FULL_HOURS: float = 24.0
 const SLOW_RATE: float = 0.25
 const SLOW_UNTIL: float = 168.0
-const FIRST_SESSION: int = 30
 
 # Small jobs. They come round quickly while you play and slowly while you are gone.
 const JOB_HERE: float = 240.0        # seconds to the next one while you play
@@ -71,8 +70,6 @@ const OLD_OPENING_UNIT: Array[float] = [0.5, 0.75, 1.25, 2.5, 5.0, 30.0, 1500.0]
 
 # Units and numerical safety limits
 const SECONDS_PER_HOUR: float = 3600.0
-const MINUTES_PER_HOUR: float = 60.0
-const SECONDS_PER_MINUTE: float = 60.0
 const MAX_VALUE: float = 1.0e300
 const MAX_LEVEL: int = 2147483647
 const MAX_COUNT: int = 9007199254740991

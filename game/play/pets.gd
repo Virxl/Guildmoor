@@ -2,7 +2,6 @@ class_name Pets extends Feature
 ## Pets: a long-term thing to collect. Every pet you have gives a small lasting bonus. One of them is with you, follows you around the town and gains levels while time passes and quests are done.
 ## All numbers and words are in pets.json. What a pet asks for is read from the game itself, so an old save gets what it has already earned. Nothing here is ever lost.
 
-const MOST := 1000000000
 const ROLLS := 5000                  # no more clicks than this are looked at in one go
 
 static var data: Dictionary = Phone.read("res://play/pets.json")
