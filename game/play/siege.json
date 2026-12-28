@@ -1,0 +1,32 @@
+{
+	"about": "Attacks on the town. A monster comes every so often and up to most of them wait for you. You fight it by tapping, for seconds. business: opens with this one. hp and grow: health of the first, and how much more each one after it has. weak: what a tap on the weak spot does, block: what a blocked blow gives back. Chests: weight, minutes of income, materials.",
+	"numbers": {
+		"business": 9, "most": 2, "refill": 2400, "seconds": 30, "boss_every": 5, "boss_seconds": 36, "boss_hp": 1.3,
+		"hp": 60, "grow": 1.04, "waves": 100, "weak": 5, "block": 4, "gap": 0.05, "stun": 1.1, "mate_every": 1.4, "mate_hit": 1.5,
+		"per_item": 0.015, "per_pet": 0.015, "per_rank": 0.05,
+		"runner_first": 240, "runner_gap": 600, "runner_spread": 150, "runner_seconds": 9, "runner_hits": 5, "runner_hit_pay": 5, "runner_pay": 90
+	},
+	"order": ["goblin", "spider", "serpent", "troll", "skeleton", "dragon"],
+	"monsters": {
+		"goblin": {"name": "Goblin bandit", "tip": "Quick on its feet. Block the red rings.", "blow": [3.2, 4.4], "warn": 1.25, "trophy": "Bandit's club"},
+		"spider": {"name": "Giant spider", "tip": "Tap its webs away. Your hits are weak while they hang there.", "blow": [4.6, 5.8], "warn": 1.3, "trophy": "Spider fang"},
+		"serpent": {"name": "Marsh serpent", "tip": "It moves from side to side. Follow it.", "blow": [4.2, 5.4], "warn": 1.3, "trophy": "Serpent scale"},
+		"troll": {"name": "Hill troll", "tip": "It heals if you stop hitting it.", "blow": [5.0, 6.2], "warn": 1.4, "trophy": "Troll tooth"},
+		"skeleton": {"name": "Grave walker", "tip": "When it raises its shield, only the weak spot works.", "blow": [4.4, 5.6], "warn": 1.3, "trophy": "Cracked skull"},
+		"dragon": {"name": "Wild dragon", "tip": "It breathes fire three times in a row. Block all three.", "blow": [6.2, 7.2], "warn": 1.2, "trophy": "Dragon horn"}
+	},
+	"furious": "Furious %s",
+	"runner_trophy": "Golden goblin's sack",
+	"chests": [
+		{"id": "wood", "name": "Wooden chest", "weight": 56, "minutes": 4, "mats": 2, "gems": 0},
+		{"id": "silver", "name": "Silver chest", "weight": 30, "minutes": 7, "mats": 4, "gems": 0},
+		{"id": "gold", "name": "Golden chest", "weight": 12, "minutes": 12, "mats": 8, "gems": 1},
+		{"id": "dragon", "name": "Dragon chest", "weight": 2, "minutes": 25, "mats": 15, "gems": 3}
+	],
+	"ui": {
+		"sign": "%s is attacking!", "fight": "Fight", "wave": "Attack %d", "block": "Block!", "weak": "Weak spot", "stunned": "Stunned", "blocked": "Blocked", "shield": "Shield up", "heals": "Healing",
+		"start": "Tap to fight", "won": "%s defeated", "lost": "%s got away", "again": "It will be back. Better gear and more pets hit harder.", "clean": "Not hit once: better chest",
+		"open": "Tap to open", "take": "Collect", "back": "Back to town", "leave": "Leave", "gold": "Gold", "tap": "Taps pay +%d%%", "trophy": "New trophy", "best": "Attack %d is next",
+		"opened": "Monsters attack your town", "opened_line": "Fight them off for treasure chests.", "runner": "Caught the golden goblin!", "runner_gone": "The golden goblin got away"
+	}
+}

@@ -57,7 +57,8 @@
 		"open60": {"title": "Master merchant", "price": 10},
 		"hall": {"title": "Builder", "income": 10},
 		"guild": {"title": "Guild hero", "learn": 25, "income": 5},
-		"festival": {"title": "Local hero", "quests": 5, "learn": 15}
+		"festival": {"title": "Local hero", "quests": 5, "learn": 15},
+		"siege": {"title": "Town guard", "raid": 5, "clicks": 20}
 	},
 	"milestones": [
 		{"share": 0.25, "title": "Collector"},
@@ -69,12 +70,12 @@
 		["income", "+%d%% income"], ["quests", "Quests pay %d%% more"], ["clicks", "Clicks pay %d%% more"], ["learn", "Quests bring %d%% more materials"], ["raid", "+%d Attack, Magic and Defense"], ["price", "Businesses cost %d%% less"]
 	],
 	"names": {
-		"tier": "Tier %d equipment", "jewelry": "Boss rings and amulets", "quest": "Found on quests", "chest": "Found in the chest", "open": "Businesses at level %d", "hall": "Guild hall", "guild": "Guild", "festival": "Town events",
+		"tier": "Tier %d equipment", "jewelry": "Boss rings and amulets", "quest": "Found on quests", "chest": "Found in the chest", "open": "Businesses at level %d", "hall": "Guild hall", "guild": "Guild", "festival": "Town events", "siege": "Town attacks",
 		"beat": "%s beaten", "hall_at": "%s level %d", "level": "Guild level %d", "wins": "%d raids won"
 	},
 	"about_set": {
 		"boss": "Collect every drop from this raid boss.", "tier": "Craft every piece on the Equipment page.", "tier_boss": "Craft every piece on the Equipment page. You need materials from raid bosses.", "jewelry": "Rare drops from raid bosses.",
-		"quest": "Found on quests.", "chest": "Found by clicking the chest.", "open": "Get every business to level %d. Prestige does not undo this.", "open_first": "Get the first %d businesses to level %d. Prestige does not undo this.", "hall": "Donate to upgrade guild hall buildings.", "guild": "Win raids and raise your guild's level.", "festival": "Complete all three event goals. Events repeat every four weeks."
+		"quest": "Found on quests.", "chest": "Found by clicking the chest.", "open": "Get every business to level %d. Prestige does not undo this.", "open_first": "Get the first %d businesses to level %d. Prestige does not undo this.", "hall": "Donate to upgrade guild hall buildings.", "guild": "Win raids and raise your guild's level.", "festival": "Complete all three event goals. Events repeat every four weeks.", "siege": "Trophies from monsters that attacked the town."
 	},
 	"short": {
 		"beat": "Not beaten yet", "beat_one": "Beaten once", "beat_many": "Beaten %d times", "mat": "Raid drop", "craft": "Craft it", "drop": "Rare raid drop", "quest": "1 in %s quests", "chest": "1 in %s clicks", "at": "Level %d of %d", "wins": "%d of %d", "found": "Found", "reached": "Reached", "owned": "Collected", "times": "Found %d times"
@@ -82,7 +83,7 @@
 	"where": {
 		"beat": "Win a raid against the %s.", "mat": "Drops when you beat the %s.", "craft": "Craft it on the Equipment page.", "craft_boss": "Craft it on the Equipment page. It needs material from the %s.", "drop": "Can drop when you beat the %s.",
 		"quest": "Chance per quest: 1 in %s.\nGuaranteed by quest %s. Completed: %s.", "chest": "Chance per chest click: 1 in %s.\nGuaranteed by click %s. Clicks so far: %s.",
-		"open": "Upgrade the %s to level %d.", "hall": "Donate in Guild until the %s reaches level %d.", "level": "Your guild earns renown with raids, guild tasks and new building levels.", "wins": "Win raids with your guild. Any boss counts.", "fest": "Complete all three goals during %s. The event repeats every four weeks."
+		"open": "Upgrade the %s to level %d.", "hall": "Donate in Guild until the %s reaches level %d.", "level": "Your guild earns renown with raids, guild tasks and new building levels.", "wins": "Win raids with your guild. Any boss counts.", "fest": "Complete all three goals during %s. The event repeats every four weeks.", "trophy": "Beat this monster when it attacks the town.", "runner": "Catch the golden goblin when it runs through the town."
 	},
 	"ui": {
 		"tab": "Collection log", "count": "%d of %d found", "of": "%d of %d", "new": "New", "reward": "Reward", "title": "Title: %s", "collect": "Collect", "received": "Received", "use": "Use this title", "in_use": "Title in use", "none": "No title", "pick": "Your title", "next": "At %d found", "all": "All rewards collected",

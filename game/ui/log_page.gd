@@ -179,6 +179,7 @@ class Tile extends Control:
 			"item", "mat": return "gear:" + e.id
 			"quest", "chest": return "find:" + e.id
 			"fest": return "find:fest_" + e.id
+			"trophy": return "boss:%d" % e.n if e.n >= 0 else "find:goblet"
 			"open": return "s%d" % e.n
 			"hall": return str(GuildState.data.buildings[e.n].pic)
 		return e.kind

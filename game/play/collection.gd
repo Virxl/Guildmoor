@@ -5,7 +5,7 @@ class_name Collection extends Feature
 
 signal found(name_: String)          # a new entry, never for what an old save is credited with
 
-const KINDS: Array[String] = ["beat", "mat", "item", "quest", "chest", "open", "hall", "level", "wins", "fest"]
+const KINDS: Array[String] = ["beat", "mat", "item", "quest", "chest", "open", "hall", "level", "wins", "fest", "trophy"]
 const MOST := 1000000000
 const ROLLS := 5000                  # no more clicks than this are looked at in one go
 const KEPT := 4000                   # and no save has more entries than this
@@ -68,6 +68,7 @@ func sets() -> Array:
 	_page("hall", "other", w.hall, say.hall, h)
 	_page("guild", "other", w.guild, say.guild, num.guild_levels.map(func(l: float) -> Dictionary: return _entry("level", str(int(l)), w.level % int(l), 0, int(l))) + num.wins.map(func(l: float) -> Dictionary: return _entry("wins", str(int(l)), w.wins % int(l), 0, int(l))))
 	var f := game.feature("festival"); if f: _page("festival", "other", w.festival, say.festival, Festival.data.events.map(func(x: Dictionary) -> Dictionary: var e := _entry("fest", x.id, x.keep); e.of = x.name; return e))
+	if game.feature("siege"): _page("siege", "other", w.siege, say.siege, Siege.data.order.map(func(k: String) -> Dictionary: return _entry("trophy", k, Siege.data.monsters[k].trophy, Siege.data.order.find(k))) + [_entry("trophy", "runner", Siege.data.runner_trophy, -1)])
 	return _sets
 func _entry(kind: String, id_: String, name_: String, n := 0, goal := 1) -> Dictionary: return {key = "%s:%s" % [kind, id_], kind = kind, name = name_, id = id_, n = n, goal = goal}
 func _item(i: Dictionary) -> Dictionary: var e := _entry("item", str(i.id), i.name, int(i.boss), int(i.tier)); e.drop = _drops(i); return e
@@ -121,6 +122,7 @@ func now_(e: Dictionary) -> int:
 		"hall": return (game.feature("hall") as Hall).level(e.n)
 		"level": var g: Guild = game.feature("guild"); return g.state().level() if g.has() else 0
 		"wins": return game.road.size()
+		"trophy": var q: Siege = game.feature("siege"); return 0 if q == null else q.caught if e.id == "runner" else int(q.beaten.get(e.id, 0))
 	return int(have.get(e.key, 0))
 
 
@@ -225,11 +227,12 @@ func short(e: Dictionary) -> String:
 		match e.kind:
 			"beat": return w.beat_many % n if n > 1 else w.beat_one
 			"quest", "chest": return w.times % n if n > 1 else w.found
-			"mat", "item", "fest": return w.owned
+			"mat", "item", "fest", "trophy": return w.owned
 		return w.reached
 	match e.kind:
 		"beat", "mat": return w[e.kind]
 		"fest": return e.of
+		"trophy": return Siege.who(e.id)
 		"item": return w.drop if e.drop else w.craft
 		"quest", "chest": return w[e.kind] % Goals.count(e.goal)
 		"wins": return w.wins % [n, e.goal]
@@ -243,6 +246,7 @@ func where(e: Dictionary) -> String:
 		"quest", "chest": return (w[e.kind] if not has(e) else w[e.kind].get_slice("\n", 0)) % ([Goals.count(e.goal), Goals.count(sure(e.find)), Goals.count(since.get(e.key, 0))] if not has(e) else [Goals.count(e.goal)])
 		"open": return w.open % [e.name, e.goal]
 		"fest": return w.fest % e.of
+		"trophy": return w.trophy if e.id != "runner" else w.runner
 		"hall": return w.hall % [Hall.name_(e.n), e.goal]
 	return w[e.kind]
 

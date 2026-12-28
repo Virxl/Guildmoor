@@ -38,6 +38,7 @@ func eyes_(on: String, x: float, y: float, f: Callable) -> void: eyes.append(lim
 func do(what: String) -> void: if not fallen: act = what; u = 0.0; fallen = what == "fall"
 func up(a: float, b: float) -> float: return smoothstep(a, b, u)
 ## How far a blow has gone: back a little, forward to 1, and home again.
+var glare := 1.0                     # how much a hit lights it up: less where they come quickly
 func swing() -> float: return -0.32 * up(0.0, 0.34) * (1.0 - up(0.40, 0.44)) + up(0.42, BLOW) * (1.0 - up(0.80, 1.2)) if act == "strike" else 0.0
 
 
@@ -47,7 +48,7 @@ func step(d: float) -> void:
 	var s := swing(); var roar := (up(0.0, 0.3) * (1.0 - up(1.1, 1.5))) if act == "roar" else ((up(0.0, 0.45) * (1.0 - up(1.7, 2.2))) if act == "breath" else 0.0); var shiver := roar * sin(t * 46.0) * 0.5
 	var hurt := maxf(0.0, 1.0 - u / 0.35) if act == "hurt" else 0.0; var f := up(0.22, 1.05) if act == "fall" else 0.0; var home := sin(clampf((u - 0.26) / 0.24, 0.0, 1.0) * PI) if act == "hurt" else 0.0        # it leans back in after a hit
 	var reel := up(0.0, 0.12) * (1.0 - up(0.22, 0.62)) if act == "fall" else 0.0; var thud := sin(clampf((u - 1.0) / 0.26, 0.0, 1.0) * PI) if act == "fall" else 0.0; var load_up := maxf(0.0, -s) * 3.1; var b := sin(t * lerpf(1.7, 3.4, weak)); var kick := hurt * hurt * (0.4 + 0.9 * power)
-	paint.set_shader_parameter("flash", hurt * hurt * power * 0.72); rig.scale = Vector2(1.0 + 0.02 * tired + 0.05 * kick + 0.035 * load_up - 0.02 * maxf(0.0, s) + 0.05 * thud, 1.0 - 0.035 * tired - 0.05 * kick + 0.012 * b * tired - 0.05 * load_up + 0.03 * maxf(0.0, s) + 0.025 * roar - 0.07 * thud)
+	paint.set_shader_parameter("flash", hurt * hurt * power * 0.72 * glare); rig.scale = Vector2(1.0 + 0.02 * tired + 0.05 * kick + 0.035 * load_up - 0.02 * maxf(0.0, s) + 0.05 * thud, 1.0 - 0.035 * tired - 0.05 * kick + 0.012 * b * tired - 0.05 * load_up + 0.03 * maxf(0.0, s) + 0.025 * roar - 0.07 * thud)
 	rig.position = Vector2(12.0 * kick - 3.0 * power * home - 14.0 * maxf(0.0, s) + 5.0 * load_up + shiver + 10.0 * reel, 0); rig.rotation = 0.10 * kick - 0.025 * power * home - 0.035 * tired - 0.07 * s + 0.03 * roar + 0.012 * sin(t * 0.8) + 0.10 * reel + f * f * (0.42 if kind in ["goblin", "troll", "skeleton"] else 0.09)
 	if f > 0.0: rig.position.y = f * f * (-4.0 if kind in ["goblin", "troll", "skeleton"] else 9.0)
 	call("_move_" + kind, b, s, roar, f); j.head.rotation -= 0.13 * tired * (1.0 - 0.8 * roar) - 0.16 * kick - 0.18 * reel; if act == "": j.head.rotation += 0.05 * smoothstep(0.55, 0.9, sin(t * 0.43)) - 0.04 * smoothstep(0.6, 0.9, sin(t * 0.43 + 2.6))        # it looks at one, then at another

@@ -56,7 +56,7 @@ var settings := {size = 1, fps = 30, motion = true, top = true, screen = -1, fol
 
 
 # what sits on top of the yard: see play/feature.gd
-const FEATURES: Array[String] = ["improve", "crew", "orders", "perks", "events", "raid", "goals", "clicks", "hall", "guild", "armory", "collection", "pets", "trips", "achieve", "festival", "stats", "wardrobe", "pass", "talents", "depths", "fishing", "newyear"]
+const FEATURES: Array[String] = ["improve", "crew", "orders", "perks", "events", "raid", "goals", "clicks", "hall", "guild", "armory", "collection", "pets", "trips", "achieve", "festival", "stats", "wardrobe", "pass", "talents", "depths", "fishing", "newyear", "siege"]
 var features: Array[Feature] = []
 var _index := {}
 

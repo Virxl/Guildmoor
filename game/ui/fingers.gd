@@ -185,7 +185,7 @@ func _let_go() -> void:
 ## Some buttons go on while they are held. Those have no tip on a phone.
 static func _repeats(c: Control) -> bool: return c is RaidBits.Held or c is GuildHall.Give or c is Kit.Pill
 ## What you tap over and over on purpose, as fast as you like: upgrades, quests, improving gear, the line in the water.
-func _again(c: Control) -> bool: return c != null and c.get_instance_id() == last_on and (_repeats(c) or c is ShopCard or c is Hud.Job or c is GearPage.Card or c.name == &"Cast")
+func _again(c: Control) -> bool: return c != null and c.get_instance_id() == last_on and (_repeats(c) or c is ShopCard or c is Hud.Job or c is GearPage.Card or c is SiegeSpot.Runner or c.name == &"Cast")
 func _stop() -> void: speed = 0.0; bar = null
 
 

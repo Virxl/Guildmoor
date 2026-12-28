@@ -98,6 +98,7 @@ var plaque: StationCard.Plaque
 var tracker: GoalsTracker                 # the nearest goal, beside the quests
 var fest: FestivalSign                    # the town event, see play/festival.gd
 var pet_spot: PetSpot
+var siege: SiegeSpot                 # monsters that attack the town, see play/siege.gd
 var fish: FishSpot                # and the way to the water, once there is a fishing dock
 var visits: Visits                        # what comes by on the road
 var goal_shown := ""
@@ -474,7 +475,7 @@ func _build_window() -> void:
 		else: game.put_off("guild")
 		_goals()); act.add_child(plaque); shifts = Hud.Job.new(); shifts.pressed.connect(func() -> void: _do("shifts", null)); act.add_child(shifts); tracker = GoalsTracker.new(); tracker.setup(self)
 	fest = FestivalSign.new(); fest.setup(self); fish = FishSpot.new(); fish.setup(self)
-	if Phone.on: pet_spot = PetSpot.new(); pet_spot.setup(self)
+	if Phone.on: pet_spot = PetSpot.new(); pet_spot.setup(self); siege = SiegeSpot.new(); siege.setup(self)
 	side = Panels.new(); side.slim = true; hud.add_child(side); side.setup(game); side.wants.connect(_do); dim = ColorRect.new(); dim.color = Color(0.022, 0.008, 0.009, 0.55); dim.visible = false; dim.gui_input.connect(func(e: InputEvent) -> void: if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _close_page()); hud.add_child(dim)
 	panels = Panels.new(); hud.add_child(panels); panels.setup(game); panels.wants.connect(_do); opener = "yard"; closer = Hud.Close.new(); closer.visible = false; closer.pressed.connect(_close_page); hud.add_child(closer)
 	dock = Dock.new(); dock.visible = false; hud.add_child(dock); dock.setup(game.settings.motion); dock.chosen.connect(_toggle); icons = dock.items.duplicate()
@@ -699,6 +700,7 @@ func _go(k: String) -> void:
 func _close_page() -> void: if opener != "yard": sound.say("page"); opener = "yard"; _show_page(); _icons()
 ## Where a fight is on the screen, for the music.
 func _fighting() -> String:
+	if siege and siege.on() and siege.stage.state in ["in", "fight"]: return "raid"
 	if front or panels == null or not panels.visible: return ""
 	if opener == "raid" and (game.feature("raid") as Raid).phase() == "fight": return "raid"
 	return "depths" if opener == "depths" and not game.feature("depths").run.is_empty() else ""
@@ -721,7 +723,12 @@ func _place_act() -> void:
 	plaque.custom_minimum_size.x = clampf(f.size.x - 28.0, 380.0, 520.0); if Phone.on: plaque.custom_minimum_size = Vector2(clampf(f.size.x - 16.0, 260.0, 460.0), 72.0)
 	if Phone.tall_: clan.slim = true; plaque.custom_minimum_size = Vector2(W - 16.0, 72.0); 
 	if next_action != "": plaque.custom_minimum_size = Vector2(minf(plaque.slim().x, W - 16.0), 44.0) if Phone.on else Vector2(plaque.custom_minimum_size.x, 48.0)
-	plaque.size = plaque.custom_minimum_size; plaque.position = Vector2(x, y); if plaque.visible: y += plaque.size.y + 8.0
+	if siege: siege.place(); siege.position = Vector2(x, y)
+	plaque.size = plaque.custom_minimum_size; plaque.position = Vector2(x, y); var row := plaque.size.y if plaque.visible else 0.0
+	if siege and siege.visible:        # side by side where there is room, or the sign on top
+		if plaque.visible and siege.size.x + 8.0 + plaque.size.x <= f.size.x - 16.0: plaque.position = Vector2(x + siege.size.x + 8.0, y + 3.0); row = siege.size.y
+		else: plaque.position.y = y + siege.size.y + 8.0; row += siege.size.y + (8.0 if plaque.visible else 0.0)
+	if row > 0.0: y += row + 8.0
 	shifts.size = Vector2(shifts.custom_minimum_size.x, 56); shifts.position = Vector2(x, foot); tracker.position = Vector2(x + (shifts.size.x + (8.0 if Phone.on else 10.0) if shifts.visible else 0.0), foot)
 	var beast := world.tower.top() * world.tower.scale.y; var at := _to_ui(Vector2(world.tower_x, world.base - beast)); head.position = Vector2(clampf(at.x - head.size.x / 2, f.position.x + 12.0, f.end.x - head.size.x - 12.0), maxf(at.y - head.size.y - 16.0, y)).round(); if absf(head.tip - at.x + head.position.x) > 0.5: head.tip = at.x - head.position.x; head.queue_redraw()
 	var box := _to_ui(vista.over_chest() if big else world.slot(0) + Vector2(-16, -58)); tap.position = Vector2(maxf(f.position.x + 6.0, box.x - tap.size.x / 2), box.y - tap.size.y - 6); tap.tip = box.x - tap.position.x
@@ -875,6 +882,7 @@ func _process(d: float) -> void:
 		if fest: fest.tick()
 		if fish: fish.tick()
 		if pet_spot: pet_spot.tick()
+		if siege: siege.tick()
 		if tracker: later = 2
 		else:
 			for i_: String in ["raid", "company", "gear", "goals"]: icons[i_].visible = _has(i_)
@@ -974,6 +982,7 @@ func _to_ui(p: Vector2) -> Vector2: return pic.position + (vista.onto(p - Vector
 const CHEST: Array[float] = [58.0, 68.0, 82.0, 98.0]        # how tall the chest looks at each of its four looks
 ## What is under the mouse in the full window: a person, a business, this week's target, or an old job on the horizon.
 func _under(m: Vector2, folk_too: bool) -> Dictionary:
+	if siege and siege.on(): return {what = "stone", k = 0, say = "", at = m}        # the whole square belongs to the fight
 	if not world.stations.is_empty():        # nobody gets in the way of a click on the chest, and no house on the step above it
 		var box := world.stations[0]; var high: float = CHEST[Station.look_at_level(0, game.rules.lv[0])] if big else 56.0; var half := 46.0 if big else 38.0; var low := 10.0
 		if Phone.tall_: half = maxf(half, 28.0 * seen.size.x / pic_w); high = maxf(high, 86.0); low = 18.0        # the land is drawn small there, a finger is not
@@ -1053,6 +1062,8 @@ func _hold_space(d: float) -> void:
 
 ## One blow at the strongbox.
 func _gather(finger := Vector2.ZERO) -> void:
+	if siege and siege.on(): held_for = -1.0; if finger != Vector2.ZERO: siege.stage.hit(finger)
+	if siege and siege.on(): return
 	struck_at = Time.get_ticks_msec() / 1000.0
 	var x := game.click()
 	if big and Phone.on:
@@ -1121,7 +1132,7 @@ func _cheer(k: int, s: String) -> void:
 
 ## The first million, the first billion and so on: words over the town, a shower of coins, and a gift.
 func _banner_room() -> bool:
-	return big and not front and not crown and not tale and watching.is_empty() and not over().visible and opener == "yard" and not (Phone.tall_ and (stop == 2 or pulling or sheet_h > stop_tall(1) + 1.0))
+	return big and not (siege and siege.on()) and not front and not crown and not tale and watching.is_empty() and not over().visible and opener == "yard" and not (Phone.tall_ and (stop == 2 or pulling or sheet_h > stop_tall(1) + 1.0))
 
 func _height() -> void:
 	if is_instance_valid(milestone) or not _banner_room(): return        # it waits until you see the town
@@ -1462,6 +1473,7 @@ func _notification(what: int) -> void:
 ## The back button of a phone does what Esc does. With nothing left to close, a second press within three seconds leaves the game.
 var backed := -9000
 func _back() -> void:
+	if siege and siege.on() and opener == "yard" and not pop.visible: backed = -9000; siege.stage.close(); return
 	if lose_: backed = -9000; asked = false; lose_.queue_free(); lose_ = null; return        # to lose what is not saved takes the button, never a second press
 	var on := get_viewport().gui_get_focus_owner(); if on is LineEdit or on is TextEdit: on.release_focus(); DisplayServer.virtual_keyboard_hide(); return        # first the keyboard goes, then the page
 	if front == null and big and inside and Phone.tall_ and stop == 2 and not _shuts() and not away_: sheet_to(1); return        # the sheet over the town

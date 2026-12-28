@@ -1,7 +1,7 @@
 extends "res://dev/shot_menus.gd"
 ## Films one scene of the real game for a short upright clip:
 ## godot --path . --write-movie <folder>/x.png --fixed-fps 30 --resolution 1080x1920 res://dev/clips.tscn -- --offscreen --save=user://clips.json --phone --window=1080x1920 --dpi=420 scene=chest
-## Prints MARK <name> <picture>: the captions are laid over it later, by these names. scene: chest, grow, dragon, depths, gear, prestige
+## Prints MARK <name> <picture>: the captions are laid over it later, by these names. scene: chest, grow, dragon, depths, gear, prestige, siege, goblin
 var dot: Node2D; var scene := "chest"; var g: Game
 class Dot extends Node2D:        # where the finger is
 	var a := 0.0
@@ -12,7 +12,7 @@ func touch(at: Vector2, down: bool) -> void: var e := InputEventScreenTouch.new(
 func tap(at: Vector2) -> void: dot.position = at * main.K; dot.a = 1.0; await touch(at, true); await touch(at, false); await get_tree().process_frame
 func mid(c: Control) -> Vector2: return c.get_global_rect().get_center()
 func quiet() -> void:
-	main.toasts.visible = false; main.plaque.visible = false; if is_instance_valid(main.milestone): main.milestone.visible = false
+	main.toasts.visible = false; main.plaque.visible = false; if is_instance_valid(main.milestone): main.milestone.modulate.a = 0.0 if scene in ["siege", "goblin"] else 1.0; main.milestone.visible = false
 	if scene in ["grow", "prestige"]: for c: Node in main.get_children(): if c is Label: c.visible = false
 func _process(_d: float) -> void: if main and main.get("toasts"): quiet()
 func _ready() -> void:
@@ -95,3 +95,19 @@ func _prestige() -> void:
 	main._go("yard"); await wait(0.6); mark("empty"); main.sheet_to(0); await wait(1.0)
 	for k in range(0, 20): await _open(k, 0.16)
 	await wait(1.4)
+## A furious dragon in front of the town: hits, weak spots, three breaths to block, and the chest.
+func _siege() -> void:
+	var s: Siege = g.feature("siege"); var spot: SiegeSpot = main.siege; s.told = true; s.won = 29; s.charge = 2.0; await wait(0.6); mark("go"); await wait(1.1); await tap(mid(spot)); var st := spot.stage; var b := st.b; mark("roar"); b.force = 3.0; b._blow = 3.4; b._weak = 1.2
+	while st.state != "fight": await get_tree().process_frame
+	mark("fight"); var i := 0; var blocked := false; while not b.over():
+		var ring: Variant = null; for m in b.marks: if m.long - m.left > 0.42: ring = m
+		if ring != null and ring.what == "blow" and not blocked: blocked = true; mark("block")
+		var at := st.global_position + (st.spot(ring) if ring != null else st.centre + Vector2(sin(i * 2.4) * st.box.x * 0.16, -st.box.y * (0.42 + 0.10 * sin(i * 1.7)))); await tap(at); await wait(0.10); i += 1
+		if b.t_() > 9.5: b.hp = minf(b.hp, b.most * 0.03)
+	mark("down"); while not st.go.visible: await get_tree().process_frame
+	await wait(0.6); mark("chest"); await tap(mid(st.go)); await wait(3.0)
+## The golden goblin runs through and loses its sack.
+func _goblin() -> void:
+	var s: Siege = g.feature("siege"); s.told = true; s.won = 3; s.charge = 0.0; await wait(0.8); mark("go"); s.runner = 0.0; while not is_instance_valid(main.siege.runner): await get_tree().process_frame
+	var r: SiegeSpot.Runner = main.siege.runner; await wait(1.6); mark("see"); for i in 5: await tap(mid(r)); await wait(0.42)
+	mark("got"); await wait(2.4)
