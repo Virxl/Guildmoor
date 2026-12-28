@@ -31,7 +31,10 @@ func _ready() -> void:
 	pets().have.cat = 0.0; pets().have.owl = 0.0; pets().have.boar = 0.0; pets().serial += 1; GoalsPanel.tab = 0; g.road.append({n = 0, star = 1, cash = 1e3, bags = 0, at = g.now(), first = true, part = 1.0, drops = [], roll = 1}); g.week_n = 1; await wait(2.6)
 	var notes: Array = main.toasts.all.filter(func(t: Toasts.Toast) -> bool: return t.title == Trips.ui.opened); ok(notes.size() == 1, "one note says that pets can go"); if notes.is_empty(): print("RESULT %d checks, %d failed" % [n, bad]); get_tree().quit(1); return
 	for o: Toasts.Toast in main.toasts.all.duplicate(): if o != notes[0]: main.toasts.all.erase(o); o.queue_free()        # on a phone only the newest is seen
-	await wait(0.2); await click(mid(notes[0])); await wait(0.9); ok(main.panels.kind == "goals" and GoalsPanel.tab == 2 and page() != null and page().is_visible_in_tree(), "a click on it leads to the expeditions"); await fits("new"); await snap("new")
+	await wait(0.2); await click(mid(notes[0])); await wait(0.9); ok(main.panels.kind == "goals" and GoalsPanel.tab == 2 and page() != null and page().is_visible_in_tree(), "a click on it leads to the expeditions")
+	if page() == null:
+		print("RESULT %d checks, %d failed, open %s, sheet %s, tab %d, pet %s, trip %s" % [n, bad, main.opener, main.pop.kind, GoalsPanel.tab, pets().ask, f().ask]); get_tree().quit(1); return
+	await fits("new"); await snap("new")
 	ok(page().slots.size() == 3 and page().slots[0].state == "free" and page().slots[1].state == "shut", "one expedition, and two for later"); ok(page().tiles[0].open and page().tiles[1].open and not page().tiles[3].open, "some places are open")
 	await click(mid(page().tiles[3])); ok(page().large == null, "a closed place does not open"); await click(mid(page().tiles[0])); await wait(0.4); var l := page().large; ok(l != null and pets().with not in l.who and "boar" in l.who, "a place, with the pets that are good there and without your own: %s" % [l.who]); await fits("large"); await snap("large")
 	var a: String = l.pay.text; await click(mid(l.clocks[3])); await wait(0.2); ok(f().time == 3 and l.pay.text != a, "8 hours bring more: %s, %s" % [a, l.pay.text]); var chip: TripsPage.Chip = l.chips.filter(func(c: TripsPage.Chip) -> bool: return c.id == pets().with)[0]; if l.who.size() == 3: l.turn(l.who[2])
