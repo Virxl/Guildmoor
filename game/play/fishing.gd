@@ -12,7 +12,7 @@ const MOST := 1000000
 var bait := 10.0
 var have := {}                       # fish: [how many, the heaviest in kg]
 var xp := 0.0
-var caught := 0                      # everything that was landed, boots too
+var caught := 0                      # fish that were landed, without the boots
 var water := 0                       # where you fish
 var dry := {}                        # water: catches since its rare fish
 var told := false                    # the town has said that you can fish
@@ -77,9 +77,9 @@ func strength(c: Dictionary) -> float:
 
 ## It is out of the water. Says what came of it.
 func land(c: Dictionary) -> Dictionary:
-	caught = mini(MOST, caught + 1); serial += 1
+	serial += 1
 	if c.fish.is_empty(): bait = minf(room(), bait + int(num.boot_bait)); return {boot = true, fish = {}, kg = 0.0, gold = 0.0, new = false, best = false, up = 0}
-	var f: Dictionary = c.fish; var was := level(); var had: Array = have.get(f.id, [0, 0.0]); var new_: bool = had[0] == 0; var best: bool = not new_ and c.kg > had[1]
+	caught = mini(MOST, caught + 1); var f: Dictionary = c.fish; var was := level(); var had: Array = have.get(f.id, [0, 0.0]); var new_: bool = had[0] == 0; var best: bool = not new_ and c.kg > had[1]
 	have[f.id] = [mini(MOST, had[0] + 1), maxf(had[1], c.kg)]; dry[waters[water].id] = 0 if int(f.rare) == 2 else mini(int(num.sure), int(dry.get(waters[water].id, 0)) + 1)
 	var x := Rules._mul(game.rules.rate(), pays(f, c.u) * 60.0); game.rules._credit(x); xp += float(num.xp[int(f.rare)]); if new_: game.boosts()
 	return {boot = false, fish = f, kg = c.kg, gold = x, new = new_, best = best, up = level() if level() > was else 0}
