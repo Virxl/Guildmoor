@@ -182,7 +182,7 @@ func close() -> void:
 
 func refresh() -> void:
 	if not visible: return
-	for f in live: f.call()
+	for f in live.duplicate(): if f.is_valid(): f.call()        # a sheet can outlive the page it was opened from
 
 
 func _head(title: String, sub := "") -> void:
