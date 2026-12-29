@@ -19,6 +19,9 @@ func _init() -> void:
 	ok(raid.next_start() == 0.0 and raid.due(), "the next raid can start at once"); g.skip += 7 * 86400.0; g.visit(); ok(raid.due(), "or a week later"); var s_: GuildState = raid.state(); s_._add("twin", {name = gl.me().name, role = 1, look = {}}, g.now()); raid.start(0); for b in 3: s_._bring("twin", b, 99, g.now())
 	s_.raid.hp = 1000.0; s_.raid.most = 1000.0; s_.raid.damage = {"twin": 750.0}; s_.raid.hits = {"twin": 1}; s_.raid.hp = 1.0; g.skip += 600.0; g.visit(); var twin := raid.attack()
 	ok(twin.get("won", false) and twin.entry.part < 0.5, "a member with your name keeps their own damage: %s" % twin.entry.get("part", -1)); s_.act("twin", "leave", {}, g.now())
+	var resumed := again(g)
+	ok(resumed.road.size() == g.road.size() and resumed.road[-1].get("renown") == twin.entry.renown and resumed.road[-1].get("roll") == twin.entry.roll, "reopening a raid keeps the actual renown and roll")
+	resumed.let_go()
 	# training
 	r.bank = 1e4; raid.lv.assign([0, 0, 0]); var had := raid.have(0); ok(raid.train(0) and raid.have(0) > had and raid.buy_count(0) >= 5, "trained"); r.bank = 1e30; ok(raid.have(0, raid.buy_count(0)) >= had + raid.to_bonus(0) - 5 and raid.buy_count(0) <= 5, "one press goes to the next bonus")
 	raid.lv[0] = Raid.MOST - 1

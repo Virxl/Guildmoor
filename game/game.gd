@@ -595,7 +595,8 @@ static func usable(d: Dictionary) -> bool:
 static func _harm(d: Dictionary) -> int:
 	var r: Dictionary = d.rules; var out := 0; var whole := func(v: Variant) -> bool: return (v is float or v is int) and is_finite(float(v)) and float(v) >= 0.0 and float(v) == floorf(float(v))
 	for v: Variant in r.lv: out += int(not whole.call(v))
-	for k: String in ["rank", "renewals", "plan"]: out += int(r.has(k) and not whole.call(r[k]))
+	for k: String in ["rank", "renewals", "plan", "lives", "stars"]: out += int(r.has(k) and not whole.call(r[k]))
+	for k: String in ["legacy", "past", "charges", "marks", "insight"]: out += int(r.has(k) and _n(r, k, -1.0) < (1.0 if k == "legacy" else 0.0))
 	for q: Array in [[r, "scale", TYPE_ARRAY], [d, "road", TYPE_ARRAY], [d, "met", TYPE_ARRAY], [d, "me", TYPE_DICTIONARY], [d, "play", TYPE_DICTIONARY], [d, "settings", TYPE_DICTIONARY]]: out += int(q[0].has(q[1]) and typeof(q[0][q[1]]) != q[2])
 	if d.get("play") is Dictionary: for k: String in d.play: out += int(not d.play[k] is Dictionary)
 	return out
@@ -624,7 +625,12 @@ func load_save() -> bool:
 		started = _n(d, "started", now()); last_seen = maxf(0.0, _n(d, "last_seen", now())); last_touch = clampf(_n(d, "last_touch", last_seen), 0.0, last_seen); skip = clampf(_n(d, "skip", 0.0), 0.0, 1e10); clicks = int(clampf(_n(d, "clicks", 0), 0.0, Rules.MAX_COUNT))
 		week_n = maxi(0, int(_n(d, "week_n", 0))); road.clear()
 		if d.get("road") is Array:        # a job from before the raids had stars counts as the first one
-			for w: Variant in d.road: if w is Dictionary: road.append({n = maxi(0, int(_n(w, "n", 0))), star = clampi(int(_n(w, "star", 1)), 1, 3), cash = maxf(0.0, _n(w, "cash", 0.0)), bags = clampi(int(_n(w, "bags", 0)), 0, Raid.BAGS), at = _n(w, "at", started), first = w.get("first") is bool and w.first, part = clampf(_n(w, "part", 1.0), 0.0, 1.0), drops = w.drops.filter(func(x: Variant) -> bool: return x is Dictionary and x.get("id") is String) if w.get("drops") is Array else []})
+			for w: Variant in d.road:
+				if not w is Dictionary: continue
+				road.append({n = maxi(0, int(_n(w, "n", 0))), star = clampi(int(_n(w, "star", 1)), 1, 3), cash = maxf(0.0, _n(w, "cash", 0.0)), bags = clampi(int(_n(w, "bags", 0)), 0, Raid.BAGS), at = _n(w, "at", started), first = w.get("first") is bool and w.first, part = clampf(_n(w, "part", 1.0), 0.0, 1.0), drops = w.drops.filter(func(x: Variant) -> bool: return x is Dictionary and x.get("id") is String) if w.get("drops") is Array else []})
+				# Older results have no renown. Leave them to the card's original fallback.
+				for k: String in ["renown", "roll"]:
+					if _n(w, k, -1.0) >= 0.0: road[-1][k] = int(w[k])
 		unseen = int(_n(d, "unseen", -1)); if unseen >= road.size(): unseen = -1
 		if d.get("settings") is Dictionary:
 			set_up(d.settings)
