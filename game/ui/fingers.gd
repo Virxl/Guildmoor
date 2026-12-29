@@ -168,7 +168,7 @@ func _up(e: InputEventMouseButton) -> void:
 		"sheet":
 			_put(e, OUT); var fast := speed if Time.get_ticks_msec() - last < 90 else 0.0; speed = 0.0        # that was the sheet's: the list under it does not run on with it
 			if is_instance_valid(sheet) and sheet.visible: main.pulled(sheet, fast)
-		"gone", "tip": _put(e, OUT); speed = 0.0
+		"gone", "tip", "": _put(e, OUT); speed = 0.0
 		_: _aim(e, e.position + off); speed = 0.0
 	_cool.call_deferred()
 
@@ -217,7 +217,15 @@ func _touch(e: InputEventScreenTouch) -> void:
 
 
 ## Another app in front: the phone does not always say that the fingers have left.
-func _notification(what: int) -> void: if what == NOTIFICATION_APPLICATION_PAUSED: mouse = -1; others.clear()
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_APPLICATION_PAUSED: return
+	if state != "":
+		_let_go()
+		if state == "sheet" and is_instance_valid(sheet) and sheet.visible: main.pulled(sheet, 0.0)
+		state = ""        # ignore any late release
+	for q: Array in others.values():
+		if is_instance_valid(q[0]) and q[0] is BaseButton: Kit.release(q[0])
+	mouse = -1; others.clear(); _stop(); _untip()
 
 
 # ---- each frame
