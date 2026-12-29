@@ -13,14 +13,15 @@ static func _bare(b: Button) -> void:
 
 ## The small jobs: how many wait and what they pay, or how long until the next one. There is always something about to happen.
 class Job extends Button:
-	var a := ""; var b := ""; var v := 0.0; var n := 0; var small := false
+	var a := ""; var b := ""; var v := 0.0; var n := 0; var small := false; var need := 0.0        # need: how wide the words make it
 	func _init(strip := false) -> void: small = strip; Hud._bare(self); size_flags_vertical = SIZE_SHRINK_CENTER; custom_minimum_size = Vector2(212, 32) if small else Vector2(176, 56)
 	func put(g: Game) -> void:
 		var tip: String = Hud.words.job_help % int(g.rules.shift_room); if tip != tooltip_text: tooltip_text = tip
 		var r := g.rules; var c := int(r.charges); var left := (1.0 - fmod(r.charges, 1.0)) * Rules.JOB_HERE / g.job_speed(); var pays := Kit.cash(r.rate() * Rules.JOB_PAYS * r.shift_factor); var w := Hud.words
-		var one: String = w.job if c < 2 else w.jobs % c; var two: String = (w.each % pays if c > 1 else "+" + pays) if c > 0 else w.wait % Game.span(ceilf(left)); var x := snappedf(1.0 if c > 0 else fmod(r.charges, 1.0), 0.004)
+		var one: String = w.job if c < 2 else w.jobs % c; var two: String = (w.each % (Kit.num(r.rate() * Rules.JOB_PAYS * r.shift_factor) if Phone.on else pays) if c > 1 else "+" + pays) if c > 0 else w.wait % Game.span(ceilf(left)); var x := snappedf(1.0 if c > 0 else fmod(r.charges, 1.0), 0.004)
 		if one == a and two == b and x == v and c == n: return
-		a = one; b = two; v = x; n = c; mouse_default_cursor_shape = CURSOR_POINTING_HAND if n > 0 else CURSOR_ARROW; queue_redraw()
+		a = one; b = two; v = x; n = c; need = 65.0 + maxf(Kit.sans(true).get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, Kit.sans().get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x); if not small: custom_minimum_size.x = maxf(custom_minimum_size.x, need)
+		mouse_default_cursor_shape = CURSOR_POINTING_HAND if n > 0 else CURSOR_ARROW; queue_redraw()
 	func _draw() -> void:
 		var yes := n > 0; draw_style_box(Kit.over_town(yes and is_hovered(), yes), Rect2(Vector2.ZERO, size)); var rad := 9.0 if small else 15.0; var m := Vector2(rad + 12, size.y / 2)
 		draw_circle(m, rad, Pal.DEEP, true, -1, true); draw_arc(m, rad, 0, TAU, 40, Pal.LINE, 2.4, true); draw_arc(m, rad, -PI / 2, -PI / 2 + TAU * v, 48, Pal.EMBER, 2.8, true); var k := rad / 15.0

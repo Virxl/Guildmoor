@@ -736,7 +736,7 @@ func _place_act() -> void:
 	var box := _to_ui(vista.over_chest() if big else world.slot(0) + Vector2(-16, -58)); tap.position = Vector2(maxf(f.position.x + 6.0, box.x - tap.size.x / 2), box.y - tap.size.y - 6); tap.tip = box.x - tap.position.x
 	y = fest.place(f, x, y, foot)
 	if Phone.on:        # the quests and the goals stand left and right of the chest, and its sign with the next upgrade over it
-		var low := f.end.y - 63.0; var chest := 58.0 * Vista.CHEST_BIG * pic_w / seen.size.x; var side_ := minf(168.0, (f.size.x - 16.0 - chest) / 2.0); shifts.custom_minimum_size.x = maxf(152.0, side_); GoalsTracker.WIDE = maxf(136.0, side_)
+		var low := f.end.y - 63.0; var chest := 58.0 * Vista.CHEST_BIG * pic_w / seen.size.x; var side_ := minf(168.0, (f.size.x - 16.0 - chest) / 2.0); shifts.custom_minimum_size.x = maxf(maxf(152.0, side_), shifts.need); GoalsTracker.WIDE = maxf(136.0, side_)
 		shifts.size.x = shifts.custom_minimum_size.x; shifts.position = Vector2(x, low); tracker.position = Vector2(f.end.x - 8.0 - GoalsTracker.WIDE, low)
 	if pet_spot: pet_spot.position = Vector2(x, f.end.y - 63.0 - (64.0 if shifts.visible else 0.0))
 	if kin: kin.place()
@@ -850,7 +850,7 @@ func _process(d: float) -> void:
 	if big and view and not asleep and pic.visible: _paint()
 	game.greeting = panels != null and over().kind == "away"
 	if toasts:
-		toasts.hold = game.greeting
+		var words_ := is_instance_valid(milestone) and milestone.visible; toasts.hold = game.greeting or words_; toasts.visible = not words_        # notes wait while large words stand over the town
 		if not toasts.pending.is_empty():
 			if not game.settings.notes: toasts.pending.clear()
 			if game.shifts_worked > 0: toasts.visited("quests")
