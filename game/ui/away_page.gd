@@ -8,7 +8,8 @@ const MOST := 4                      # lines in a column
 static func build(game: Game, p: Panels, a: Dictionary) -> void:
 	var w: Dictionary = Stats.data.away; var body := p.body; var win := p.get_window().size / p.get_window().content_scale_factor; var low := win.y < 600.0; var tall := Phone.tall_
 	var wide := p.page.x if tall else clampf(win.x - 60.0, 560.0, 680.0) if not Phone.on else clampf(win.x - Phone.edge.x - Phone.edge.z - 60.0, 480.0, 740.0)
-	p.custom_minimum_size.x = 0.0 if tall else (wide + 50.0 if not Phone.on else 0.0); body.custom_minimum_size.x = wide if not tall else 0.0; body.add_theme_constant_override("separation", 0)
+	if not tall: p.custom_minimum_size.x = wide + 50.0 if not Phone.on else 0.0; body.custom_minimum_size.x = wide
+	body.add_theme_constant_override("separation", 0)
 	if tall:
 		_build_tall(game, p, a, wide, win.y); return
 	if low: body.add_child(Kit.gap())

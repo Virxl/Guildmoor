@@ -90,6 +90,7 @@ func printed(c: Control) -> void:
 func look(what: String, top: Node = null) -> void:
 	await frames(4)
 	context = what; visits += 1; ink.clear(); buttons.clear()
+	if main.pop.visible and main.pop.kind == "away": test(absf(main.pop.size.x - main.W) < 1.0, "welcome back width %s on %s" % [main.pop.size.x, main.W])
 	var root: Node = top if top else main.pop if main.pop.visible else main
 	var all := []
 	for c: Control in root.find_children("*", "Control", true, false):
@@ -157,8 +158,11 @@ func _ready() -> void:
 		await stand("late", stage)
 		main._go("raid"); await wait(0.4); await look("raid " + stage)
 		if stage == "solo":
-			main._go("company"); await wait(0.4); await look("find"); await full_finder()
+			main._go("company"); await wait(0.4); await look("find")
+			var before := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+			await full_finder()
 			guild().turn("create"); await look("create")
+			test(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) <= before, "guild search left orphan nodes")
 	test(painted > 100, "draw probe missing, run dev/screen_test.sh in scratch mirror")
 	print("RESULT %d views, %d visible lines, %d draw calls" % [visits, count, painted])
 	done()

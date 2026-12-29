@@ -141,6 +141,8 @@ func gesture() -> void:
 			touch(at, true)
 			var aimed: bool = buy and Fingers.one.state == "down" and Fingers.one.on == target
 			touch_count += 1; touch(at, false)
+			if aimed and level(kind, id) <= lv:
+				print("SHOP ", id, " level ", lv, " count ", target.n, " quote ", target.quote, " bank ", main.game.rules.bank, " rect ", Fingers.seen(target), " offset ", Fingers.one.off, " pressed ", hits.has(target.get_instance_id()), " at ", glass)
 			if aimed: check(level(kind, id) > lv, "affordable " + id + " did nothing")
 	await frames(1)
 	check(Fingers.one.mouse < 0 and Fingers.one.others.is_empty(), "finger stuck")
