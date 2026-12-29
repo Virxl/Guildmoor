@@ -595,7 +595,8 @@ static func usable(d: Dictionary) -> bool:
 static func _harm(d: Dictionary) -> int:
 	var r: Dictionary = d.rules; var out := 0; var whole := func(v: Variant) -> bool: return (v is float or v is int) and is_finite(float(v)) and float(v) >= 0.0 and float(v) == floorf(float(v))
 	for v: Variant in r.lv: out += int(not whole.call(v))
-	for k: String in ["rank", "renewals", "plan"]: out += int(r.has(k) and not whole.call(r[k]))
+	for k: String in ["rank", "renewals", "plan", "lives", "stars"]: out += int(r.has(k) and not whole.call(r[k]))
+	for k: String in ["legacy", "past", "charges", "marks", "insight"]: out += int(r.has(k) and _n(r, k, -1.0) < (1.0 if k == "legacy" else 0.0))
 	for q: Array in [[r, "scale", TYPE_ARRAY], [d, "road", TYPE_ARRAY], [d, "met", TYPE_ARRAY], [d, "me", TYPE_DICTIONARY], [d, "play", TYPE_DICTIONARY], [d, "settings", TYPE_DICTIONARY]]: out += int(q[0].has(q[1]) and typeof(q[0][q[1]]) != q[2])
 	if d.get("play") is Dictionary: for k: String in d.play: out += int(not d.play[k] is Dictionary)
 	return out
