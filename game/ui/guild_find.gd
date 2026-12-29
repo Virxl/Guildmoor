@@ -112,8 +112,8 @@ static func lately(c: Dictionary) -> Array:
 class Clan extends PanelContainer:
 	func _init(of: GuildFind, c: Dictionary, asked: bool) -> void:
 		var u := of.u; add_theme_stylebox_override("panel", PageBits.lit(12, 8)); mouse_filter = MOUSE_FILTER_PASS; var all := Kit.col(6); all.mouse_filter = MOUSE_FILTER_PASS; add_child(all); var h := Kit.row(14); h.mouse_filter = MOUSE_FILTER_PASS; all.add_child(h); h.add_child(GuildCrest.new(Vector2(42, 60), int(c.colour), int(c.crest), false, str(c.get("pattern", "")))); var v := Kit.col(0); h.add_child(GuildBits.middle(GuildBits.wide(v))); var entry := str(c.entry) if str(c.entry) in GuildState.ENTRY else "closed"
-		var top := Kit.row(12); v.add_child(top); var n := RaidBits.short(Kit.text(c.name, 18, Pal.CREAM, "serif")); top.add_child(GuildMarks.Name.new(n, c.get("medals"))); var a: Container = Kit.row(12)
-		if Phone.on: a = HFlowContainer.new(); a.add_theme_constant_override("h_separation", 12); a.add_theme_constant_override("v_separation", 0)        # with large text it takes a second line
+		var top := Kit.row(12); v.add_child(top); var n := RaidBits.short(Kit.text(c.name, 18, Pal.CREAM, "serif")); top.add_child(GuildMarks.Name.new(n, c.get("medals"))); var a: Container = HFlowContainer.new() if Phone.on else Kit.row(12)
+		if Phone.on: a.add_theme_constant_override("h_separation", 12); a.add_theme_constant_override("v_separation", 0)        # with large text it takes a second line
 		v.add_child(a); a.add_child(Kit.text(u.level % int(c.level), 14, GuildBits.YOU, "bold")); a.add_child(Kit.text(u.count % [int(c.members), int(c.get("room", GuildState.num.members))], 14, Pal.CREAM)); a.add_child(Kit.text(u.find_doors[entry], 14, Pal.GOOD if entry == "open" else Pal.MUTED))
 		var when := GuildFind.lately(c); if when[0] != "": (a if Phone.tall_ else top).add_child(GuildBits.middle(Kit.text(when[0], 14, when[1])))
 		if str(c.get("about", "")) != "": v.add_child(Kit.wrap(c.about, 14, Pal.MUTED) if Phone.tall_ else RaidBits.short(Kit.text(c.about, 14, Pal.MUTED)))

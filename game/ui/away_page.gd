@@ -8,7 +8,8 @@ const MOST := 4                      # lines in a column
 static func build(game: Game, p: Panels, a: Dictionary) -> void:
 	var w: Dictionary = Stats.data.away; var body := p.body; var win := p.get_window().size / p.get_window().content_scale_factor; var low := win.y < 600.0; var tall := Phone.tall_
 	var wide := p.page.x if tall else clampf(win.x - 60.0, 560.0, 680.0) if not Phone.on else clampf(win.x - Phone.edge.x - Phone.edge.z - 60.0, 480.0, 740.0)
-	p.custom_minimum_size.x = 0.0 if tall else (wide + 50.0 if not Phone.on else 0.0); body.custom_minimum_size.x = wide if not tall else 0.0; body.add_theme_constant_override("separation", 0)
+	if not tall: p.custom_minimum_size.x = wide + 50.0 if not Phone.on else 0.0; body.custom_minimum_size.x = wide
+	body.add_theme_constant_override("separation", 0)
 	if tall:
 		_build_tall(game, p, a, wide, win.y); return
 	if low: body.add_child(Kit.gap())
@@ -27,9 +28,11 @@ static func build(game: Game, p: Panels, a: Dictionary) -> void:
 static func _build_tall(game: Game, p: Panels, a: Dictionary, wide: float, win_y: float) -> void:
 	var w: Dictionary = Stats.data.away; var body := p.body; body.add_theme_constant_override("separation", 10)
 	if win_y >= 760.0:
-		var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", Kit.flat(Pal.DEEP, 6, Pal.LINE, 1, 1)); frame.add_child(PageBits.Homecoming.new(game, Vector2(wide - 2.0, 110))); body.add_child(frame)
+		var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", Kit.flat(Pal.DEEP, 6, Pal.LINE, 1, 1)); var picture := PageBits.Homecoming.new(game, Vector2(wide - 2.0, 110))
+		# A short phone adds a scroll gutter. Let the picture shrink with the sheet.
+		picture.custom_minimum_size.x = 0; frame.add_child(picture); body.add_child(frame)
 	var top := Kit.col(0); top.add_child(Kit.text(game.content.ui.away_title, 24, Pal.CREAM, "serif")); top.add_child(Kit.text(Hud.words.away.sub % Perks.about(a.hours * 3600.0), 14, Pal.MUTED)); body.add_child(top)
-	var gold_row := Kit.row(8); var from := Kit.text(w.gold, 14, Pal.MUTED); from.size_flags_vertical = Control.SIZE_SHRINK_CENTER; gold_row.add_child(from); gold_row.add_child(Kit.push())
+	var gold_row := Kit.row(8); var from := Kit.wrap(w.gold, 14, Pal.MUTED); from.size_flags_vertical = Control.SIZE_SHRINK_CENTER; gold_row.add_child(from)
 	var sum := Kit.text("+" + Kit.cash(a.supplies), 24, Pal.COIN, "bold"); sum.name = "Sum"; gold_row.add_child(sum)
 	body.add_child(PageBits.box(gold_row, 14, 10))
 	if a.hours > game.rules.full_hours + 0.1: body.add_child(Kit.wrap(w.slow % Perks.about(game.rules.full_hours * 3600.0), 14, Pal.FAINT))

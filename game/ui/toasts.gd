@@ -35,7 +35,7 @@ func waits(t: Toast) -> bool: return quiet and t.page != ""
 func shown() -> Array: return all.filter(func(t: Toast) -> bool: return not waits(t))
 ## glyph is one of PageBits.glyph, or "e:sword" for an emblem. page is where a click leads, "" for nowhere.
 func add(glyph: String, title: String, line := "", page := "", stay := STAY) -> void:
-	for t in all: if t.title == title and t.line == line: t.left = stay; t.many += 1; t.queue_redraw(); return
+	for t in all: if t.title == title and t.line == line: t.left = stay; t.many += 1; t.wrap_rows(); return
 	var t := Toast.new(glyph, title, line, page, stay); t.motion = motion; t.pressed.connect(func() -> void: t.left = 0.0; if t.page != "": chosen.emit(t.page)); t.visible = false; add_child(t); all.append(t)        # place() shows it
 	while all.size() > MOST: var o: Toast = all.pop_front(); remove_child(o); o.queue_free()
 
@@ -61,18 +61,28 @@ class Toast extends Button:
 	var glyph := ""; var title := ""; var line := ""; var page := ""; var left := 0.0; var age := 0.0; var many := 1; var motion := true; var rows: PackedStringArray = []
 	func _init(g: String, a: String, b: String, to: String, stay: float) -> void:
 		glyph = g; title = a; line = b; page = to; left = stay; Hud._bare(self); focus_mode = FOCUS_NONE; mouse_default_cursor_shape = CURSOR_POINTING_HAND if to != "" else CURSOR_ARROW
-		for q: Array in [[title, true], [line, false]]: if q[0] != "": for s in _cut(q[0], q[1], WIDE - 56.0): rows.append(("*" if q[1] else " ") + s)
-		size = Vector2(WIDE, maxf(44.0, 14.0 + rows.size() * 18.0))
+		wrap_rows()
+	## A repeated message gains a count at the top right. Keep the other lines full width.
+	func wrap_rows() -> void:
+		rows.clear()
+		var space := Kit.sans(true).get_string_size("×%d" % many, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 8.0 if many > 1 else 0.0
+		for q: Array in [[title, true], [line, false]]:
+			if q[0] == "": continue
+			for s in _cut(q[0], q[1], WIDE - 56.0, space if rows.is_empty() else 0.0): rows.append(("*" if q[1] else " ") + s)
+		size = Vector2(WIDE, maxf(44.0, 14.0 + mini(most, rows.size()) * 18.0)); queue_redraw()
 	## In the bar on top there is room for two lines.
 	var most := 9
 	func fit(n: int) -> void: if n != most: most = n; size.y = maxf(44.0, 14.0 + mini(n, rows.size()) * 18.0); queue_redraw()
-	static func _cut(s: String, bold: bool, wide: float) -> PackedStringArray:
+	static func _cut(s: String, bold: bool, wide: float, space := 0.0) -> PackedStringArray:
 		var out: PackedStringArray = []; var now := ""
 		for w in s.split(" "):
+			var room := wide - space if out.is_empty() else wide
 			var next := w if now == "" else now + " " + w
-			if Kit.sans(bold).get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > wide and now != "": out.append(now); now = w
+			if Kit.sans(bold).get_string_size(next, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > room and now != "": out.append(now); now = w
 			else: now = next
-		out.append(now); return out
+		out.append(now)
+		for i in out.size(): out[i] = Kit.cut(out[i], wide - space if i == 0 else wide, 14, bold)
+		return out
 	func _draw() -> void:
 		var s := Kit.tab(1 if is_hovered() and page != "" else 0); s.bg.a = 0.95; draw_style_box(s, Rect2(Vector2.ZERO, size)); var m := Vector2(25, minf(size.y / 2, 26.0)); draw_circle(m, 15.0, Pal.DEEP, true, -1, true); draw_arc(m, 15.0, 0, TAU, 36, Pal.GOLD_D, 1.4, true)
 		if glyph.begins_with("e:"): Kit.emblem(self, glyph.trim_prefix("e:"), m, 0.62, PageBits.GOLD)

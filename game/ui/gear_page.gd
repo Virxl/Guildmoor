@@ -547,12 +547,18 @@ class Line extends Card:
 	func _long() -> float:
 		var out := 0.0; for q: Array in _list(): out += 32.0 + float(q[3])
 		return out
-	func _many() -> bool:
-		var total := 0.0
-		for q: Array in stats(): total += _wide(q, 16) + 16
-		return total > size.x - 132
+	## Keep a comparison and its arrow together. The tier can share a short row.
+	func _stat_rows(list: Array) -> Array:
+		var row := []; var rows := [row]; var x := 14.0
+		for q: Array in list:
+			var w := _wide(q, 16)
+			if not row.is_empty() and x + w > size.x - 14.0:
+				row = []; rows.append(row); x = 14.0
+			row.append(q); x += w + 16.0
+		if x > size.x - 102.0: rows.append([])
+		return rows
 	func high() -> float:
-		return 114.0 + (42.0 if track.visible else 0.0) + (32.0 if _low() else 0.0) + (24.0 if set_line != "" else 0.0) + (24.0 if _many() else 0.0)
+		return 114.0 + (42.0 if track.visible else 0.0) + (32.0 if _low() else 0.0) + (24.0 if set_line != "" else 0.0) + 24.0 * (_stat_rows(stats()).size() - 1)
 	func _list() -> Array:
 		var out := []; for m: String in asks: var of := int(asks[m]); var ok := page.arm.count(m) >= of; var t := str(of) if ok else "%d/%d" % [mini(page.arm.count(m), of), of]; out.append([m, t, ok, Kit.sans(true).get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x])
 		return out
@@ -571,14 +577,16 @@ class Line extends Card:
 		if set_line != "":
 			draw_string(bold, Vector2(14, y), set_line, left, z.x - 28, 14, set_color); y -= 24
 		var t: String = (page.ui.worn + "  ·  " if state == "worn" else "") + page.ui.tier % item.tier; if plus > 0 and not a.owned(item.id): t = page.ui.starts % plus
-		var tw := bold.get_string_size(t, left, -1, 14).x; draw_string(bold, Vector2(z.x - 12.0 - tw, y), t, left, -1, 14, Pal.GOLD_L if state == "worn" else tier.lerp(Pal.CREAM, 0.45) if known else Pal.FAINT); x = 14.0; var most := z.x - 26.0 - tw; var list := stats(); var gap := 16.0; var sum := 0.0; for q: Array in list: sum += _wide(q, 16) + gap
-		if _many(): y -= 24.0
+		var tw := bold.get_string_size(t, left, -1, 14).x; draw_string(bold, Vector2(z.x - 12.0 - tw, y), t, left, -1, 14, Pal.GOLD_L if state == "worn" else tier.lerp(Pal.CREAM, 0.45) if known else Pal.FAINT); var lines := _stat_rows(stats())
+		for i in lines.size(): _stat_line(lines[i], y - 24.0 * (lines.size() - 1 - i), known)
+		_do(Rect2(z.x - SIDE - 10.0, 9.0 if track.visible else 17.0, SIDE, 52.0), known)
+	func _stat_line(list: Array, y: float, known: bool) -> void:
+		var x := 14.0; var bold := Kit.sans(true); var left := HORIZONTAL_ALIGNMENT_LEFT
 		for q: Array in list:
 			if q[0] != "": draw_string(bold, Vector2(x, y), q[0], left, -1, 16, Pal.CREAM if known else Pal.MUTED); x += bold.get_string_size(q[0], left, -1, 16).x + 5.0
-			draw_string(Kit.sans(), Vector2(x, y), q[1], left, -1, 14, Pal.MUTED if known else Pal.FAINT); x += Kit.sans().get_string_size(q[1], left, -1, 14).x + 7.0
+			draw_string(Kit.sans(), Vector2(x, y), q[1], left, -1, 14, Pal.MUTED if known else Pal.FAINT); x += Kit.sans().get_string_size(q[1], left, -1, 14).x + (9.0 if q[2] != 0 else 0.0)
 			if q[2] != 0: var g := (ShopCard.GAIN if q[2] > 0 else LOSS) if known else Pal.FAINT; var d := -1.0 if q[2] > 0 else 1.0; draw_colored_polygon(PackedVector2Array([Vector2(x, y - 5 - 3.6 * d), Vector2(x + 9, y - 5 - 3.6 * d), Vector2(x + 4.5, y - 5 + 4.4 * d)]), g); draw_string(bold, Vector2(x + 12, y), _more(q), left, -1, 15, g); x += 12.0 + bold.get_string_size(_more(q), left, -1, 15).x
-			x += gap
-		_do(Rect2(z.x - SIDE - 10.0, 9.0 if track.visible else 17.0, SIDE, 52.0), known)
+			x += 16.0
 	## The materials it takes, one after the other.
 	func _take(r: Rect2, known: bool) -> void:
 		var x := r.position.x; for q: Array in _list():
