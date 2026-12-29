@@ -212,6 +212,11 @@ func reload_game() -> void:
 	var h := Clock.new(data); h.path = g.path
 	check(h.load_save() and h.primary_ok, "read")
 	h.feature("depths").fight()
+	# On a room or relic choice only the previous floor's combat snapshot is discarded.
+	# Keep comparing gear and perks for every active battle, including the preview.
+	var climb: Dictionary = saved.play.depths
+	if climb.run.get("stage") in ["room", "relic"] and climb.battle.is_empty():
+		climb.run.erase("gear"); climb.run.erase("perks")
 	compare(saved, JSON.parse_string(JSON.stringify(h.state(), "", true, true)), "")
 	var gl: Guild = g.feature("guild")
 	# Save files intentionally omit the random generators. Continue their streams for repeatable tests.
