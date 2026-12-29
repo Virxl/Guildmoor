@@ -27,9 +27,11 @@ static func build(game: Game, p: Panels, a: Dictionary) -> void:
 static func _build_tall(game: Game, p: Panels, a: Dictionary, wide: float, win_y: float) -> void:
 	var w: Dictionary = Stats.data.away; var body := p.body; body.add_theme_constant_override("separation", 10)
 	if win_y >= 760.0:
-		var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", Kit.flat(Pal.DEEP, 6, Pal.LINE, 1, 1)); frame.add_child(PageBits.Homecoming.new(game, Vector2(wide - 2.0, 110))); body.add_child(frame)
+		var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", Kit.flat(Pal.DEEP, 6, Pal.LINE, 1, 1)); var picture := PageBits.Homecoming.new(game, Vector2(wide - 2.0, 110))
+		# A short phone adds a scroll gutter. Let the picture shrink with the sheet.
+		picture.custom_minimum_size.x = 0; frame.add_child(picture); body.add_child(frame)
 	var top := Kit.col(0); top.add_child(Kit.text(game.content.ui.away_title, 24, Pal.CREAM, "serif")); top.add_child(Kit.text(Hud.words.away.sub % Perks.about(a.hours * 3600.0), 14, Pal.MUTED)); body.add_child(top)
-	var gold_row := Kit.row(8); var from := Kit.text(w.gold, 14, Pal.MUTED); from.size_flags_vertical = Control.SIZE_SHRINK_CENTER; gold_row.add_child(from); gold_row.add_child(Kit.push())
+	var gold_row := Kit.row(8); var from := Kit.wrap(w.gold, 14, Pal.MUTED); from.size_flags_vertical = Control.SIZE_SHRINK_CENTER; gold_row.add_child(from)
 	var sum := Kit.text("+" + Kit.cash(a.supplies), 24, Pal.COIN, "bold"); sum.name = "Sum"; gold_row.add_child(sum)
 	body.add_child(PageBits.box(gold_row, 14, 10))
 	if a.hours > game.rules.full_hours + 0.1: body.add_child(Kit.wrap(w.slow % Perks.about(game.rules.full_hours * 3600.0), 14, Pal.FAINT))
