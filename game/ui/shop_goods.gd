@@ -183,7 +183,8 @@ func buy(c: ShopCard, wants: Signal) -> Dictionary:
 	var pop: Dictionary = words.pop; var n := c.n
 	match c.kind:
 		"business":
-			var k := int(c.id.substr(1)); if r.price_n(k, n) != c.quote or not r.can_afford(k, n): return {}
+			var k := int(c.id.substr(1)); if c.key.size() > 3 and c.key[3] != r.lv[k]: fill(c); n = c.n        # the Steward bought a level since the button was drawn
+			if r.price_n(k, n) != c.quote or not r.can_afford(k, n): return {}
 			var was := r.rate(); var l := r.lv[k]; var x := times(k, n) if l > 0 else 1.0; wants.emit("buy", [k, n])
 			return {} if r.lv[k] == l else {x = r.rate() - was, say = pop.rate, big = pop.open % c.title if l == 0 else pop.times % num(x) if x > 1.0 else "", fresh = l == 0}
 		"clicks":

@@ -1367,9 +1367,10 @@ func _ending() -> void:
 	raid.ended = true; _save(); sound.title(false); var t := create_tween(); t.tween_property(tale, "modulate:a", 0.0, 0.6); await t.finished; tale.queue_free(); tale = null
 	if game.unseen < 0 and not pending.is_empty(): var rep := pending; pending = {}; _returned(rep)
 
-## Once a year there is a present. It waits until nothing else is going on.
+## Once a year there is a present. It waits until nothing else is going on. Closed without taking it, it comes back ten minutes later.
+var offered := -1e9
 func _present() -> void:
-	if (game.feature("newyear") as NewYear).ready() and big and inside and not front and not away_ and not _shuts() and not is_instance_valid(milestone) and not _low(get_window()): panels.open("newyear")
+	if (game.feature("newyear") as NewYear).ready() and big and inside and not front and not away_ and not _shuts() and not is_instance_valid(milestone) and not _low(get_window()) and Time.get_ticks_msec() / 1000.0 - offered > 600.0: offered = Time.get_ticks_msec() / 1000.0; panels.open("newyear")
 
 ## The town goes to your child: a page each for the statue and the trait, then the maker of characters. Until the last button nothing has happened.
 var heir: Rebirth

@@ -48,6 +48,6 @@ func _ready() -> void:
 	for j in 6:
 		if find("Present"): break
 		main._notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(1.5)
-	var b := find("Present"); ok(b != null, "a present on the last day of the year")
+	var b := find("Present"); ok(b != null, "a present on the last day of the year"); await wait(0.6); main._notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(1.5); ok((find("Present") == null or not find("Present").is_visible_in_tree()) and (main.game.feature("newyear") as NewYear).ready(), "closed, it stays closed for a while and is not lost"); main.offered = -1e9; await wait(1.5); b = find("Present"); ok(b != null and b.is_visible_in_tree(), "and it comes back")
 	if b: var had: float = main.game.rules.life; await wait(0.5); await tap(b); await wait(0.8); ok(main.game.rules.life > had * 1.0 and f.bait == f.room() and not (main.game.feature("newyear") as NewYear).ready(), "taken, once"); ok(find("Present") == null or not find("Present").is_visible_in_tree(), "and gone")
 	print("RESULT %d checks, %d failed" % [n, bad]); get_tree().quit()

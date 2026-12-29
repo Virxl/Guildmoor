@@ -99,7 +99,7 @@ func gesture() -> void:
 	var all := []
 	var root: Node = main.pop if main.pop.visible else main
 	for c: BaseButton in root.find_children("*", "BaseButton", true, false):
-		if not Fingers.taps(c) or not Fingers.seen(c).has_area(): continue
+		if not Fingers.taps(c) or not Fingers.seen(c).has_area() or not safe().has_point(mid(c)): continue        # what lies below the glass cannot be tapped
 		if c is Button and c.text in ["Change character", "Delete", "Sign in", "Sign out"]: continue
 		all.append(c)
 	for b: BaseButton in main.find_children("*", "BaseButton", true, false):
@@ -150,7 +150,7 @@ func gesture() -> void:
 	check(main.is_inside_tree() and (main.dock.is_visible_in_tree() or (main.opener == "yard" and main.hud.is_visible_in_tree() and main.top.is_visible_in_tree()) or main._shuts() or main.front != null), "no navigation")
 	if action == "tap":
 		check(hits.size() <= 1, "one touch fired two buttons")
-		if barrier: check(hits.all(func(id: int) -> bool: return allowed.has(id)) and main.game.clicks == before, "tap through sheet")
+		if barrier: check(hits.all(func(id: int) -> bool: return allowed.has(id)) and main.game.clicks == before, "tap through sheet: %s, clicks %d to %d, hit %s, aimed at %s, now %s" % [where, before, main.game.clicks, hits.map(func(id: int) -> String: return str(instance_from_id(id)) if is_instance_id_valid(id) else "gone"), target, main.pop.kind])
 
 ## Android may pause before a finger lifts. The release may never arrive.
 func interrupted_donation() -> void:

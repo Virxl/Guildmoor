@@ -36,6 +36,7 @@ func _ready() -> void:
 	for q: Dictionary in g.first.goals: g.met.append(q.id)
 	r.best = 11; g.yard_high = 11; r.life = 1e11; g.boosts(); r.rate(); await wait(1.3); PetsPage.part = 0; GoalsPanel.tab = 0 if Phone.on else 2; main._go("pets" if Phone.on else "goals"); await wait(0.4); ok(one("PetsPage") != null and one("PetsPage").both.is_empty(), "no expeditions before the first raid"); main._go("yard"); await wait(0.2)
 	pets().have.cat = 0.0; pets().have.owl = 0.0; pets().have.boar = 0.0; pets().serial += 1; GoalsPanel.tab = 0; g.road.append({n = 0, star = 1, cash = 1e3, bags = 0, at = g.now(), first = true, part = 1.0, drops = [], roll = 1}); g.week_n = 1; await wait(2.6)
+	while is_instance_valid(main.milestone): await wait(0.2)        # notes wait until the large words are gone
 	if Phone.on and main.toasts.pending.has("trips"):
 		ok(main.toasts.next_unlock > 0.0 or not main.toasts.all.is_empty(), "expedition notice waits its turn")
 		for id: String in main.toasts.pending.keys():

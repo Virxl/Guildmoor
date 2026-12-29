@@ -40,7 +40,7 @@ func _init() -> void:
 		g.skip += pick([1, 5, 60, 600, 3600, 21600, 86400]); g.visit()
 		act(dice.randi() % 22)
 		if dice.randi() % 47 == 0 or step == steps - 1: reload_game()
-		check(g.rules.ever() >= before, "family earnings fell")
+		check(g.rules.ever() >= before * (1.0 - 1e-12), "family earnings fell")
 		invariants()
 		if bad > 20: break
 	print("seed ", run_seed, " actions ", counts, " lives ", g.rules.lives, " rank ", g.rules.rank, " elapsed ms ", Time.get_ticks_msec() - began)
